@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  # 1. 데이터베이스 (MySQL 8.0)
+  db:
+    image: mysql:8.0
+    container_name: tikit-db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: tikit_db
+      # [수정] 비밀번호를 코드에 직접 적지 않고 .env 파일에서 가져옵니다.
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      # [수정] MySQL 공식 이미지 표준 시간대 변수는 TZ입니다.
+      TZ: Asia/Seoul
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      # 호스트의 시간 설정을 컨테이너와 동기화 (가장 확실한 방법)
+      - /etc/localtime:/etc/localtime:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - tikit-network
+
+  # 2. 레디스 (Redis)
+  redis:
+    image: redis:alpine
+    container_name: tikit-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - tikit-network
+
+  # 3. 백엔드 (추후 활성화)
+  # backend:
+  #   build: ./tikit-backend
+  #   container_name: tikit-backend
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     - db
+  #   networks:
+  #     - tikit-network
+
+  # 4. 프론트엔드 (추후 활성화)
+  # frontend:
+  #   build: ./tikit-frontend
+  #   container_name: tikit-frontend
+  #   ports:
+  #     - "3000:80"
+  #   depends_on:
+  #     - backend
+  #   networks:
+  #     - tikit-network
+
+networks:
+  tikit-network:
+    driver: bridge
