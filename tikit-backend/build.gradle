@@ -35,7 +35,7 @@ dependencies {
 
 	// 1. Swagger (API 문서 자동화)
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.2.0'
-	// 2. AWS S3 (파일 업로드 - 3.x 신버전 확인 필수)
+	// 2. AWS S3 (파일 업로드)
 	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3:3.1.0'
 	
 	compileOnly 'org.projectlombok:lombok'
