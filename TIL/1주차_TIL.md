@@ -19,7 +19,7 @@
 | **Backend** | ![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=flat-square&logo=springboot&logoColor=white) ![JPA](https://img.shields.io/badge/JPA-59666C?style=flat-square) **QueryDSL** |
 | **Database** | ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white) **Redis Stack** (Vector Search & Cache) |
 | **Infra** | ![AWS](https://img.shields.io/badge/AWS_EC2-232F3E?style=flat-square&logo=amazon-aws&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) |
-| **API** | Kakao Maps API, Firebase Cloud Messaging (FCM) |
+| **API** | Kakao Maps API|
 
 <br>
 
@@ -158,3 +158,163 @@ Android 13(Galaxy S23) 및 최신 iOS 환경을 고려하여 설계되었습니�
 
 <br>
 
+<br>
+
+## 💾 Database Schema (SQL)
+
+> MySQL 8.0 환경에서 바로 실행 가능한 DDL 스크립트입니다.
+> `utf8mb4` 설정을 통해 이모지(😀) 저장을 완벽하게 지원하며, `Cards` 중심의 외래키 전략이 적용되어 있습니다.
+
+<details>
+<summary><b>🖱️ 클릭하여 전체 SQL 쿼리문 보기</b></summary>
+<br>
+
+```sql
+-- 1. 데이터베이스 생성 및 설정
+CREATE DATABASE IF NOT EXISTS tikit_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE tikit_db;
+
+-- 2. 사용자 (Users)
+CREATE TABLE users (
+    user_id       BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '사용자 고유 ID',
+    login_id      VARCHAR(50) UNIQUE COMMENT '로그인 아이디',
+    password      VARCHAR(255) COMMENT 'BCrypt 암호화 비밀번호',
+    name          VARCHAR(50) NOT NULL COMMENT '실명',
+    email         VARCHAR(100) UNIQUE COMMENT '계정 찾기용 이메일',
+    phone_number  VARCHAR(20) UNIQUE COMMENT '본인인증 및 찾기용 전화번호',
+    provider      VARCHAR(20) DEFAULT 'GENERAL' COMMENT 'kakao, google, general',
+    fcm_token     VARCHAR(255) COMMENT 'FCM 토큰 (로그아웃 시 NULL)',
+    device_uuid   VARCHAR(100) COMMENT '기기 식별 UUID',
+    is_admin      BOOLEAN DEFAULT FALSE COMMENT '관리자 여부',
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) COMMENT '사용자 관리 테이블';
+
+-- 3. 명함 (Cards)
+CREATE TABLE cards (
+    card_id           BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '명함 고유 ID',
+    user_id           BIGINT NOT NULL COMMENT '명함 소유자',
+    type              ENUM('GENERAL', 'PASS') DEFAULT 'GENERAL' COMMENT '일반명함, 임시출입증',
+    nickname          VARCHAR(50) COMMENT '명함에 표시될 이름',
+    card_email        VARCHAR(100) COMMENT '명함용 이메일',
+    card_phone        VARCHAR(20) COMMENT '명함용 연락처',
+    position          VARCHAR(50) COMMENT '직책',
+    organization      VARCHAR(100) COMMENT '소속',
+    introduction      TEXT COMMENT '자기소개',
+    profile_image_url VARCHAR(255) COMMENT 'S3 이미지 URL',
+    design_template   INT DEFAULT 1 COMMENT '디자인 테마 ID',
+    is_public         BOOLEAN DEFAULT TRUE COMMENT '검색 노출 여부',
+    version           BIGINT DEFAULT 1 COMMENT '데이터 동기화 버전',
+    is_default        BOOLEAN DEFAULT FALSE COMMENT '대표 명함 여부',
+    created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) COMMENT '명함(페르소나) 테이블';
+
+-- 4. 관계 및 명함첩 (Relations)
+CREATE TABLE relations (
+    relation_id    BIGINT AUTO_INCREMENT PRIMARY KEY,
+    owner_id       BIGINT NOT NULL COMMENT '명함을 가진 사람(User ID)',
+    target_card_id BIGINT NOT NULL COMMENT '저장된 명함(Card ID)',
+    status         ENUM('LINKED', 'WAITING', 'TRASH') DEFAULT 'WAITING' COMMENT '연결됨, 대기중, 휴지통',
+    memo           VARCHAR(1000) COMMENT '뒷면 메모',
+    tags           VARCHAR(255) COMMENT '태그 (#개발자, #부산)',
+    group_category VARCHAR(50) COMMENT '사용자 지정 폴더명',
+    meet_at        DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '교환 시간',
+    latitude       DOUBLE COMMENT '만난 장소 위도',
+    longitude      DOUBLE COMMENT '만난 장소 경도',
+    address        VARCHAR(255) COMMENT '만난 장소 주소',
+    FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (target_card_id) REFERENCES cards(card_id) ON DELETE CASCADE
+) COMMENT '명함첩(관계) 테이블';
+
+-- 5. 그룹 (Groups)
+CREATE TABLE `groups` (
+    group_id   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name       VARCHAR(100) NOT NULL COMMENT '그룹명',
+    category   ENUM('SCHOOL', 'COMPANY', 'CLUB', 'OTHER') DEFAULT 'OTHER',
+    code       VARCHAR(50) UNIQUE COMMENT '입장 코드',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) COMMENT '소속/그룹 정의';
+
+-- 6. 그룹 멤버 (GroupMembers)
+CREATE TABLE group_members (
+    id        BIGINT AUTO_INCREMENT PRIMARY KEY,
+    group_id  BIGINT NOT NULL,
+    card_id   BIGINT NOT NULL COMMENT '참여한 명함',
+    joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES `groups`(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (card_id) REFERENCES cards(card_id) ON DELETE CASCADE
+) COMMENT '그룹 소속 멤버';
+
+-- 7. 채팅방 (ChatRooms)
+CREATE TABLE chat_rooms (
+    room_id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    type             ENUM('DM', 'GROUP') DEFAULT 'DM',
+    related_group_id BIGINT COMMENT '그룹 채팅일 경우 연결',
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (related_group_id) REFERENCES `groups`(group_id) ON DELETE SET NULL
+) COMMENT '채팅방';
+
+-- 8. 채팅 참여자 (ChatParticipants)
+CREATE TABLE chat_participants (
+    room_id              BIGINT NOT NULL,
+    card_id              BIGINT NOT NULL COMMENT '참여자(명함)',
+    last_read_message_id BIGINT DEFAULT 0 COMMENT '안 읽은 메시지 계산용',
+    joined_at            DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (room_id, card_id),
+    FOREIGN KEY (room_id) REFERENCES chat_rooms(room_id) ON DELETE CASCADE,
+    FOREIGN KEY (card_id) REFERENCES cards(card_id) ON DELETE CASCADE
+) COMMENT '채팅방 참여자 목록';
+
+-- 9. 채팅 메시지 (ChatMessages)
+CREATE TABLE chat_messages (
+    message_id     BIGINT AUTO_INCREMENT PRIMARY KEY,
+    room_id        BIGINT NOT NULL,
+    sender_card_id BIGINT COMMENT '보낸 사람(탈퇴 시 NULL 가능)',
+    content        TEXT COMMENT '메시지 내용',
+    msg_type       ENUM('TEXT', 'IMAGE', 'SYSTEM') DEFAULT 'TEXT',
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES chat_rooms(room_id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_card_id) REFERENCES cards(card_id) ON DELETE SET NULL
+) COMMENT '채팅 메시지 로그';
+
+-- 10. 알림 (Notifications)
+CREATE TABLE notifications (
+    notification_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id         BIGINT NOT NULL,
+    type            ENUM('EXCHANGE_REQ', 'CHAT_INVITE', 'SECURITY_ALERT', 'ETC'),
+    message         VARCHAR(255) NOT NULL,
+    related_url     VARCHAR(255) COMMENT '클릭 시 이동할 링크/ID',
+    is_read         BOOLEAN DEFAULT FALSE,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+) COMMENT '알림 목록';
+
+-- 11. NFC 장비 (NfcDevices)
+CREATE TABLE nfc_devices (
+    device_id        BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name             VARCHAR(100) NOT NULL COMMENT '기기 이름 (기숙사 정문)',
+    security_contact VARCHAR(20) COMMENT '보안 담당자 연락처'
+) COMMENT 'NFC 태깅 장비(게이트)';
+
+-- 12. 출입증 (AccessPasses)
+CREATE TABLE access_passes (
+    pass_id    BIGINT AUTO_INCREMENT PRIMARY KEY,
+    card_id    BIGINT NOT NULL COMMENT '권한을 부여받은 명함 ID',
+    nfc_key    VARCHAR(255) NOT NULL COMMENT '기기 검증용 암호화 키',
+    start_at   DATETIME NOT NULL COMMENT '시작 시간',
+    end_at     DATETIME NOT NULL COMMENT '만료 시간',
+    status     ENUM('PENDING', 'ACTIVE', 'EXPIRED', 'REVOKED') DEFAULT 'PENDING' COMMENT '대기, 유효, 만료, 회수',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (card_id) REFERENCES cards(card_id) ON DELETE CASCADE
+) COMMENT '발급된 출입증 관리';
+
+-- 13. 권한 매핑 (PassGateMap)
+CREATE TABLE pass_gate_map (
+    map_id    BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pass_id   BIGINT NOT NULL,
+    device_id BIGINT NOT NULL COMMENT '출입 가능한 게이트',
+    FOREIGN KEY (pass_id) REFERENCES access_passes(pass_id) ON DELETE CASCADE,
+    FOREIGN KEY (device_id) REFERENCES nfc_devices(device_id) ON DELETE CASCADE
+) COMMENT '출입증-게이트 다대다 매핑';
