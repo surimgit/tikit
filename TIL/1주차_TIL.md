@@ -318,3 +318,6 @@ CREATE TABLE pass_gate_map (
     FOREIGN KEY (pass_id) REFERENCES access_passes(pass_id) ON DELETE CASCADE,
     FOREIGN KEY (device_id) REFERENCES nfc_devices(device_id) ON DELETE CASCADE
 ) COMMENT '출입증-게이트 다대다 매핑';
+</details>
+
+![TIKIT ERD 구조도](./images/erd.png)
