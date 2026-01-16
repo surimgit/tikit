@@ -1,0 +1,227 @@
+/* file: /App.tsx */
+import React, { useMemo } from 'react';
+import {
+  SafeAreaView,
+  View,
+  Text,
+  Pressable,
+  FlatList,
+  StyleSheet,
+  StatusBar,
+} from 'react-native';
+import { useBleHandshake } from './src/hooks/useBleHandshake';
+import { useShakeToTrigger } from './src/sensors/useShakeToTrigger';
+
+export default function App(): React.JSX.Element {
+  const handshake = useBleHandshake();
+
+  useShakeToTrigger({
+    enabled: true,
+    onShake: () => {
+      // 흔들면 15초 동안 교환 모드 ON
+      handshake.startHandshake(15_000);
+    },
+  });
+
+  const peerRows = useMemo(() => {
+    const arr = Object.values(handshake.peers).sort(
+      (a, b) => b.lastSeenAt - a.lastSeenAt,
+    );
+    return arr;
+  }, [handshake.peers]);
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar barStyle="dark-content" />
+      <View style={styles.header}>
+        <Text style={styles.title}>BLE P2P Token Exchange</Text>
+        <Text style={styles.subtitle}>
+          Shake(흔들기)로 교환 모드 시작 / 버튼으로도 시작 가능
+        </Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>내 토큰</Text>
+        <Text style={styles.mono}>{handshake.myTokenHex}</Text>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>상태</Text>
+          <Text style={styles.value}>
+            {handshake.isHandshakeActive ? 'ACTIVE' : 'IDLE'}
+          </Text>
+        </View>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>광고(Advertising)</Text>
+          <Text style={styles.value}>
+            {handshake.isAdvertising ? 'ON' : 'OFF'}
+          </Text>
+        </View>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>스캔(Scanning)</Text>
+          <Text style={styles.value}>{handshake.isScanning ? 'ON' : 'OFF'}</Text>
+        </View>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>권한</Text>
+          <Text style={styles.value}>
+            {handshake.permissionState === 'granted'
+              ? 'GRANTED'
+              : handshake.permissionState.toUpperCase()}
+          </Text>
+        </View>
+
+        <View style={styles.btnRow}>
+          <Pressable
+            style={[styles.btn, styles.btnPrimary]}
+            onPress={() => handshake.startHandshake(15_000)}
+            disabled={handshake.permissionState !== 'granted'}
+          >
+            <Text style={styles.btnText}>교환 모드 15초 시작</Text>
+          </Pressable>
+
+          <Pressable
+            style={[styles.btn, styles.btnGhost]}
+            onPress={() => handshake.stopHandshake()}
+          >
+            <Text style={styles.btnTextGhost}>중지</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.hint}>
+          교환 확인 로직: (1) 상대 TOKEN 수신 + (2) 상대가 내 TOKEN을 봤음을 ACK로
+          확인하면 “CONFIRMED”
+        </Text>
+      </View>
+
+      <View style={styles.listHeader}>
+        <Text style={styles.listTitle}>주변 피어</Text>
+        <Text style={styles.listSub}>
+          총 {peerRows.length}명 / Confirmed{' '}
+          {peerRows.filter((p) => p.confirmed).length}명
+        </Text>
+      </View>
+
+      <FlatList
+        data={peerRows}
+        keyExtractor={(item) => item.deviceId}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <View style={styles.peerCard}>
+            <View style={styles.peerTop}>
+              <Text style={styles.peerId} numberOfLines={1}>
+                {item.deviceId}
+              </Text>
+              <Text
+                style={[
+                  styles.badge,
+                  item.confirmed ? styles.badgeOk : styles.badgePending,
+                ]}
+              >
+                {item.confirmed ? 'CONFIRMED' : 'PENDING'}
+              </Text>
+            </View>
+
+            <Text style={styles.peerTokenLabel}>상대 토큰(마지막 관측)</Text>
+            <Text style={styles.monoSmall}>
+              {item.peerTokenHex ?? '(unknown)'}
+            </Text>
+
+            <View style={styles.peerMetaRow}>
+              <Text style={styles.meta}>
+                TOKEN 수신: {item.seenPeerToken ? 'Y' : 'N'}
+              </Text>
+              <Text style={styles.meta}>
+                내 토큰 ACK 수신: {item.seenAckForMyToken ? 'Y' : 'N'}
+              </Text>
+            </View>
+
+            <Text style={styles.metaMuted}>
+              lastSeen: {new Date(item.lastSeenAt).toLocaleTimeString()}
+            </Text>
+          </View>
+        )}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#f6f7f9' },
+  header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
+  title: { fontSize: 18, fontWeight: '700', color: '#111' },
+  subtitle: { marginTop: 4, fontSize: 12, color: '#555' },
+
+  card: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ddd',
+  },
+  label: { fontSize: 12, color: '#444', fontWeight: '600' },
+  value: { fontSize: 12, color: '#111', fontWeight: '700' },
+  mono: { marginTop: 6, fontFamily: 'monospace', color: '#111' },
+  row: {
+    marginTop: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  btnRow: { marginTop: 12, flexDirection: 'row', gap: 10 },
+  btn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  btnPrimary: { backgroundColor: '#111' },
+  btnGhost: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#111',
+  },
+  btnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  btnTextGhost: { color: '#111', fontWeight: '700', fontSize: 12 },
+  hint: { marginTop: 10, fontSize: 11, color: '#666', lineHeight: 16 },
+
+  listHeader: {
+    marginTop: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  listTitle: { fontSize: 14, fontWeight: '700', color: '#111' },
+  listSub: { fontSize: 12, color: '#555' },
+  list: { paddingHorizontal: 16, paddingBottom: 18, paddingTop: 8 },
+
+  peerCard: {
+    padding: 12,
+    marginBottom: 10,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ddd',
+  },
+  peerTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  peerId: { flex: 1, fontSize: 12, color: '#111', fontWeight: '700' },
+  badge: {
+    fontSize: 10,
+    fontWeight: '800',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  badgeOk: { backgroundColor: '#e7f7ee', color: '#0a6' },
+  badgePending: { backgroundColor: '#fff4e5', color: '#b60' },
+  peerTokenLabel: { marginTop: 8, fontSize: 11, color: '#555' },
+  monoSmall: { marginTop: 4, fontFamily: 'monospace', fontSize: 12, color: '#111' },
+  peerMetaRow: { marginTop: 8, flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  meta: { fontSize: 11, color: '#333', fontWeight: '600' },
+  metaMuted: { marginTop: 6, fontSize: 11, color: '#777' },
+});
