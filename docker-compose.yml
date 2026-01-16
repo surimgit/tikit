@@ -2,7 +2,7 @@ version: "3.8"
 
 services:
   # 1. 데이터베이스 (MySQL 8.0)
-  mysql:  # 서비스명 변경 (db -> mysql)
+  mysql:  # 서비스명 변경 
     image: mysql:8.0
     container_name: tikit-db
     ports:
