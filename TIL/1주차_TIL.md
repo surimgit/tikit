@@ -165,6 +165,9 @@ Android 13(Galaxy S23) 및 최신 iOS 환경을 고려하여 설계되었습니�
 > MySQL 8.0 환경에서 바로 실행 가능한 DDL 스크립트입니다.
 > `utf8mb4` 설정을 통해 이모지(😀) 저장을 완벽하게 지원하며, `Cards` 중심의 외래키 전략이 적용되어 있습니다.
 
+![TIKIT ERD 구조도](./images/erd.png)
+<br>
+
 <details>
 <summary><b>🖱️ 클릭하여 전체 SQL 쿼리문 보기</b></summary>
 <br>
@@ -318,6 +321,3 @@ CREATE TABLE pass_gate_map (
     FOREIGN KEY (pass_id) REFERENCES access_passes(pass_id) ON DELETE CASCADE,
     FOREIGN KEY (device_id) REFERENCES nfc_devices(device_id) ON DELETE CASCADE
 ) COMMENT '출입증-게이트 다대다 매핑';
-</details>
-
-![TIKIT ERD 구조도](./images/erd.png)
