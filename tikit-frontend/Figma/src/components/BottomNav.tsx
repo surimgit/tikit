@@ -10,7 +10,7 @@ interface BottomNavProps {
 export function BottomNav({ currentView, onViewChange }: BottomNavProps) {
   const navItems = [
     { id: 'exchange' as ViewType, icon: '⚡', label: '교환' },
-    { id: 'mycards' as ViewType, icon: '💼', label: '내명함' },
+    // { id: 'mycards' as ViewType, icon: '💼', label: '내명함' },
     { id: 'contacts' as ViewType, icon: '👥', label: '보관함' },
     { id: 'chat' as ViewType, icon: '💬', label: '채팅' }
   ];

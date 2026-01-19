@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -12,26 +12,26 @@ import {
 } from 'react-native';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
 import { mockCards } from './data/mockData';
-import { MainLanding } from './components/MainLanding';
+import { MainLanding } from './screens/MainLanding';
 import { ExchangeCard } from './components/ExchangeCard';
 import { BumpSimulator } from './components/BumpSimulator';
 import { SuccessAnimation } from './components/SuccessAnimation';
 import { MatchConfirmation } from './components/MatchConfirmation';
 import { ExchangeComplete } from './components/ExchangeComplete';
 import { ContactsList } from './components/ContactsList';
-import { CardDetail } from './components/CardDetail';
+import { CardDetail } from './screens/CardDetail';
 import { CardScanner } from './components/CardScanner';
 import { CreateCardModal } from './components/CreateCardModal';
 import { CreateCardForm } from './components/CreateCardForm';
-import { NotificationFeed } from './components/NotificationFeed';
+import { NotificationFeed } from './screens/NotificationFeed';
 import { NotificationCenter } from './components/NotificationCenter';
 import { SharedWithList } from './components/SharedWithList';
 import { CardTimeline } from './components/CardTimeline';
-import { MapView } from './components/MapView';
-import { MyCardsCollection } from './components/MyCardsCollection';
+import MapView from './screens/MapView';
+import { MyCardsCollection } from './screens/MyCardsCollection';
 import { MyCardDetail } from './components/MyCardDetail';
 import { BottomNav } from './components/BottomNav';
-import { ChatPage } from './components/ChatPage';
+import { ChatPage } from './screens/ChatPage';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -69,6 +69,9 @@ export default function App() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [editingMyCardIndex, setEditingMyCardIndex] = useState<number | null>(null);
+  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userInfo, setUserInfo] = useState<{id: string, nickname?: string, email?: string} | null>(null);
 
   const [notifications, setNotifications] = useState<Notification[]>([
     {
@@ -89,6 +92,15 @@ export default function App() {
   ]);
 
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
+
+  // 로그인 상태에 따른 화면 자동 전환
+  useEffect(() => {
+    if (isLoggedIn) {
+      setHasStarted(true);
+    } else {
+      setHasStarted(false);
+    }
+  }, [isLoggedIn]);
 
   const handleSwipeUp = () => {
     setExchangeSession({ status: 'ready' });
@@ -204,6 +216,37 @@ export default function App() {
     setNotifications(notifications.map(n => ({ ...n, isRead: true })));
   };
 
+  const handleLogin = async () => {
+    // Expo Go에서는 카카오 로그인을 사용할 수 없음
+    Alert.alert(
+      '카카오 로그인',
+      'Expo Go에서는 네이티브 모듈을 지원하지 않습니다.\n\n테스트를 위해 데모 로그인을 사용하시겠습니까?',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '데모 로그인',
+          onPress: () => {
+            setUserInfo({
+              id: 'demo-user',
+              nickname: '데모 사용자',
+              email: 'demo@example.com',
+            });
+            setIsLoggedIn(true);
+            setShowHamburgerMenu(false);
+            Alert.alert('로그인 성공', '데모 사용자님, 환영합니다!');
+          },
+        },
+      ]
+    );
+  };
+
+  const handleLogout = async () => {
+    setUserInfo(null);
+    setIsLoggedIn(false);
+    setShowHamburgerMenu(false);
+    Alert.alert('로그아웃', '로그아웃되었습니다.', [{ text: '확인' }]);
+  };
+
   const styles = getThemedStyles(theme);
 
   const renderView = () => {
@@ -286,9 +329,7 @@ export default function App() {
         return (
           <MapView
             cards={cards}
-            onSelectCard={handleSelectCard}
-            onBack={() => setCurrentView('contacts')}
-            theme={theme}
+            onCardPress={handleSelectCard}
           />
         );
 
@@ -315,34 +356,82 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
-      
-      <View style={styles.statusBar}>
-        <Text style={styles.statusTime}>9:41</Text>
-        <View style={styles.statusIcons}>
-          <Text style={styles.statusIcon}>📶 🔋</Text>
-        </View>
-      </View>
 
       <View style={styles.mainContent}>
         {hasStarted && currentView !== 'chat' && (
-          <TouchableOpacity
-            onPress={() => setShowNotifications(true)}
-            style={styles.notificationButton}
-          >
-            <Text style={styles.bellIcon}>🔔</Text>
-            {notifications.filter(n => !n.isRead).length > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{notifications.filter(n => !n.isRead).length}</Text>
+          <>
+            <TouchableOpacity
+              onPress={() => setShowHamburgerMenu(!showHamburgerMenu)}
+              style={styles.hamburgerButton}
+            >
+              <View style={styles.hamburgerIcon}>
+                <View style={styles.hamburgerLine} />
+                <View style={styles.hamburgerLine} />
+                <View style={styles.hamburgerLine} />
+              </View>
+            </TouchableOpacity>
+            
+            {showHamburgerMenu && (
+              <View style={styles.hamburgerMenu}>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowHamburgerMenu(false);
+                    setShowNotifications(true);
+                  }}
+                >
+                  <Text style={styles.menuItemIcon}>🔔</Text>
+                  <Text style={styles.menuItemText}>알림</Text>
+                  {notifications.filter(n => !n.isRead).length > 0 && (
+                    <View style={styles.menuBadge}>
+                      <Text style={styles.menuBadgeText}>{notifications.filter(n => !n.isRead).length}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+                
+                <View style={styles.menuDivider} />
+                
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setShowHamburgerMenu(false);
+                    setCurrentView('mycards');
+                  }}
+                >
+                  <Text style={styles.menuItemIcon}>💳</Text>
+                  <Text style={styles.menuItemText}>내 명함</Text>
+                </TouchableOpacity>
+                
+                <View style={styles.menuDivider} />
+                
+                {isLoggedIn ? (
+                  <TouchableOpacity
+                    style={styles.menuItem}
+                    onPress={handleLogout}
+                  >
+                    <Text style={styles.menuItemIcon}>🚪</Text>
+                    <Text style={styles.menuItemText}>로그아웃</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={styles.menuItem}
+                    onPress={handleLogin}
+                  >
+                    <Text style={styles.menuItemIcon}>🔑</Text>
+                    <Text style={styles.menuItemText}>로그인</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             )}
-          </TouchableOpacity>
+          </>
         )}
 
         {hasStarted ? (
           renderView()
         ) : (
           <MainLanding 
-            onStart={() => setHasStarted(true)} 
+            onStart={() => setHasStarted(true)}
+            onLogin={handleLogin}
             theme={theme}
             onThemeChange={setTheme}
           />
@@ -466,6 +555,78 @@ function getThemedStyles(theme: 'dark' | 'light' | 'otaku') {
     statusIcons: { flexDirection: 'row', gap: 12 },
     statusIcon: { fontSize: 12 },
     mainContent: { flex: 1 },
+    hamburgerButton: {
+      position: 'absolute',
+      top: 16,
+      right: 16,
+      zIndex: 30,
+      backgroundColor: '#1F2937',
+      borderRadius: 24,
+      padding: 12,
+      width: 48,
+      height: 48,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    hamburgerIcon: {
+      width: 24,
+      height: 18,
+      justifyContent: 'space-between',
+    },
+    hamburgerLine: {
+      width: '100%',
+      height: 3,
+      backgroundColor: '#FFFFFF',
+      borderRadius: 2,
+    },
+    hamburgerMenu: {
+      position: 'absolute',
+      top: 72,
+      right: 16,
+      backgroundColor: '#1F2937',
+      borderRadius: 12,
+      paddingVertical: 8,
+      minWidth: 200,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 8,
+      zIndex: 40,
+    },
+    menuItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    menuItemIcon: {
+      fontSize: 20,
+      marginRight: 12,
+    },
+    menuItemText: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      flex: 1,
+    },
+    menuDivider: {
+      height: 1,
+      backgroundColor: '#374151',
+      marginHorizontal: 12,
+    },
+    menuBadge: {
+      backgroundColor: '#EF4444',
+      borderRadius: 10,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      minWidth: 20,
+      alignItems: 'center',
+    },
+    menuBadgeText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
     notificationButton: {
       position: 'absolute',
       top: 16,

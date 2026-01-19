@@ -33,7 +33,16 @@
     },
     "plugins": [
       "expo-sensors",
-      "expo-location"
+      "expo-location",
+      [
+        "@react-native-kakao/core",
+        {
+          "nativeAppKey": "40e324718f1442e99f2637b1388645ae",
+          "android": {
+            "authCodeHandlerActivity": true
+          }
+        }
+      ]
     ]
   }
 }
