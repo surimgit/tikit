@@ -12,11 +12,12 @@ try {
 
 interface MainLandingProps {
   onStart: () => void;
+  onLogin: () => void;
   theme?: 'dark' | 'light' | 'otaku';
   onThemeChange?: (theme: 'dark' | 'light' | 'otaku') => void;
 }
 
-export function MainLanding({ onStart, theme = 'dark', onThemeChange }: MainLandingProps) {
+export function MainLanding({ onStart, onLogin, theme = 'dark', onThemeChange }: MainLandingProps) {
   const styles = getStyles(theme);
 
   return (
@@ -68,13 +69,13 @@ export function MainLanding({ onStart, theme = 'dark', onThemeChange }: MainLand
             </View>
           </View>
 
-          <TouchableOpacity style={styles.startButton} onPress={onStart}>
-            <Text style={styles.startButtonText}>시작하기</Text>
-            <Text style={styles.arrow}>→</Text>
+          <TouchableOpacity style={styles.kakaoButton} onPress={onLogin}>
+            <Text style={styles.kakaoIcon}>💬</Text>
+            <Text style={styles.kakaoButtonText}>카카오 로그인</Text>
           </TouchableOpacity>
 
           <Text style={styles.hint}>
-            휴대폰을 위로 스와이프하여{'\n'}명함을 교환하세요
+            카카오 계정으로 간편하게 로그인하세요
           </Text>
         </View>
       </LinearGradient>
@@ -148,24 +149,28 @@ function getStyles(theme: 'dark' | 'light' | 'otaku') {
       color: subtitleColor,
       fontWeight: '500',
     },
-    startButton: {
+    kakaoButton: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: '#3B82F6',
+      backgroundColor: '#FEE500',
       paddingHorizontal: 40,
       paddingVertical: 18,
       borderRadius: 16,
-      gap: 8,
+      gap: 12,
       marginBottom: 32,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 5,
     },
-    startButtonText: {
+    kakaoIcon: {
+      fontSize: 24,
+    },
+    kakaoButtonText: {
       fontSize: 18,
-      fontWeight: '600',
-      color: '#FFFFFF',
-    },
-    arrow: {
-      fontSize: 20,
-      color: '#FFFFFF',
+      fontWeight: '700',
+      color: '#000000',
     },
     hint: {
       fontSize: 14,
