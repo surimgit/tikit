@@ -13,11 +13,12 @@ try {
 interface MainLandingProps {
   onStart: () => void;
   onLogin: () => void;
+  onSimpleLogin?: () => void;
   theme?: 'dark' | 'light' | 'otaku';
   onThemeChange?: (theme: 'dark' | 'light' | 'otaku') => void;
 }
 
-export function MainLanding({ onStart, onLogin, theme = 'dark', onThemeChange }: MainLandingProps) {
+export function MainLanding({ onStart, onLogin, onSimpleLogin, theme = 'dark', onThemeChange }: MainLandingProps) {
   const styles = getStyles(theme);
 
   return (
@@ -73,6 +74,13 @@ export function MainLanding({ onStart, onLogin, theme = 'dark', onThemeChange }:
             <Text style={styles.kakaoIcon}>💬</Text>
             <Text style={styles.kakaoButtonText}>카카오 로그인</Text>
           </TouchableOpacity>
+
+          {onSimpleLogin && (
+            <TouchableOpacity style={styles.simpleButton} onPress={onSimpleLogin}>
+              <Text style={styles.kakaoIcon}>⚡</Text>
+              <Text style={styles.kakaoButtonText}>카카오계정 간편 로그인</Text>
+            </TouchableOpacity>
+          )}
 
           <Text style={styles.hint}>
             카카오 계정으로 간편하게 로그인하세요
@@ -163,6 +171,21 @@ function getStyles(theme: 'dark' | 'light' | 'otaku') {
       shadowOpacity: 0.15,
       shadowRadius: 8,
       elevation: 5,
+    },
+    simpleButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#FFE97F',
+      paddingHorizontal: 32,
+      paddingVertical: 14,
+      borderRadius: 14,
+      gap: 10,
+      marginBottom: 32,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.12,
+      shadowRadius: 6,
+      elevation: 4,
     },
     kakaoIcon: {
       fontSize: 24,
