@@ -10,6 +10,7 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
+import { login, logout, me } from '@react-native-kakao/user';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
 import { mockCards } from './data/mockData';
 import { MainLanding } from './screens/MainLanding';
@@ -217,34 +218,136 @@ export default function App() {
   };
 
   const handleLogin = async () => {
-    // Expo Go에서는 카카오 로그인을 사용할 수 없음
-    Alert.alert(
-      '카카오 로그인',
-      'Expo Go에서는 네이티브 모듈을 지원하지 않습니다.\n\n테스트를 위해 데모 로그인을 사용하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '데모 로그인',
-          onPress: () => {
-            setUserInfo({
-              id: 'demo-user',
-              nickname: '데모 사용자',
-              email: 'demo@example.com',
-            });
-            setIsLoggedIn(true);
-            setShowHamburgerMenu(false);
-            Alert.alert('로그인 성공', '데모 사용자님, 환영합니다!');
-          },
-        },
-      ]
-    );
+    try {
+      const token = await login();
+      console.log('카카오 로그인 성공:', token);
+      
+      // idToken이 없으면 에러 처리
+      if (!token.idToken) {
+        throw new Error('idToken이 없습니다.');
+      }
+      
+      // JWT 토큰(idToken) 디코딩하여 사용자 정보 추출
+      const payload = token.idToken.split('.')[1];
+      
+      // Base64URL을 Base64로 변환 (- → +, _ → /)
+      let base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+      
+      // padding 추가 (길이가 4의 배수가 되도록)
+      const pad = base64.length % 4;
+      if (pad) {
+        if (pad === 1) {
+          throw new Error('Invalid base64 string');
+        }
+        base64 += new Array(5 - pad).join('=');
+      }
+      
+      // UTF-8 디코딩을 위해 decodeURIComponent와 escape 사용
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(base64))));
+      console.log('디코딩된 사용자 정보:', decoded);
+      
+      setUserInfo({
+        id: decoded.sub,
+        nickname: decoded.nickname,
+        email: decoded.email,
+      });
+      setIsLoggedIn(true);
+      setShowHamburgerMenu(false);
+      
+      Alert.alert(
+        '로그인 성공',
+        `${decoded.nickname || '사용자'}님, 환영합니다!`,
+        [{ text: '확인' }]
+      );
+    } catch (error: any) {
+      console.error('카카오 로그인 실패:', error);
+      Alert.alert(
+        '로그인 실패',
+        error.message || '로그인 중 오류가 발생했습니다.',
+        [{ text: '확인' }]
+      );
+    }
+  };
+
+  const handleSimpleLogin = async () => {
+    try {
+      const token = await login({
+        useKakaoAccountLogin: true,
+        prompts: ['SelectAccount'],
+      });
+
+      let nickname = '사용자';
+
+      // 우선 idToken으로 파싱 시도 (OIDC 활성화 필요)
+      if (token.idToken) {
+        const payload = token.idToken.split('.')[1];
+        let base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = base64.length % 4;
+        if (pad) {
+          if (pad === 1) {
+            throw new Error('Invalid base64 string');
+          }
+          base64 += new Array(5 - pad).join('=');
+        }
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(base64))));
+        console.log('간편 로그인 사용자 정보(idToken):', decoded);
+
+        nickname = decoded.nickname || nickname;
+        setUserInfo({
+          id: decoded.sub,
+          nickname: decoded.nickname,
+          email: decoded.email,
+        });
+      } else {
+        // idToken이 없으면 accessToken 기반 me()로 사용자 정보 조회
+        const user = await me();
+        console.log('간편 로그인 사용자 정보(me):', user);
+        nickname = user.nickname || user.name || nickname;
+        setUserInfo({
+          id: user.id?.toString(),
+          nickname: user.nickname ?? user.name ?? undefined,
+          email: user.email,
+        });
+      }
+
+      setIsLoggedIn(true);
+      setShowHamburgerMenu(false);
+
+      Alert.alert('로그인 성공', `${nickname}님, 환영합니다!`, [
+        { text: '확인' },
+      ]);
+    } catch (error: any) {
+      console.error('카카오 간편 로그인 실패:', error);
+      Alert.alert(
+        '로그인 실패',
+        error.message || '로그인 중 오류가 발생했습니다.',
+        [{ text: '확인' }]
+      );
+    }
   };
 
   const handleLogout = async () => {
-    setUserInfo(null);
-    setIsLoggedIn(false);
-    setShowHamburgerMenu(false);
-    Alert.alert('로그아웃', '로그아웃되었습니다.', [{ text: '확인' }]);
+    try {
+      await logout();
+      console.log('카카오 로그아웃 성공');
+      
+      setUserInfo(null);
+      setIsLoggedIn(false);
+      setShowHamburgerMenu(false);
+      
+      Alert.alert(
+        '로그아웃',
+        '로그아웃되었습니다.',
+        [{ text: '확인' }]
+      );
+    } catch (error: any) {
+      console.error('카카오 로그아웃 실패:', error);
+      Alert.alert(
+        '로그아웃 실패',
+        error.message || '로그아웃 중 오류가 발생했습니다.',
+        [{ text: '확인' }]
+      );
+    }
   };
 
   const styles = getThemedStyles(theme);
@@ -432,6 +535,7 @@ export default function App() {
           <MainLanding 
             onStart={() => setHasStarted(true)}
             onLogin={handleLogin}
+            onSimpleLogin={handleSimpleLogin}
             theme={theme}
             onThemeChange={setTheme}
           />
