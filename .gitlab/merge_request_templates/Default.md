@@ -4,12 +4,12 @@
 - [ ] AI
 
 ## 🔗 지라 링크
-- Closes [S14P11E204-](https://ssafy.atlassian.net/browse/S14P11E103-)
+- Closes [S14P11E103-](https://ssafy.atlassian.net/browse/S14P11E103-)
 
 ## 💥 작업 내용
 - 
 
-## ✨ 참고 사항ㅉ
+## ✨ 참고 사항
 - 
 
 ## ✅ 체크리스트 (Checklist)
