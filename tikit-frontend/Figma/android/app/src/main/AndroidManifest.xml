@@ -14,7 +14,6 @@
       <category android:name="android.intent.category.BROWSABLE"/>
       <data android:scheme="https"/>
     </intent>
-    <!-- 카카오톡 설치 확인용 -->
     <package android:name="com.kakao.talk"/>
   </queries>
   <application android:name=".MainApplication" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="true" android:theme="@style/AppTheme">
@@ -34,23 +33,13 @@
       </intent-filter>
     </activity>
     <activity android:name="com.facebook.react.devsupport.DevSettingsActivity" android:exported="false"/>
-    <!-- application > MainActivity 아래에 카카오 로그인 콜백 Activity 추가 -->
-    <activity
-      android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity"
-      android:exported="true">
+    <activity android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
-        <!-- 
-          Redirect URI 스킴: kakao{NATIVE_APP_KEY}://oauth
-          NATIVE_APP_KEY는 카카오 개발자 센터 앱 키 (Native App Key)
-        -->
-        <data
-          android:host="oauth"
-          android:scheme="kakao40e324718f1442e99f2637b1388645ae"/>
+        <data android:host="oauth" android:scheme="kakao40e324718f1442e99f2637b1388645ae"/>
       </intent-filter>
     </activity>
   </application>
-  
 </manifest>
