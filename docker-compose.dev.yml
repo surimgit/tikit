@@ -44,11 +44,11 @@ services:
     env_file: ./.env
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - DB_HOST=db-dev                # 서비스 명칭으로 통일 권장
+      - DB_HOST=db-dev                
       - DB_NAME=tikit_dev
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
-      - REDIS_HOST=redis-dev          # 누락된 레디스 호스트 추가
+      - REDIS_HOST=redis-dev       
     ports:
       - "127.0.0.1:8081:8080"
     depends_on:
@@ -68,9 +68,8 @@ services:
       - "8000:80"
     volumes:
       - ./nginx/conf.d-dev:/etc/nginx/conf.d
-      - ./nginx/html-dev:/usr/share/nginx/html
-    #depends_on:
-    #  - backend-dev
+    depends_on:
+      - backend-dev
     networks:
       - tikit-network-dev
     restart: always

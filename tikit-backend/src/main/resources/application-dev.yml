@@ -5,7 +5,7 @@ spring:
 
   datasource:
     # 개발용 컨테이너 이름(db-dev)과 개발용 스키마(tikit_dev) 고정
-    url: jdbc:mysql://db-dev:3306/tikit_dev?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/tikit_dev?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 

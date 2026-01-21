@@ -1,0 +1,19 @@
+{
+  "java.configuration.updateBuildConfiguration": "interactive",
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/tikit-frontend/**",
+    "tikit-frontend",
+    "tikit-frontend/**",
+    "**/android/**"
+  ],
+  "java.project.sourcePaths": [
+    "tikit-backend/src/main/java"
+  ],
+  "files.exclude": {
+    "**/tikit-frontend/android": true,
+    "**/.gradle": true,
+    "**/.DS_Store": true,
+    "**/build": true
+  }
+}
