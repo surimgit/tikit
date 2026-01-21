@@ -1,23 +1,35 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { login as kakaoLogin, logout as kakaoLogout, me } from '@react-native-kakao/user';
+import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLogin } from '../auth/login';
+import { fetchMyInfo as fetchMyInfoApi } from '../auth/me';
 
 // 
 // const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
 const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
 
 export interface UserInfo {
-  id: string;
+  id?: string;
+  userId?: number;
+  loginId?: string;
   nickname?: string;
+  name?: string;
   email?: string;
+  phoneNumber?: string;
+  provider?: string;
+  deviceUuid?: string;
+  isAdmin?: boolean;
+  occurredAt?: string;
 }
 
 export const useKakaoAuth = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loginType, setLoginType] = useState<'kakao' | 'normal' | null>(null);
+  // 인증 상태
+  const [isLoggedIn, setIsLoggedIn] = useState(false); // 로그인 여부
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null); // 사용자 정보
+  const [isLoading, setIsLoading] = useState(false); // 로그인/로그아웃 처리 중 여부
+  const [loginType, setLoginType] = useState<'kakao' | 'normal' | null>(null); // 로그인 방식 (카카오/일반)
+  const [accessToken, setAccessToken] = useState<string | null>(null); // JWT 액세스 토큰
+  const [refreshToken, setRefreshToken] = useState<string | null>(null); // JWT 리프레시 토큰
 
   // 백엔드로 카카오 토큰 전송
   const sendTokenToBackend = async (accessToken: string, refreshToken: string) => {
@@ -47,6 +59,7 @@ export const useKakaoAuth = () => {
   };
 
   // JWT idToken 디코딩 (Base64URL 처리 포함)
+  // 사용자 정보 출력시 사용 (ex : 닉네임님 환영합니다.)
   const decodeIdToken = (idToken: string): any => {
     const payload = idToken.split('.')[1];
     let base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
@@ -56,6 +69,33 @@ export const useKakaoAuth = () => {
       base64 += new Array(5 - pad).join('=');
     }
     return JSON.parse(decodeURIComponent(escape(atob(base64))));
+  };
+
+  const loadMyInfo = async (tokenOverride?: string) => {
+    const tokenToUse = tokenOverride || accessToken;
+
+    if (!tokenToUse) {
+      throw new Error('액세스 토큰이 없습니다. 다시 로그인해주세요.');
+    }
+
+    const profile = await fetchMyInfoApi(tokenToUse);
+
+    const mapped: UserInfo = {
+      id: String(profile.userId ?? profile.id ?? ''),
+      userId: profile.userId ?? profile.id,
+      loginId: profile.loginId,
+      nickname: profile.name || profile.loginId,
+      name: profile.name,
+      email: profile.email,
+      phoneNumber: profile.phoneNumber,
+      provider: profile.provider,
+      deviceUuid: profile.deviceUuid,
+      isAdmin: profile.isAdmin,
+      occurredAt: profile.occurredAt,
+    };
+
+    setUserInfo(mapped);
+    return mapped;
   };
 
   // 기본 카카오 로그인 (에뮬레이터 대비: 카카오계정 로그인 사용)
@@ -79,18 +119,36 @@ export const useKakaoAuth = () => {
 
       console.log('백엔드 응답:', backendResponse);
 
-      // 3. 백엔드 응답에서 사용자 정보 추출
-      setUserInfo({
-        id: backendResponse.id || backendResponse.userId || '',
-        nickname: backendResponse.nickname || backendResponse.name || '사용자',
-        email: backendResponse.email,
-      });
+      setAccessToken(backendResponse.accessToken || null);
+      setRefreshToken(backendResponse.refreshToken || null);
+
+      let resolvedUserInfo: UserInfo | null = null;
+
+      if (backendResponse.accessToken) {
+        try {
+          resolvedUserInfo = await loadMyInfo(backendResponse.accessToken);
+        } catch (err) {
+          console.warn('내 정보 조회 실패:', err);
+        }
+      }
+
+      if (!resolvedUserInfo) {
+        resolvedUserInfo = {
+          id: backendResponse.id || backendResponse.userId || '',
+          userId: backendResponse.userId,
+          loginId: backendResponse.loginId,
+          nickname: backendResponse.nickname || backendResponse.name || '사용자',
+          name: backendResponse.name,
+          email: backendResponse.email,
+        };
+        setUserInfo(resolvedUserInfo);
+      }
       setIsLoggedIn(true);
       setLoginType('kakao');
 
       Alert.alert(
         '로그인 성공',
-        `${backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
+        `${resolvedUserInfo?.nickname || resolvedUserInfo?.name || backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
         [{ text: '확인' }]
       );
       return true;
@@ -124,18 +182,36 @@ export const useKakaoAuth = () => {
 
       console.log('백엔드 응답:', backendResponse);
 
-      // 3. 백엔드 응답에서 사용자 정보 추출
-      setUserInfo({
-        id: backendResponse.id || backendResponse.userId || '',
-        nickname: backendResponse.nickname || backendResponse.name || '사용자',
-        email: backendResponse.email,
-      });
+      setAccessToken(backendResponse.accessToken || null);
+      setRefreshToken(backendResponse.refreshToken || null);
+
+      let resolvedUserInfo: UserInfo | null = null;
+
+      if (backendResponse.accessToken) {
+        try {
+          resolvedUserInfo = await loadMyInfo(backendResponse.accessToken);
+        } catch (err) {
+          console.warn('내 정보 조회 실패:', err);
+        }
+      }
+
+      if (!resolvedUserInfo) {
+        resolvedUserInfo = {
+          id: backendResponse.id || backendResponse.userId || '',
+          userId: backendResponse.userId,
+          loginId: backendResponse.loginId,
+          nickname: backendResponse.nickname || backendResponse.name || '사용자',
+          name: backendResponse.name,
+          email: backendResponse.email,
+        };
+        setUserInfo(resolvedUserInfo);
+      }
       setIsLoggedIn(true);
       setLoginType('kakao');
 
       Alert.alert(
         '로그인 성공',
-        `${backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
+        `${resolvedUserInfo?.nickname || resolvedUserInfo?.name || backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
         [{ text: '확인' }]
       );
       return true;
@@ -157,17 +233,36 @@ export const useKakaoAuth = () => {
 
       console.log('일반 로그인 성공:', response);
 
-      setUserInfo({
-        id: response.id || response.loginId || '',
-        nickname: response.name || '사용자',
-        email: response.email,
-      });
+      setAccessToken(response.accessToken || null);
+      setRefreshToken(response.refreshToken || null);
+
+      let resolvedUserInfo: UserInfo | null = null;
+
+      if (response.accessToken) {
+        try {
+          resolvedUserInfo = await loadMyInfo(response.accessToken);
+        } catch (err) {
+          console.warn('내 정보 조회 실패:', err);
+        }
+      }
+
+      if (!resolvedUserInfo) {
+        resolvedUserInfo = {
+          id: response.id || response.loginId || '',
+          userId: response.userId,
+          loginId: response.loginId,
+          nickname: response.name || '사용자',
+          name: response.name,
+          email: response.email,
+        };
+        setUserInfo(resolvedUserInfo);
+      }
       setIsLoggedIn(true);
       setLoginType('normal');
 
       Alert.alert(
         '로그인 성공',
-        `${response.name || '사용자'}님, 환영합니다!`,
+        `${resolvedUserInfo?.nickname || resolvedUserInfo?.name || response.name || '사용자'}님, 환영합니다!`,
         [{ text: '확인' }]
       );
       return true;
@@ -196,6 +291,8 @@ export const useKakaoAuth = () => {
       setUserInfo(null);
       setIsLoggedIn(false);
       setLoginType(null);
+      setAccessToken(null);
+      setRefreshToken(null);
 
       Alert.alert(
         '로그아웃',
@@ -228,5 +325,8 @@ export const useKakaoAuth = () => {
     handleLogout,
     setIsLoggedIn,
     setUserInfo,
+    accessToken,
+    refreshToken,
+    loadMyInfo,
   };
 };

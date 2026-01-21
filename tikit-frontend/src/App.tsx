@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
 import { mockCards } from './data/mockData';
-import { useKakaoAuth } from './hooks/useKakaoAuth';
+
 import { MainLanding } from './screens/MainLanding';
 import { ExchangeCard } from './components/ExchangeCard';
 import { NFCExchange } from './components/NFCExchange';
@@ -35,7 +35,14 @@ import { BottomNav } from './components/BottomNav';
 import { ChatPage } from './screens/ChatPage';
 import { BiometricTest } from './screens/BiometricTest';
 import { PasswordResetScreen } from './screens/PasswordResetScreen';
+
+
+// MainLanding에서 이동할 페이지들
 import { SignupScreen } from './screens/SignupScreen';
+import { MyInfoScreen } from './screens/MyInfoScreen';
+import { FindIdScreen } from './screens/FindIdScreen';
+// 카카오 로그인
+import { useKakaoAuth } from './hooks/useKakaoAuth';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -48,6 +55,7 @@ export default function App() {
     handleSimpleLogin,
     handleNormalLogin,
     handleLogout,
+    loadMyInfo,
   } = useKakaoAuth();
 
   const [hasStarted, setHasStarted] = useState(false);
@@ -73,19 +81,29 @@ export default function App() {
     },
   ]);
 
-  const [selectedCard, setSelectedCard] = useState<BusinessCard | null>(null);
-  const [selectedMyCard, setSelectedMyCard] = useState<{card: Partial<BusinessCard>, index: number} | null>(null);
-  const [showSharedWith, setShowSharedWith] = useState(false);
-  const [showTimeline, setShowTimeline] = useState(false);
-  const [showContactScanner, setShowContactScanner] = useState(false);
-  const [showScanner, setShowScanner] = useState(false);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [editingMyCardIndex, setEditingMyCardIndex] = useState<number | null>(null);
-  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [showPasswordReset, setShowPasswordReset] = useState(false);
-  const [showSignup, setShowSignup] = useState(false);
+  // 명함 관련 상태
+  const [selectedCard, setSelectedCard] = useState<BusinessCard | null>(null); // 선택된 타인의 명함 (상세보기용)
+  const [selectedMyCard, setSelectedMyCard] = useState<{card: Partial<BusinessCard>, index: number} | null>(null); // 선택된 내 명함 (상세보기용)
+  
+  // 모달 및 화면 표시 상태
+  const [showSharedWith, setShowSharedWith] = useState(false); // 명함 공유 대상 목록 모달
+  const [showTimeline, setShowTimeline] = useState(false); // 명함 히스토리 타임라인 모달
+  const [showContactScanner, setShowContactScanner] = useState(false); // 연락처에서 명함 스캔 모달
+  const [showScanner, setShowScanner] = useState(false); // 명함 스캔 모달
+  const [showCreateForm, setShowCreateForm] = useState(false); // 명함 생성/수정 폼 모달
+  const [showCreateModal, setShowCreateModal] = useState(false); // 명함 생성 방법 선택 모달 (스캔/수동)
+  const [showNotifications, setShowNotifications] = useState(false); // 알림센터 모달
+  const [showHamburgerMenu, setShowHamburgerMenu] = useState(false); // 햄버거 메뉴 표시 여부
+  
+  // 인증 관련 화면 상태
+  const [showPasswordReset, setShowPasswordReset] = useState(false); // 비밀번호 재설정 화면
+  const [showFindId, setShowFindId] = useState(false); // 아이디 찾기 화면
+  const [showSignup, setShowSignup] = useState(false); // 회원가입 화면
+  const [showMyInfo, setShowMyInfo] = useState(false); // 내 정보 조회 화면
+  
+  // 편집 및 로딩 상태
+  const [editingMyCardIndex, setEditingMyCardIndex] = useState<number | null>(null); // 현재 편집 중인 내 명함 인덱스
+  const [isRefreshingMyInfo, setIsRefreshingMyInfo] = useState(false); // 내 정보 새로고침 중 여부
 
   const [notifications, setNotifications] = useState<Notification[]>([
     {
@@ -518,6 +536,21 @@ export default function App() {
                 </TouchableOpacity>
                 
                 <View style={styles.menuDivider} />
+
+                {isLoggedIn && (
+                  <TouchableOpacity
+                    style={styles.menuItem}
+                    onPress={() => {
+                      setShowHamburgerMenu(false);
+                      setShowMyInfo(true);
+                    }}
+                  >
+                    <Text style={styles.menuItemIcon}>👤</Text>
+                    <Text style={styles.menuItemText}>{userInfo?.nickname || userInfo?.name || '내 정보'}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {isLoggedIn && <View style={styles.menuDivider} />}
                 
                 <TouchableOpacity
                   style={styles.menuItem}
@@ -561,6 +594,11 @@ export default function App() {
             onBack={() => setShowPasswordReset(false)}
             theme={theme}
           />
+        ) : showFindId ? (
+          <FindIdScreen
+            onBack={() => setShowFindId(false)}
+            theme={theme}
+          />
         ) : showSignup ? (
           <SignupScreen 
             onBack={() => setShowSignup(false)}
@@ -582,6 +620,7 @@ export default function App() {
             }}
             onSimpleLogin={handleSimpleLogin}
             onPasswordReset={() => setShowPasswordReset(true)}
+            onFindId={() => setShowFindId(true)}
             onSignup={() => setShowSignup(true)}
             theme={theme}
             onThemeChange={setTheme}
@@ -681,6 +720,26 @@ export default function App() {
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
           theme={theme}
+        />
+      </Modal>
+
+      <Modal visible={showMyInfo} animationType="slide" transparent={false}>
+        <MyInfoScreen
+          userInfo={userInfo}
+          theme={theme}
+          onClose={() => setShowMyInfo(false)}
+          isRefreshing={isRefreshingMyInfo}
+          onRefresh={async () => {
+            if (isRefreshingMyInfo) return;
+            try {
+              setIsRefreshingMyInfo(true);
+              await loadMyInfo();
+            } catch (error: any) {
+              Alert.alert('내 정보 조회 실패', error?.message || '내 정보를 불러올 수 없습니다.');
+            } finally {
+              setIsRefreshingMyInfo(false);
+            }
+          }}
         />
       </Modal>
     </View>

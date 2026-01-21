@@ -8,7 +8,7 @@ interface CardScannerProps {
 }
 
 export function CardScanner({ onScanComplete, onClose }: CardScannerProps) {
-  const [isScanning, setIsScanning] = useState(true);
+  const [isScanning, setIsScanning] = useState(true); // 명함 스캐닝 중 여부
 
   const handleSimulateScan = () => {
     const mockCard: Partial<BusinessCard> = {

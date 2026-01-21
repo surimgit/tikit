@@ -23,8 +23,9 @@ export function ContactsList({
   onScanCard,
   theme = 'dark'
 }: ContactsListProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active');
+  // 검색 및 탭 상태
+  const [searchQuery, setSearchQuery] = useState(''); // 명함 검색 쿼리
+  const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active'); // 현재 탭 (활성/삭제)
 
   const activeCards = cards.filter(card => !card.deletedAt);
   const deletedCards = cards.filter(card => card.deletedAt);
