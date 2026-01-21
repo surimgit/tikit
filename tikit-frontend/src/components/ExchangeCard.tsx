@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Dimensions, PanResponder } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
 import { BusinessCard } from '../types/index';
@@ -9,11 +9,12 @@ interface ExchangeCardProps {
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
+  onCardChange?: (index: number) => void;
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
-export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: ExchangeCardProps) {
+export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardChange }: ExchangeCardProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
@@ -62,6 +63,10 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: Exchang
       opacity,
     };
   });
+
+  useEffect(() => {
+    onCardChange?.(currentIndex);
+  }, [currentIndex, onCardChange]);
 
   const nextCard = () => {
     if (currentIndex < cards.length - 1) {

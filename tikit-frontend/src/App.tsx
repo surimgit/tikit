@@ -10,12 +10,12 @@ import {
   Dimensions,
   Alert,
 } from 'react-native';
-import { login, logout, me } from '@react-native-kakao/user';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
 import { mockCards } from './data/mockData';
+import { useKakaoAuth } from './hooks/useKakaoAuth';
 import { MainLanding } from './screens/MainLanding';
 import { ExchangeCard } from './components/ExchangeCard';
-import { BumpSimulator } from './components/BumpSimulator';
+import { NFCExchange } from './components/NFCExchange';
 import { SuccessAnimation } from './components/SuccessAnimation';
 import { MatchConfirmation } from './components/MatchConfirmation';
 import { ExchangeComplete } from './components/ExchangeComplete';
@@ -33,10 +33,20 @@ import { MyCardsCollection } from './screens/MyCardsCollection';
 import { MyCardDetail } from './components/MyCardDetail';
 import { BottomNav } from './components/BottomNav';
 import { ChatPage } from './screens/ChatPage';
+import { BiometricTest } from './screens/BiometricTest';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function App() {
+  // 카카오 인증 hook 사용
+  const {
+    isLoggedIn,
+    userInfo,
+    handleLogin,
+    handleSimpleLogin,
+    handleLogout,
+  } = useKakaoAuth();
+
   const [hasStarted, setHasStarted] = useState(false);
   const [currentView, setCurrentView] = useState<ViewType>('exchange');
   const [theme, setTheme] = useState<'dark' | 'light' | 'otaku'>('dark');
@@ -71,8 +81,6 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [editingMyCardIndex, setEditingMyCardIndex] = useState<number | null>(null);
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userInfo, setUserInfo] = useState<{id: string, nickname?: string, email?: string} | null>(null);
 
   const [notifications, setNotifications] = useState<Notification[]>([
     {
@@ -93,6 +101,104 @@ export default function App() {
   ]);
 
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
+  const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [oneTimeCode, setOneTimeCode] = useState<string | null>(null);
+
+  const deriveMyToken = (card: Partial<BusinessCard> | undefined, index: number) => {
+    return card?.id ?? `local-${index + 1}`;
+  };
+
+  // 교환 세션 생성 (서버에 세션 등록)
+  const createExchangeSession = async (myToken: string): Promise<{ sessionId: string; oneTimeCode: string }> => {
+    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
+
+    if (!baseUrl) {
+      console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 세션을 생성합니다.');
+      const mockSessionId = `session-${Date.now()}`;
+      const mockCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      return { sessionId: mockSessionId, oneTimeCode: mockCode };
+    }
+
+    const response = await fetch(`${baseUrl}/exchange/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ myToken, method: 'nfc' }),
+    });
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`세션 생성 실패: ${response.status} ${message}`);
+    }
+
+    const data = await response.json();
+    return { sessionId: data.sessionId, oneTimeCode: data.oneTimeCode };
+  };
+
+  // 교환 확인 (양측 confirm으로 최종 교환 성립)
+  const confirmExchange = async (sessionId: string, myToken: string, peerOneTimeCode?: string): Promise<{ status: string; peerCard?: BusinessCard }> => {
+    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
+
+    if (!baseUrl) {
+      console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 확인을 진행합니다.');
+      return {
+        status: 'confirmed',
+        peerCard: {
+          id: `peer-${Date.now()}`,
+          name: '상대방 사용자',
+          company: 'Demo Corp',
+          position: '동료',
+          category: 'work',
+          exchangedAt: new Date(),
+        },
+      };
+    }
+
+    const response = await fetch(`${baseUrl}/exchange/sessions/${sessionId}/confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: myToken, oneTimeCode: peerOneTimeCode }),
+    });
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`교환 확인 실패: ${response.status} ${message}`);
+    }
+
+    const data = await response.json();
+    return { status: data.status, peerCard: data.peerCard || data.card };
+  };
+
+  const exchangeCardTokens = async (myToken: string, peerToken: string): Promise<BusinessCard> => {
+    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
+
+    // If API base is not configured, return a mock for development
+    if (!baseUrl) {
+      console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 명함을 반환합니다.');
+      return {
+        id: peerToken,
+        name: '상대방 사용자',
+        company: 'Demo Corp',
+        position: '동료',
+        category: 'work',
+        exchangedAt: new Date(),
+      };
+    }
+
+    const response = await fetch(`${baseUrl}/cards/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ myToken, peerToken }),
+    });
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`교환 실패: ${response.status} ${message}`);
+    }
+
+    const data = await response.json();
+    return (data.card || data) as BusinessCard;
+  };
 
   // 로그인 상태에 따른 화면 자동 전환
   useEffect(() => {
@@ -103,24 +209,60 @@ export default function App() {
     }
   }, [isLoggedIn]);
 
-  const handleSwipeUp = () => {
-    setExchangeSession({ status: 'ready' });
+  const handleSwipeUp = async () => {
+    if (!myCards.length) {
+      Alert.alert('내 명함이 없습니다', '먼저 내 명함을 만들어주세요.', [
+        { text: '확인' },
+      ]);
+      return;
+    }
+
+    const activeCard = myCards[activeMyCardIndex] || myCards[0];
+    const myToken = deriveMyToken(activeCard, activeMyCardIndex);
+
+    try {
+      const { sessionId: newSessionId, oneTimeCode: newCode } = await createExchangeSession(myToken);
+      setSessionId(newSessionId);
+      setOneTimeCode(newCode);
+      setExchangeSession({ status: 'ready' });
+      console.log('교환 세션 생성:', { sessionId: newSessionId, oneTimeCode: newCode });
+    } catch (error: any) {
+      console.error('세션 생성 실패:', error);
+      Alert.alert('교환 시작 실패', error?.message || '세션을 생성할 수 없습니다.');
+    }
   };
 
-  const handleBump = () => {
-    setExchangeSession({ status: 'matching' });
-    const mockMatchedCard: BusinessCard = {
-      id: Date.now().toString(),
-      name: '강다혜',
-      company: 'Innovation Labs',
-      position: 'Software Engineer',
-      email: 'dahye@innovationlabs.com',
-      phone: '010-7890-1234',
-      exchangedAt: new Date(),
-      location: { lat: 37.5547, lng: 126.9707, address: '서울역 광장' },
-      category: 'work'
-    };
-    setExchangeSession({ status: 'matching', matchedUser: mockMatchedCard });
+  const handlePeerToken = async (peerToken: string) => {
+    if (!sessionId) {
+      Alert.alert('오류', '세션이 생성되지 않았습니다.');
+      setExchangeSession({ status: 'idle' });
+      return;
+    }
+
+    const activeCard = myCards[activeMyCardIndex] || myCards[0];
+    const myToken = deriveMyToken(activeCard, activeMyCardIndex);
+
+    try {
+      // peerToken을 1회 코드로 간주하고 confirm 요청
+      const result = await confirmExchange(sessionId, myToken, peerToken);
+
+      if (result.status === 'confirmed' && result.peerCard) {
+        // 양측 확인 완료, 교환 성립
+        setExchangeSession({ status: 'matching', matchedUser: result.peerCard });
+      } else if (result.status === 'pending') {
+        // 한쪽만 확인, 상대방 대기 중
+        Alert.alert('대기 중', '상대방이 확인할 때까지 기다려주세요.');
+        setExchangeSession({ status: 'idle' });
+      } else {
+        throw new Error('알 수 없는 상태입니다.');
+      }
+    } catch (error: any) {
+      console.error('교환 확인 실패:', error);
+      Alert.alert('교환 실패', error?.message || '교환 확인 중 오류가 발생했습니다.');
+      setExchangeSession({ status: 'idle' });
+      setSessionId(null);
+      setOneTimeCode(null);
+    }
   };
 
   const handleSuccessAnimationComplete = () => {
@@ -151,6 +293,8 @@ export default function App() {
 
   const handleCancelExchange = () => {
     setExchangeSession({ status: 'idle' });
+    setSessionId(null);
+    setOneTimeCode(null);
   };
 
   const handleSelectCard = (card: BusinessCard) => {
@@ -217,137 +361,9 @@ export default function App() {
     setNotifications(notifications.map(n => ({ ...n, isRead: true })));
   };
 
-  const handleLogin = async () => {
-    try {
-      const token = await login();
-      console.log('카카오 로그인 성공:', token);
-      
-      // idToken이 없으면 에러 처리
-      if (!token.idToken) {
-        throw new Error('idToken이 없습니다.');
-      }
-      
-      // JWT 토큰(idToken) 디코딩하여 사용자 정보 추출
-      const payload = token.idToken.split('.')[1];
-      
-      // Base64URL을 Base64로 변환 (- → +, _ → /)
-      let base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-      
-      // padding 추가 (길이가 4의 배수가 되도록)
-      const pad = base64.length % 4;
-      if (pad) {
-        if (pad === 1) {
-          throw new Error('Invalid base64 string');
-        }
-        base64 += new Array(5 - pad).join('=');
-      }
-      
-      // UTF-8 디코딩을 위해 decodeURIComponent와 escape 사용
-      const decoded = JSON.parse(decodeURIComponent(escape(atob(base64))));
-      console.log('디코딩된 사용자 정보:', decoded);
-      
-      setUserInfo({
-        id: decoded.sub,
-        nickname: decoded.nickname,
-        email: decoded.email,
-      });
-      setIsLoggedIn(true);
-      setShowHamburgerMenu(false);
-      
-      Alert.alert(
-        '로그인 성공',
-        `${decoded.nickname || '사용자'}님, 환영합니다!`,
-        [{ text: '확인' }]
-      );
-    } catch (error: any) {
-      console.error('카카오 로그인 실패:', error);
-      Alert.alert(
-        '로그인 실패',
-        error.message || '로그인 중 오류가 발생했습니다.',
-        [{ text: '확인' }]
-      );
-    }
-  };
-
-  const handleSimpleLogin = async () => {
-    try {
-      const token = await login({
-        useKakaoAccountLogin: true,
-        prompts: ['SelectAccount'],
-      });
-
-      let nickname = '사용자';
-
-      // 우선 idToken으로 파싱 시도 (OIDC 활성화 필요)
-      if (token.idToken) {
-        const payload = token.idToken.split('.')[1];
-        let base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-        const pad = base64.length % 4;
-        if (pad) {
-          if (pad === 1) {
-            throw new Error('Invalid base64 string');
-          }
-          base64 += new Array(5 - pad).join('=');
-        }
-        const decoded = JSON.parse(decodeURIComponent(escape(atob(base64))));
-        console.log('간편 로그인 사용자 정보(idToken):', decoded);
-
-        nickname = decoded.nickname || nickname;
-        setUserInfo({
-          id: decoded.sub,
-          nickname: decoded.nickname,
-          email: decoded.email,
-        });
-      } else {
-        // idToken이 없으면 accessToken 기반 me()로 사용자 정보 조회
-        const user = await me();
-        console.log('간편 로그인 사용자 정보(me):', user);
-        nickname = user.nickname || user.name || nickname;
-        setUserInfo({
-          id: user.id?.toString(),
-          nickname: user.nickname ?? user.name ?? undefined,
-          email: user.email,
-        });
-      }
-
-      setIsLoggedIn(true);
-      setShowHamburgerMenu(false);
-
-      Alert.alert('로그인 성공', `${nickname}님, 환영합니다!`, [
-        { text: '확인' },
-      ]);
-    } catch (error: any) {
-      console.error('카카오 간편 로그인 실패:', error);
-      Alert.alert(
-        '로그인 실패',
-        error.message || '로그인 중 오류가 발생했습니다.',
-        [{ text: '확인' }]
-      );
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      console.log('카카오 로그아웃 성공');
-      
-      setUserInfo(null);
-      setIsLoggedIn(false);
-      setShowHamburgerMenu(false);
-      
-      Alert.alert(
-        '로그아웃',
-        '로그아웃되었습니다.',
-        [{ text: '확인' }]
-      );
-    } catch (error: any) {
-      console.error('카카오 로그아웃 실패:', error);
-      Alert.alert(
-        '로그아웃 실패',
-        error.message || '로그아웃 중 오류가 발생했습니다.',
-        [{ text: '확인' }]
-      );
-    }
+  const handleLogoutAndCloseMenu = async () => {
+    setShowHamburgerMenu(false);
+    await handleLogout();
   };
 
   const styles = getThemedStyles(theme);
@@ -383,6 +399,7 @@ export default function App() {
                   onSwipeUp={handleSwipeUp}
                   isReady={false}
                   onCardClick={(index) => setSelectedMyCard({ card: myCards[index], index })}
+                  onCardChange={setActiveMyCardIndex}
                 />
               )}
             </View>
@@ -451,6 +468,9 @@ export default function App() {
       case 'chat':
         return <ChatPage theme={theme} />;
 
+      case 'biometric':
+        return <BiometricTest theme={theme} />;
+
       default:
         return null;
     }
@@ -510,7 +530,7 @@ export default function App() {
                 {isLoggedIn ? (
                   <TouchableOpacity
                     style={styles.menuItem}
-                    onPress={handleLogout}
+                    onPress={handleLogoutAndCloseMenu}
                   >
                     <Text style={styles.menuItemIcon}>🚪</Text>
                     <Text style={styles.menuItemText}>로그아웃</Text>
@@ -546,10 +566,11 @@ export default function App() {
         <BottomNav currentView={currentView} onViewChange={handleViewChange} />
       )}
 
-      {exchangeSession.status === 'ready' && (
-        <BumpSimulator
-          isReady={true}
-          onBump={handleBump}
+      {exchangeSession.status === 'ready' && sessionId && oneTimeCode && (
+        <NFCExchange
+          visible={true}
+          myToken={oneTimeCode}
+          onPeerToken={handlePeerToken}
           onCancel={handleCancelExchange}
         />
       )}

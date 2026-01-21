@@ -12,7 +12,8 @@ export function BottomNav({ currentView, onViewChange }: BottomNavProps) {
     { id: 'exchange' as ViewType, icon: '⚡', label: '교환' },
     // { id: 'mycards' as ViewType, icon: '💼', label: '내명함' },
     { id: 'contacts' as ViewType, icon: '👥', label: '보관함' },
-    { id: 'chat' as ViewType, icon: '💬', label: '채팅' }
+    { id: 'chat' as ViewType, icon: '💬', label: '채팅' },
+    { id: 'biometric' as ViewType, icon: '🔐', label: '생체인증' }
   ];
 
   return (

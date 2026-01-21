@@ -3,6 +3,8 @@
   "compilerOptions": {
     "jsx": "react-native",
     "strict": true,
+    "lib": ["es2020", "dom", "dom.iterable"],
+    "types": ["react", "react-native", "node"],
     "paths": {
       "@/*": [
         "./src/*"
