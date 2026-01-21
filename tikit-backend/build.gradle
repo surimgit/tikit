@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.tikit'
 version = '0.0.1-SNAPSHOT'
-description = 'Tickit Backend Server'
+description = 'Tikit Backend Server'
 
 java {
 	toolchain {
