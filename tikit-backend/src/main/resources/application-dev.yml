@@ -11,7 +11,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update # 개발 환경은 테이블 자동 생성 허용
+      ddl-auto: validate # 개발 환경은 테이블 자동 생성 허용
     properties:
       hibernate:
         format_sql: true

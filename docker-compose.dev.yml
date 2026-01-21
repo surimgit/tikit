@@ -59,7 +59,6 @@ services:
     restart: always
 
   # [개발용 Nginx]
-  # 개방: 프론트엔드 팀원 확인용 (웹 화면)
   # 포트: 8000 사용 (전체 허용)
   nginx-dev:
     image: nginx:latest
