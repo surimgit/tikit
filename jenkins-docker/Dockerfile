@@ -4,14 +4,17 @@ FROM jenkins/jenkins:lts-jdk21
 # 2. 루트 권한으로 전환 (설치를 위해)
 USER root
 
-# 3. 필수 유틸리티 설치
-RUN apt-get update && apt-get install -y wget unzip
+# 3. 필수 유틸리티 및 [중요] Docker CLI 설치
+# docker.io가 있어야 젠킨스가 도커 명령어를 쓸 수 있습니다.
+RUN apt-get update && \
+    apt-get install -y wget unzip docker.io && \
+    rm -rf /var/lib/apt/lists/*
 
 # 4. 안드로이드 SDK 환경 변수 설정
 ENV ANDROID_HOME /opt/android-sdk-linux
 ENV PATH ${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools
 
-# 5. 안드로이드 SDK 다운로드 및 설치 (Command Line Tools)
+# 5. 안드로이드 SDK 다운로드 및 설치
 RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
     && wget -q https://dl.google.com/android/repository/commandlinetools-linux-10406996_latest.zip -O /tmp/tools.zip \
     && unzip -q /tmp/tools.zip -d ${ANDROID_HOME}/cmdline-tools \
@@ -22,5 +25,9 @@ RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
 RUN yes | sdkmanager --licenses \
     && sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-# 7. 다시 젠킨스 유저로 전환
+# 7. 타임존 설정 (한국 시간 - 로그 확인용)
+ENV TZ=Asia/Seoul
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# 8. 다시 젠킨스 유저로 전환
 USER jenkins

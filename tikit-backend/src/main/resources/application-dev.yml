@@ -1,0 +1,23 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    # 개발용 컨테이너 이름(db-dev)과 개발용 스키마(tikit_dev) 고정
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/tikit_dev?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update # 개발 환경은 테이블 자동 생성 허용
+    properties:
+      hibernate:
+        format_sql: true
+        show_sql: true
+
+  data:
+    redis:
+      host: redis-dev # 개발용 레디스 서비스명 고정
+      port: 6379

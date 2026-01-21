@@ -1,0 +1,81 @@
+version: "3.8"
+
+services:
+  # [개발용 DB]
+  # 보안 핵심: 127.0.0.1 바인딩 -> 외부 접속 불가 / SSH 터널링 필수
+  # 포트: 3307 사용
+  db-dev:
+    image: mysql:8.0
+    container_name: tikit-db-dev
+    env_file: ./.env
+    environment:
+      MYSQL_DATABASE: tikit_dev
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      # 일반 유저 계정 생성
+      MYSQL_USER: ${DB_USERNAME}     
+      MYSQL_PASSWORD: ${DB_PASSWORD}  
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - ./data/mysql-dev:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    networks:
+      - tikit-network-dev
+    restart: always
+
+  # [개발용 Redis]
+  redis-dev:
+    image: redis:alpine
+    container_name: tikit-redis-dev
+    networks:
+      - tikit-network-dev
+    restart: always
+
+  # [개발용 Backend]
+  # 보안 핵심: API도 외부 노출 차단. 터널링 필수.
+  # 포트: 8081 사용
+  backend-dev:
+    # 개발용 스프링 컨테이너에서 직접 CI/CD를 수행하기 위해 백엔드 이미지 build
+    build:
+      context: ./tikit-backend
+      dockerfile: Dockerfile
+    container_name: tikit-backend-dev
+    env_file: ./.env
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - DB_HOST=db-dev                
+      - DB_NAME=tikit_dev
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - REDIS_HOST=redis-dev       
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - db-dev
+      - redis-dev
+    networks:
+      - tikit-network-dev
+    restart: always
+
+  # [개발용 Nginx]
+  # 개방: 프론트엔드 팀원 확인용 (웹 화면)
+  # 포트: 8000 사용 (전체 허용)
+  nginx-dev:
+    image: nginx:latest
+    container_name: tikit-nginx-dev
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/conf.d-dev:/etc/nginx/conf.d
+    depends_on:
+      - backend-dev
+    networks:
+      - tikit-network-dev
+    restart: always
+
+# [네트워크 분리]
+# 배포용 네트워크(tikit-network)와 섞이지 않도록 별도 생성
+networks:
+  tikit-network-dev:
+    driver: bridge
