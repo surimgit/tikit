@@ -15,7 +15,7 @@ interface ExchangeCardProps {
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardChange }: ExchangeCardProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0); // 현재 명함의 인덱스
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, TextInput, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, TextInput, Alert } from 'react-native';
+import { getStyles } from '../styles/mainLanding.styles';
 
 // LinearGradient fallback
 let LinearGradient: any = View;
@@ -16,16 +17,19 @@ interface MainLandingProps {
   onNormalLogin: (email: string, password: string) => void;
   onSimpleLogin?: () => void;
   onPasswordReset: () => void;
+  onFindId?: () => void;
   onSignup: () => void;
   theme?: 'dark' | 'light' | 'otaku';
   onThemeChange?: (theme: 'dark' | 'light' | 'otaku') => void;
 }
 
-export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, onPasswordReset, onSignup, theme = 'dark', onThemeChange }: MainLandingProps) {
+export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, onPasswordReset, onFindId, onSignup, theme = 'dark', onThemeChange }: MainLandingProps) {
   const styles = getStyles(theme);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showSplash, setShowSplash] = useState(true);
+  // 로그인 폼
+  const [email, setEmail] = useState(''); // 이메일/아이디 입력
+  const [password, setPassword] = useState(''); // 비밀번호 입력
+  // 스플래시 화면 애니메이션
+  const [showSplash, setShowSplash] = useState(true); // 스플래시 화면 표시 여부
   const splashOpacity = useRef(new Animated.Value(1)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
 
@@ -129,7 +133,7 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
           </View>
 
           <View style={styles.footerLinks}>
-            <TouchableOpacity onPress={() => Alert.alert('아이디 찾기', '준비 중입니다.')}>
+            <TouchableOpacity onPress={onFindId}>
               <Text style={styles.linkText}>아이디 찾기</Text>
             </TouchableOpacity>
             <View style={styles.linkDivider} />
@@ -145,193 +149,4 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
       </LinearGradient>
     </View>
   );
-}
-
-function getStyles(theme: 'dark' | 'light' | 'otaku') {
-  const isDark = theme === 'dark';
-  const isOtaku = theme === 'otaku';
-  const textColor = isDark || isOtaku ? '#FFFFFF' : '#111827';
-  const subtitleColor = isDark ? '#9CA3AF' : isOtaku ? '#C084FC' : '#6B7280';
-
-  return StyleSheet.create({
-    container: { flex: 1 },
-    gradient: { flex: 1 },
-    themeSelector: {
-      position: 'absolute',
-      top: 60,
-      right: 20,
-      flexDirection: 'row',
-      gap: 8,
-      zIndex: 10,
-    },
-    themeButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: isDark ? '#1F2937' : 'rgba(255,255,255,0.8)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderWidth: 2,
-      borderColor: 'transparent',
-    },
-    themeButtonActive: {
-      borderColor: '#3B82F6',
-    },
-    themeIcon: { fontSize: 20 },
-    content: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: 28,
-    },
-    headerBlock: {
-      alignItems: 'center',
-      marginBottom: 36,
-      gap: 6,
-    },
-    emoji: { fontSize: 72 },
-    title: {
-      fontSize: 44,
-      fontWeight: 'bold',
-      color: textColor,
-      textAlign: 'center',
-    },
-    subtitle: {
-      fontSize: 18,
-      color: subtitleColor,
-      textAlign: 'center',
-    },
-    lead: {
-      fontSize: 14,
-      color: subtitleColor,
-      textAlign: 'center',
-      marginTop: 8,
-    },
-    form: {
-      width: '100%',
-      maxWidth: 360,
-      backgroundColor: isDark ? 'rgba(31,41,55,0.7)' : 'rgba(255,255,255,0.9)',
-      borderRadius: 20,
-      padding: 18,
-      gap: 10,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.18,
-      shadowRadius: 12,
-      elevation: 6,
-    },
-    label: {
-      fontSize: 13,
-      color: subtitleColor,
-      fontWeight: '600',
-    },
-    input: {
-      height: 48,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      backgroundColor: isDark ? '#0F172A' : '#F5F5F5',
-      color: textColor,
-      borderWidth: 1,
-      borderColor: isDark ? '#1F2937' : '#E5E7EB',
-      fontSize: 15,
-    },
-    placeholder: {
-      color: isDark ? '#6B7280' : '#9CA3AF',
-    },
-    primaryButton: {
-      marginTop: 18,
-      backgroundColor: '#2563EB',
-      height: 50,
-      borderRadius: 14,
-      justifyContent: 'center',
-      alignItems: 'center',
-      shadowColor: '#2563EB',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.3,
-      shadowRadius: 10,
-      elevation: 5,
-    },
-    primaryButtonText: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '700',
-    },
-    kakaoButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#FEE500',
-      paddingHorizontal: 24,
-      paddingVertical: 16,
-      borderRadius: 14,
-      gap: 12,
-      marginTop: 14,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
-      elevation: 5,
-    },
-    simpleButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#FFE97F',
-      paddingHorizontal: 24,
-      paddingVertical: 14,
-      borderRadius: 12,
-      gap: 10,
-      marginTop: 12,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.12,
-      shadowRadius: 6,
-      elevation: 4,
-    },
-    kakaoIcon: {
-      fontSize: 24,
-    },
-    kakaoButtonText: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: '#000000',
-    },
-    footerLinks: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      marginTop: 16,
-    },
-    linkText: {
-      color: isDark ? '#C7D2FE' : '#1D4ED8',
-      fontSize: 13,
-      fontWeight: '600',
-    },
-    linkDivider: {
-      width: 1,
-      height: 12,
-      backgroundColor: isDark ? '#374151' : '#D1D5DB',
-    },
-    splash: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      left: 0,
-      right: 0,
-      justifyContent: 'center',
-      alignItems: 'center',
-      zIndex: 20,
-      backgroundColor: theme === 'dark' ? '#030712' : theme === 'otaku' ? '#FFC0CB' : '#F9FAFB',
-    },
-    splashTitle: {
-      fontSize: 56,
-      fontWeight: '800',
-      color: textColor,
-      letterSpacing: 1,
-    },
-    splashSubtitle: {
-      marginTop: 10,
-      fontSize: 18,
-      color: subtitleColor,
-      letterSpacing: 0.4,
-    },
-  });
 }

@@ -9,12 +9,13 @@ interface CreateCardFormProps {
 }
 
 export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormProps) {
-  const [name, setName] = useState(initialData?.name || '');
-  const [company, setCompany] = useState(initialData?.company || '');
-  const [position, setPosition] = useState(initialData?.position || '');
-  const [email, setEmail] = useState(initialData?.email || '');
-  const [phone, setPhone] = useState(initialData?.phone || '');
-  const [category, setCategory] = useState<CardCategory>(initialData?.category || 'work');
+  // 명함 정보 입력필드
+  const [name, setName] = useState(initialData?.name || ''); // 이름
+  const [company, setCompany] = useState(initialData?.company || ''); // 회사
+  const [position, setPosition] = useState(initialData?.position || ''); // 직책
+  const [email, setEmail] = useState(initialData?.email || ''); // 이메일
+  const [phone, setPhone] = useState(initialData?.phone || ''); // 전화번호
+  const [category, setCategory] = useState<CardCategory>(initialData?.category || 'work'); // 명함 카테고리
 
   const handleSave = () => {
     if (!name) {
