@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { login, logout, me } from '@react-native-kakao/user';
 
+// const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
+const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+
 export interface UserInfo {
   id: string;
   nickname?: string;
@@ -12,6 +15,33 @@ export const useKakaoAuth = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // 백엔드로 카카오 토큰 전송
+  const sendTokenToBackend = async (accessToken: string, refreshToken: string) => {
+    try {
+      const response = await fetch(`${baseUrl}/api/v1/auth/oauth/kakao/token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          accessToken,
+          refreshToken,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`백엔드 오류 (${response.status}): ${errorData}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error: any) {
+      console.error('백엔드 통신 실패:', error);
+      throw error;
+    }
+  };
 
   // JWT idToken 디코딩 (Base64URL 처리 포함)
   const decodeIdToken = (idToken: string): any => {
@@ -30,31 +60,35 @@ export const useKakaoAuth = () => {
     try {
       setIsLoading(true);
 
+      // 1. 카카오 로그인
       const token = await login({
         useKakaoAccountLogin: true,
         prompts: ['SelectAccount'],
       });
 
-      let nickname = '사용자';
-      let id: string | undefined;
-      let email: string | undefined;
+      console.log('카카오 로그인 성공, 토큰:', token.accessToken);
 
-      if (token.idToken) {
-        const decoded = decodeIdToken(token.idToken);
-        nickname = decoded.nickname || nickname;
-        id = decoded.sub;
-        email = decoded.email;
-      } else {
-        const user = await me();
-        nickname = user.nickname || user.name || nickname;
-        id = user.id?.toString();
-        email = user.email;
-      }
+      // 2. 백엔드로 토큰 전송
+      const backendResponse = await sendTokenToBackend(
+        token.accessToken,
+        token.refreshToken
+      );
 
-      setUserInfo({ id: id || '', nickname, email });
+      console.log('백엔드 응답:', backendResponse);
+
+      // 3. 백엔드 응답에서 사용자 정보 추출
+      setUserInfo({
+        id: backendResponse.id || backendResponse.userId || '',
+        nickname: backendResponse.nickname || backendResponse.name || '사용자',
+        email: backendResponse.email,
+      });
       setIsLoggedIn(true);
 
-      Alert.alert('로그인 성공', `${nickname}님, 환영합니다!`, [{ text: '확인' }]);
+      Alert.alert(
+        '로그인 성공',
+        `${backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
+        [{ text: '확인' }]
+      );
       return true;
     } catch (error: any) {
       console.error('카카오 로그인 실패:', error);
@@ -70,31 +104,35 @@ export const useKakaoAuth = () => {
     try {
       setIsLoading(true);
 
+      // 1. 카카오 로그인
       const token = await login({
         useKakaoAccountLogin: true,
         prompts: ['SelectAccount'],
       });
 
-      let nickname = '사용자';
-      let id: string | undefined;
-      let email: string | undefined;
+      console.log('카카오 간편 로그인 성공, 토큰:', token.accessToken);
 
-      if (token.idToken) {
-        const decoded = decodeIdToken(token.idToken);
-        nickname = decoded.nickname || nickname;
-        id = decoded.sub;
-        email = decoded.email;
-      } else {
-        const user = await me();
-        nickname = user.nickname || user.name || nickname;
-        id = user.id?.toString();
-        email = user.email;
-      }
+      // 2. 백엔드로 토큰 전송
+      const backendResponse = await sendTokenToBackend(
+        token.accessToken,
+        token.refreshToken
+      );
 
-      setUserInfo({ id: id || '', nickname, email });
+      console.log('백엔드 응답:', backendResponse);
+
+      // 3. 백엔드 응답에서 사용자 정보 추출
+      setUserInfo({
+        id: backendResponse.id || backendResponse.userId || '',
+        nickname: backendResponse.nickname || backendResponse.name || '사용자',
+        email: backendResponse.email,
+      });
       setIsLoggedIn(true);
 
-      Alert.alert('로그인 성공', `${nickname}님, 환영합니다!`, [{ text: '확인' }]);
+      Alert.alert(
+        '로그인 성공',
+        `${backendResponse.nickname || backendResponse.name || '사용자'}님, 환영합니다!`,
+        [{ text: '확인' }]
+      );
       return true;
     } catch (error: any) {
       console.error('카카오 간편 로그인 실패:', error);
