@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { login, logout, me } from '@react-native-kakao/user';
+import { login as kakaoLogin, logout as kakaoLogout, me } from '@react-native-kakao/user';
+import { login as normalLogin } from '../auth/login';
 
+// 
 // const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
 const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
 
@@ -15,6 +17,7 @@ export const useKakaoAuth = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loginType, setLoginType] = useState<'kakao' | 'normal' | null>(null);
 
   // 백엔드로 카카오 토큰 전송
   const sendTokenToBackend = async (accessToken: string, refreshToken: string) => {
@@ -61,7 +64,7 @@ export const useKakaoAuth = () => {
       setIsLoading(true);
 
       // 1. 카카오 로그인
-      const token = await login({
+      const token = await kakaoLogin({
         useKakaoAccountLogin: true,
         prompts: ['SelectAccount'],
       });
@@ -83,6 +86,7 @@ export const useKakaoAuth = () => {
         email: backendResponse.email,
       });
       setIsLoggedIn(true);
+      setLoginType('kakao');
 
       Alert.alert(
         '로그인 성공',
@@ -105,7 +109,7 @@ export const useKakaoAuth = () => {
       setIsLoading(true);
 
       // 1. 카카오 로그인
-      const token = await login({
+      const token = await kakaoLogin({
         useKakaoAccountLogin: true,
         prompts: ['SelectAccount'],
       });
@@ -127,6 +131,7 @@ export const useKakaoAuth = () => {
         email: backendResponse.email,
       });
       setIsLoggedIn(true);
+      setLoginType('kakao');
 
       Alert.alert(
         '로그인 성공',
@@ -143,14 +148,54 @@ export const useKakaoAuth = () => {
     }
   };
 
-  // 로그아웃
+  // 일반 로그인
+  const handleNormalLogin = async (loginId: string, password: string) => {
+    try {
+      setIsLoading(true);
+
+      const response = await normalLogin({ loginId, password });
+
+      console.log('일반 로그인 성공:', response);
+
+      setUserInfo({
+        id: response.id || response.loginId || '',
+        nickname: response.name || '사용자',
+        email: response.email,
+      });
+      setIsLoggedIn(true);
+      setLoginType('normal');
+
+      Alert.alert(
+        '로그인 성공',
+        `${response.name || '사용자'}님, 환영합니다!`,
+        [{ text: '확인' }]
+      );
+      return true;
+    } catch (error: any) {
+      console.error('일반 로그인 실패:', error);
+      Alert.alert('로그인 실패', error.message || '로그인 중 오류가 발생했습니다.', [{ text: '확인' }]);
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 통합 로그아웃
   const handleLogout = async () => {
     try {
       setIsLoading(true);
-      await logout();
+
+      // 카카오 로그인인 경우에만 카카오 SDK 로그아웃 호출
+      if (loginType === 'kakao') {
+        await kakaoLogout();
+        console.log('카카오 로그아웃 완료');
+      } else {
+        console.log('일반 로그아웃 완료');
+      }
 
       setUserInfo(null);
       setIsLoggedIn(false);
+      setLoginType(null);
 
       Alert.alert(
         '로그아웃',
@@ -160,7 +205,7 @@ export const useKakaoAuth = () => {
 
       return true;
     } catch (error: any) {
-      console.error('카카오 로그아웃 실패:', error);
+      console.error('로그아웃 실패:', error);
       Alert.alert(
         '로그아웃 실패',
         error.message || '로그아웃 중 오류가 발생했습니다.',
@@ -176,8 +221,10 @@ export const useKakaoAuth = () => {
     isLoggedIn,
     userInfo,
     isLoading,
+    loginType,
     handleLogin,
     handleSimpleLogin,
+    handleNormalLogin,
     handleLogout,
     setIsLoggedIn,
     setUserInfo,

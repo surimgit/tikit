@@ -34,6 +34,8 @@ import { MyCardDetail } from './components/MyCardDetail';
 import { BottomNav } from './components/BottomNav';
 import { ChatPage } from './screens/ChatPage';
 import { BiometricTest } from './screens/BiometricTest';
+import { PasswordResetScreen } from './screens/PasswordResetScreen';
+import { SignupScreen } from './screens/SignupScreen';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -44,6 +46,7 @@ export default function App() {
     userInfo,
     handleLogin,
     handleSimpleLogin,
+    handleNormalLogin,
     handleLogout,
   } = useKakaoAuth();
 
@@ -81,6 +84,8 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [editingMyCardIndex, setEditingMyCardIndex] = useState<number | null>(null);
   const [showHamburgerMenu, setShowHamburgerMenu] = useState(false);
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [showSignup, setShowSignup] = useState(false);
 
   const [notifications, setNotifications] = useState<Notification[]>([
     {
@@ -551,11 +556,33 @@ export default function App() {
 
         {hasStarted ? (
           renderView()
+        ) : showPasswordReset ? (
+          <PasswordResetScreen 
+            onBack={() => setShowPasswordReset(false)}
+            theme={theme}
+          />
+        ) : showSignup ? (
+          <SignupScreen 
+            onBack={() => setShowSignup(false)}
+            onSignupSuccess={() => {
+              // 회원가입 성공 후 처리
+              console.log('회원가입 성공');
+            }}
+            theme={theme}
+          />
         ) : (
           <MainLanding 
             onStart={() => setHasStarted(true)}
             onLogin={handleLogin}
+            onNormalLogin={async (email, password) => {
+              const success = await handleNormalLogin(email, password);
+              if (success) {
+                setHasStarted(true);
+              }
+            }}
             onSimpleLogin={handleSimpleLogin}
+            onPasswordReset={() => setShowPasswordReset(true)}
+            onSignup={() => setShowSignup(true)}
             theme={theme}
             onThemeChange={setTheme}
           />
