@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class AuthController {
      *
      * <p>loginId/email/phoneNumber 중복을 검사하고 계정을 생성한다.</p>
      */
+    @SecurityRequirement(name = "")
     @Operation(
             summary = "일반 회원가입",
             description = "로컬 계정을 생성한다.",
@@ -76,6 +78,7 @@ public class AuthController {
             description = "loginId/비밀번호로 로그인하고 토큰을 발급한다.",
             operationId = "AUTH-02"
     )
+    @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
@@ -100,6 +103,7 @@ public class AuthController {
      *
      * <p>Refresh Token Rotation 정책을 적용한다.</p>
      */
+    @SecurityRequirement(name = "")
     @Operation(
             summary = "토큰 재발급",
             description = "refreshToken으로 access/refresh 토큰을 재발급한다(rotate).",
@@ -138,7 +142,8 @@ public class AuthController {
     @Operation(
             summary = "로그아웃",
             description = "현재 사용자 refresh 토큰을 전부 폐기한다.",
-            operationId = "AUTH-04"
+            operationId = "AUTH-04",
+            security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -172,6 +177,7 @@ public class AuthController {
             description = "이름+휴대폰 번호로 마스킹된 이메일을 반환한다.",
             operationId = "AUTH-05"
     )
+    @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
@@ -201,6 +207,7 @@ public class AuthController {
             description = "이메일+이름+휴대폰 번호를 검증 후 비밀번호를 변경한다.",
             operationId = "AUTH-06"
     )
+    @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
@@ -231,6 +238,7 @@ public class AuthController {
             description = "카카오 authorize URL로 302 redirect 한다.",
             operationId = "AUTH-07"
     )
+    @SecurityRequirement(name = "")
     @Parameter(name = "redirectUri", in = ParameterIn.QUERY, required = true)
     @Parameter(name = "state", in = ParameterIn.QUERY)
     @Parameter(name = "scope", in = ParameterIn.QUERY)
@@ -256,6 +264,7 @@ public class AuthController {
             description = "인가코드를 처리하고 TokenPair JSON을 반환한다.",
             operationId = "AUTH-08"
     )
+    @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
@@ -285,6 +294,7 @@ public class AuthController {
             description = "idToken 또는 accessToken으로 우리 서비스 TokenPair를 발급한다.",
             operationId = "AUTH-09"
     )
+    @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
