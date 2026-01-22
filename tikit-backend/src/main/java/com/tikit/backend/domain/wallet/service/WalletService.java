@@ -140,7 +140,7 @@ public class WalletService {
     /**
      * 휴지통 영구 삭제
      * */
-    @Transactional(readOnly = true)
+    @Transactional
     public WalletDeleteResponse deleteTrash(long ownerId, long cardId){
         Relation relation = relationRepository
                 .findByOwner_UserIdAndTargetCard_CardId(ownerId,cardId)
