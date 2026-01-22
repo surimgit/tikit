@@ -176,6 +176,12 @@ public class WalletController {
         return ApiResponse.ok(walletService.writeGuestbook(ownerId, cardId, req));
     }
 
+    @Operation(
+            summary = "명함 삭제",
+            description = "cardId로 내 지갑에 있는 명함을 삭제한다.",
+            operationId = "WALL-06",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
