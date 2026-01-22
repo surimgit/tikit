@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot - TikitBackend (Local+Tunnel)",
+            "request": "launch",
+            "mainClass": "com.tikit.backend.TikitBackendApplication",
+            "projectName": "tikit-backend",
+            "encoding": "UTF-8",
+            "env": {
+                "SPRING_PROFILES_ACTIVE": "local"
+            }
+        }
+    ]
+}
