@@ -3,10 +3,8 @@ import { Alert } from 'react-native';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLogin } from '../auth/login';
 import { fetchMyInfo as fetchMyInfoApi } from '../auth/me';
-
-// 
-// const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+import { registerFCMToken as registerFCMTokenApi, FCMTokenPayload } from '../auth/fcmToken';
+import { API_BASE_URL } from '../config/api';
 
 export interface UserInfo {
   id?: string;
@@ -34,7 +32,7 @@ export const useKakaoAuth = () => {
   // 백엔드로 카카오 토큰 전송
   const sendTokenToBackend = async (accessToken: string, refreshToken: string) => {
     try {
-      const response = await fetch(`${baseUrl}/api/v1/auth/oauth/kakao/token`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/auth/oauth/kakao/token`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -96,6 +94,22 @@ export const useKakaoAuth = () => {
 
     setUserInfo(mapped);
     return mapped;
+  };
+
+  const registerFCMToken = async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceId: string) => {
+    if (!accessToken) {
+      console.warn('액세스 토큰이 없어 FCM 토큰을 등록할 수 없습니다.');
+      return;
+    }
+
+    try {
+      const payload: FCMTokenPayload = { fcmToken, platform, deviceId };
+      const result = await registerFCMTokenApi(accessToken, payload);
+      console.log('FCM 토큰 등록 성공:', result);
+      return result;
+    } catch (error: any) {
+      console.error('FCM 토큰 등록 실패:', error);
+    }
   };
 
   // 기본 카카오 로그인 (에뮬레이터 대비: 카카오계정 로그인 사용)
@@ -325,8 +339,11 @@ export const useKakaoAuth = () => {
     handleLogout,
     setIsLoggedIn,
     setUserInfo,
+    setAccessToken,
+    setRefreshToken,
     accessToken,
     refreshToken,
     loadMyInfo,
+    registerFCMToken,
   };
 };

@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 
 interface ChatPageProps {
-  theme?: 'dark' | 'light' | 'otaku';
+  // add props as needed
 }
 
-export function ChatPage({ theme = 'dark' }: ChatPageProps) {
+// 채팅 테스트용 더미 데이터
+export function ChatPage({}: ChatPageProps) {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([
     { id: 1, text: '안녕하세요! Smart Connect입니다.', isMe: false, time: '10:30' },
@@ -36,16 +37,14 @@ export function ChatPage({ theme = 'dark' }: ChatPageProps) {
     }, 1000);
   };
 
-  const isDark = theme === 'dark';
-
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: isDark ? '#111827' : '#F9FAFB' }]}
+      style={[styles.container, { backgroundColor: '#111827' }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={100}
     >
       <View style={styles.header}>
-        <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#111827' }]}>채팅</Text>
+        <Text style={[styles.title, { color: '#FFFFFF' }]}>채팅</Text>
       </View>
 
       <ScrollView style={styles.messageList} contentContainerStyle={styles.messageListContent}>
@@ -67,9 +66,9 @@ export function ChatPage({ theme = 'dark' }: ChatPageProps) {
         ))}
       </ScrollView>
 
-      <View style={[styles.inputContainer, { backgroundColor: isDark ? '#1F2937' : '#FFFFFF' }]}>
+      <View style={[styles.inputContainer, { backgroundColor: '#1F2937' }]}>
         <TextInput
-          style={[styles.input, { color: isDark ? '#FFFFFF' : '#111827' }]}
+          style={[styles.input, { color: '#FFFFFF' }]}
           value={message}
           onChangeText={setMessage}
           placeholder="메시지를 입력하세요..."

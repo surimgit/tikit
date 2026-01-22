@@ -1,4 +1,4 @@
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+import { API_BASE_URL } from '../config/api';
 
 export interface MyInfoResponse {
   userId: number;
@@ -14,7 +14,7 @@ export interface MyInfoResponse {
 }
 
 export async function fetchMyInfo(accessToken: string): Promise<MyInfoResponse> {
-  const response = await fetch(`${baseUrl}/api/v1/users/me`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',

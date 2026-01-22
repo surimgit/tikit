@@ -5,15 +5,14 @@ import { getStyles } from '../styles/findIdScreen.styles';
 
 interface FindIdScreenProps {
   onBack: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
-export function FindIdScreen({ onBack, theme = 'dark' }: FindIdScreenProps) {
+export function FindIdScreen({ onBack }: FindIdScreenProps) {
   // 폼 입력값
   const [name, setName] = useState(''); // 사용자 이름
   const [phoneNumber, setPhoneNumber] = useState(''); // 휴대폰 번호
   const [isLoading, setIsLoading] = useState(false); // 아이디 찾기 처리 중 여부
-  const styles = getStyles(theme);
+  const styles = getStyles();
 
   const handleFindId = async () => {
     if (!name || !phoneNumber) {

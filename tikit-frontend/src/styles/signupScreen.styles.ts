@@ -1,11 +1,9 @@
 import { StyleSheet } from 'react-native';
 
-export function getStyles(theme: 'dark' | 'light' | 'otaku') {
-  const isDark = theme === 'dark';
-  const isOtaku = theme === 'otaku';
-  const textColor = isDark || isOtaku ? '#FFFFFF' : '#111827';
-  const subtitleColor = isDark ? '#9CA3AF' : isOtaku ? '#C084FC' : '#6B7280';
-  const bgColor = isDark ? '#111827' : isOtaku ? '#FFF0F5' : '#F9FAFB';
+export function getStyles() {
+  const textColor = '#FFFFFF';
+  const subtitleColor = '#9CA3AF';
+  const bgColor = '#111827';
 
   return StyleSheet.create({
     container: {
@@ -16,16 +14,16 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
       paddingTop: 50,
       paddingHorizontal: 20,
       paddingBottom: 20,
-      backgroundColor: isDark ? '#1F2937' : isOtaku ? '#FFE4E1' : '#FFFFFF',
+      backgroundColor: '#1F2937',
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? '#374151' : '#E5E7EB',
+      borderBottomColor: '#374151',
     },
     backButton: {
       marginBottom: 10,
     },
     backButtonText: {
       fontSize: 16,
-      color: isDark ? '#60A5FA' : '#2563EB',
+      color: '#60A5FA',
       fontWeight: '600',
     },
     headerTitle: {
@@ -60,14 +58,14 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
       height: 50,
       borderRadius: 12,
       paddingHorizontal: 16,
-      backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+      backgroundColor: '#1F2937',
       color: textColor,
       borderWidth: 1,
-      borderColor: isDark ? '#374151' : '#E5E7EB',
+      borderColor: '#374151',
       fontSize: 15,
     },
     placeholder: {
-      color: isDark ? '#6B7280' : '#9CA3AF',
+      color: '#6B7280',
     },
     submitButton: {
       marginTop: 24,
@@ -103,7 +101,7 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
     },
     footerLink: {
       fontSize: 14,
-      color: isDark ? '#60A5FA' : '#2563EB',
+      color: '#60A5FA',
       fontWeight: '600',
     },
   });

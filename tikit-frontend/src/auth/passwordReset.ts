@@ -1,4 +1,4 @@
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+import { API_BASE_URL } from '../config/api';
 
 export interface PasswordResetPayload {
   email: string;
@@ -15,7 +15,7 @@ export interface PasswordResetResponse {
 }
 
 export async function resetPassword(payload: PasswordResetPayload): Promise<PasswordResetResponse> {
-  const response = await fetch(`${baseUrl}/api/v1/auth/password/reset`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/password/reset`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -33,7 +33,7 @@ export async function resetPassword(payload: PasswordResetPayload): Promise<Pass
 
 // 인증번호 발송 API (필요 시)
 export async function sendVerificationCode(email: string, phoneNumber: string): Promise<any> {
-  const response = await fetch(`${baseUrl}/api/v1/auth/verification/send`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/verification/send`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

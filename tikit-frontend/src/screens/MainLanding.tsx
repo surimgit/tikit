@@ -19,12 +19,10 @@ interface MainLandingProps {
   onPasswordReset: () => void;
   onFindId?: () => void;
   onSignup: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
-  onThemeChange?: (theme: 'dark' | 'light' | 'otaku') => void;
 }
 
-export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, onPasswordReset, onFindId, onSignup, theme = 'dark', onThemeChange }: MainLandingProps) {
-  const styles = getStyles(theme);
+export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, onPasswordReset, onFindId, onSignup }: MainLandingProps) {
+  const styles = getStyles();
   // 로그인 폼
   const [email, setEmail] = useState(''); // 이메일/아이디 입력
   const [password, setPassword] = useState(''); // 비밀번호 입력
@@ -54,31 +52,9 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={theme === 'dark' ? ['#030712', '#111827'] : theme === 'otaku' ? ['#FFC0CB', '#E6B0FF', '#B0E0FF'] : ['#F9FAFB', '#F3F4F6']}
-        style={[styles.gradient, !LinearGradient.displayName && { backgroundColor: theme === 'dark' ? '#111827' : theme === 'otaku' ? '#FFC0CB' : '#F9FAFB' }]}
+        colors={['#030712', '#111827']}
+        style={[styles.gradient, !LinearGradient.displayName && { backgroundColor: '#111827' }]}
       >
-        {onThemeChange && (
-          <View style={styles.themeSelector}>
-            <TouchableOpacity
-              style={[styles.themeButton, theme === 'dark' && styles.themeButtonActive]}
-              onPress={() => onThemeChange('dark')}
-            >
-              <Text style={styles.themeIcon}>🌙</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.themeButton, theme === 'light' && styles.themeButtonActive]}
-              onPress={() => onThemeChange('light')}
-            >
-              <Text style={styles.themeIcon}>☀️</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.themeButton, theme === 'otaku' && styles.themeButtonActive]}
-              onPress={() => onThemeChange('otaku')}
-            >
-              <Text style={styles.themeIcon}>💕</Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         {showSplash && (
           <Animated.View style={[styles.splash, { opacity: splashOpacity }]}>

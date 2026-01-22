@@ -5,10 +5,9 @@ import { getStyles } from '../styles/passwordResetScreen.styles';
 
 interface PasswordResetScreenProps {
   onBack: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
-export function PasswordResetScreen({ onBack, theme = 'dark' }: PasswordResetScreenProps) {
+export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
   // 폼 입력값
   const [email, setEmail] = useState(''); // 이메일
   const [name, setName] = useState(''); // 사용자 이름
@@ -18,7 +17,7 @@ export function PasswordResetScreen({ onBack, theme = 'dark' }: PasswordResetScr
   const [confirmPassword, setConfirmPassword] = useState(''); // 비밀번호 확인
   const [isLoading, setIsLoading] = useState(false); // 비밀번호 재설정 처리 중 여부
 
-  const styles = getStyles(theme);
+  const styles = getStyles();
 
   const handleResetPassword = async () => {
     // 입력 검증
