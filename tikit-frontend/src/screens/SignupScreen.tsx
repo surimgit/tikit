@@ -5,11 +5,10 @@ import { getStyles } from '../styles/signupScreen.styles';
 
 interface SignupScreenProps {
   onBack: () => void;
-  onSignupSuccess: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
+  onSignupSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => void;
 }
 
-export function SignupScreen({ onBack, onSignupSuccess, theme = 'dark' }: SignupScreenProps) {
+export function SignupScreen({ onBack, onSignupSuccess }: SignupScreenProps) {
   // 회원가입 폼 입력값
   const [loginId, setLoginId] = useState(''); // 아이디
   const [password, setPassword] = useState(''); // 비밀번호
@@ -19,7 +18,7 @@ export function SignupScreen({ onBack, onSignupSuccess, theme = 'dark' }: Signup
   const [phoneNumber, setPhoneNumber] = useState(''); // 휴대폰 번호
   const [isLoading, setIsLoading] = useState(false); // 회원가입 처리 중 여부
 
-  const styles = getStyles(theme);
+  const styles = getStyles();
 
   const handleSignup = async () => {
     // 입력 검증
@@ -66,7 +65,7 @@ export function SignupScreen({ onBack, onSignupSuccess, theme = 'dark' }: Signup
           {
             text: '확인',
             onPress: () => {
-              onSignupSuccess();
+              onSignupSuccess(response.accessToken, response.refreshToken, response);
               onBack();
             },
           },

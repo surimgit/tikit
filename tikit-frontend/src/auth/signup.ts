@@ -1,5 +1,4 @@
-// const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+import { API_BASE_URL } from '../config/api';
 
 export interface SignupPayload {
   loginId: string;
@@ -22,7 +21,7 @@ export interface SignupResponse {
 }
 
 export async function signup(payload: SignupPayload): Promise<SignupResponse> {
-  const response = await fetch(`${baseUrl}/api/v1/auth/signup`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/signup`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

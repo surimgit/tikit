@@ -1,36 +1,13 @@
 import { StyleSheet } from 'react-native';
 
-export function getStyles(theme: 'dark' | 'light' | 'otaku') {
-  const isDark = theme === 'dark';
-  const isOtaku = theme === 'otaku';
-  const textColor = isDark || isOtaku ? '#FFFFFF' : '#111827';
-  const subtitleColor = isDark ? '#9CA3AF' : isOtaku ? '#C084FC' : '#6B7280';
+export function getStyles() {
+  const isDark = true; // dark theme만 사용
+  const textColor = '#FFFFFF';
+  const subtitleColor = '#9CA3AF';
 
   return StyleSheet.create({
     container: { flex: 1 },
     gradient: { flex: 1 },
-    themeSelector: {
-      position: 'absolute',
-      top: 60,
-      right: 20,
-      flexDirection: 'row',
-      gap: 8,
-      zIndex: 10,
-    },
-    themeButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: isDark ? '#1F2937' : 'rgba(255,255,255,0.8)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderWidth: 2,
-      borderColor: 'transparent',
-    },
-    themeButtonActive: {
-      borderColor: '#3B82F6',
-    },
-    themeIcon: { fontSize: 20 },
     content: {
       flex: 1,
       justifyContent: 'center',
@@ -63,7 +40,7 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
     form: {
       width: '100%',
       maxWidth: 360,
-      backgroundColor: isDark ? 'rgba(31,41,55,0.7)' : 'rgba(255,255,255,0.9)',
+      backgroundColor: 'rgba(31,41,55,0.7)',
       borderRadius: 20,
       padding: 18,
       gap: 10,
@@ -82,14 +59,14 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
       height: 48,
       borderRadius: 12,
       paddingHorizontal: 14,
-      backgroundColor: isDark ? '#0F172A' : '#F5F5F5',
+      backgroundColor: '#0F172A',
       color: textColor,
       borderWidth: 1,
-      borderColor: isDark ? '#1F2937' : '#E5E7EB',
+      borderColor: '#1F2937',
       fontSize: 15,
     },
     placeholder: {
-      color: isDark ? '#6B7280' : '#9CA3AF',
+      color: '#6B7280',
     },
     primaryButton: {
       marginTop: 18,
@@ -154,14 +131,14 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
       marginTop: 16,
     },
     linkText: {
-      color: isDark ? '#C7D2FE' : '#1D4ED8',
+      color: '#C7D2FE',
       fontSize: 13,
       fontWeight: '600',
     },
     linkDivider: {
       width: 1,
       height: 12,
-      backgroundColor: isDark ? '#374151' : '#D1D5DB',
+      backgroundColor: '#374151',
     },
     splash: {
       position: 'absolute',
@@ -172,7 +149,7 @@ export function getStyles(theme: 'dark' | 'light' | 'otaku') {
       justifyContent: 'center',
       alignItems: 'center',
       zIndex: 20,
-      backgroundColor: theme === 'dark' ? '#030712' : theme === 'otaku' ? '#FFC0CB' : '#F9FAFB',
+      backgroundColor: '#030712',
     },
     splashTitle: {
       fontSize: 56,

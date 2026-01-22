@@ -6,47 +6,45 @@ interface CardDetailProps {
   card: BusinessCard;
   onBack: () => void;
   onUpdate?: (card: BusinessCard) => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
-export function CardDetail({ card, onBack, onUpdate, theme = 'dark' }: CardDetailProps) {
-  const isDark = theme === 'dark';
+export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
 
   return (
     <Modal visible={true} animationType="slide">
-      <View style={[styles.container, { backgroundColor: isDark ? '#111827' : '#F9FAFB' }]}>
+      <View style={[styles.container, { backgroundColor: '#111827' }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#111827' }]}>명함 상세</Text>
+          <Text style={[styles.title, { color: '#FFFFFF' }]}>명함 상세</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <ScrollView style={styles.content}>
-          <View style={[styles.card, { backgroundColor: isDark ? '#1F2937' : '#FFFFFF' }]}>
-            <Text style={[styles.name, { color: isDark ? '#FFFFFF' : '#111827' }]}>{card.name}</Text>
-            <Text style={[styles.position, { color: isDark ? '#D1D5DB' : '#6B7280' }]}>{card.position}</Text>
-            <Text style={[styles.company, { color: isDark ? '#9CA3AF' : '#9CA3AF' }]}>{card.company}</Text>
+          <View style={[styles.card, { backgroundColor: '#1F2937' }]}>
+            <Text style={[styles.name, { color: '#FFFFFF' }]}>{card.name}</Text>
+            <Text style={[styles.position, { color: '#D1D5DB' }]}>{card.position}</Text>
+            <Text style={[styles.company, { color: '#9CA3AF' }]}>{card.company}</Text>
             
             {card.email && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📧</Text>
-                <Text style={[styles.infoText, { color: isDark ? '#D1D5DB' : '#374151' }]}>{card.email}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.email}</Text>
               </View>
             )}
             
             {card.phone && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📱</Text>
-                <Text style={[styles.infoText, { color: isDark ? '#D1D5DB' : '#374151' }]}>{card.phone}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.phone}</Text>
               </View>
             )}
             
             {card.address && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📍</Text>
-                <Text style={[styles.infoText, { color: isDark ? '#D1D5DB' : '#374151' }]}>{card.address}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.address}</Text>
               </View>
             )}
           </View>

@@ -10,7 +10,6 @@ interface ContactsListProps {
   onPermanentDelete?: (cardId: string) => void;
   onOpenMap?: () => void;
   onScanCard?: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
 export function ContactsList({ 
@@ -20,8 +19,7 @@ export function ContactsList({
   onRestoreCard,
   onPermanentDelete,
   onOpenMap,
-  onScanCard,
-  theme = 'dark'
+  onScanCard
 }: ContactsListProps) {
   // 검색 및 탭 상태
   const [searchQuery, setSearchQuery] = useState(''); // 명함 검색 쿼리
@@ -35,8 +33,7 @@ export function ContactsList({
     card.company?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const isDark = theme === 'dark';
-  const styles = getStyles(isDark);
+  const styles = getStyles();
 
   return (
     <View style={styles.container}>
@@ -130,9 +127,9 @@ export function ContactsList({
   );
 }
 
-function getStyles(isDark: boolean) {
+function getStyles() {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: isDark ? '#111827' : '#F9FAFB' },
+    container: { flex: 1, backgroundColor: '#111827' },
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -142,7 +139,7 @@ function getStyles(isDark: boolean) {
     title: {
       fontSize: 28,
       fontWeight: 'bold',
-      color: isDark ? '#FFFFFF' : '#111827',
+      color: '#FFFFFF',
     },
     headerButtons: {
       flexDirection: 'row',
@@ -152,7 +149,7 @@ function getStyles(isDark: boolean) {
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: isDark ? '#1F2937' : '#E5E7EB',
+      backgroundColor: '#1F2937',
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -167,7 +164,7 @@ function getStyles(isDark: boolean) {
       paddingHorizontal: 16,
       paddingVertical: 8,
       borderRadius: 12,
-      backgroundColor: isDark ? '#1F2937' : '#E5E7EB',
+      backgroundColor: '#1F2937',
     },
     tabActive: {
       backgroundColor: '#3B82F6',
@@ -175,7 +172,7 @@ function getStyles(isDark: boolean) {
     tabText: {
       fontSize: 14,
       fontWeight: '600',
-      color: isDark ? '#9CA3AF' : '#6B7280',
+      color: '#9CA3AF',
     },
     tabTextActive: {
       color: '#FFFFFF',
@@ -186,8 +183,8 @@ function getStyles(isDark: boolean) {
       paddingHorizontal: 16,
       paddingVertical: 12,
       borderRadius: 12,
-      backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
-      color: isDark ? '#FFFFFF' : '#111827',
+      backgroundColor: '#1F2937',
+      color: '#FFFFFF',
       fontSize: 16,
     },
     list: {
@@ -198,7 +195,7 @@ function getStyles(isDark: boolean) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
+      backgroundColor: '#1F2937',
       borderRadius: 12,
       padding: 16,
       marginBottom: 12,
@@ -210,15 +207,15 @@ function getStyles(isDark: boolean) {
     cardName: {
       fontSize: 18,
       fontWeight: '600',
-      color: isDark ? '#FFFFFF' : '#111827',
+      color: '#FFFFFF',
     },
     cardPosition: {
       fontSize: 14,
-      color: isDark ? '#D1D5DB' : '#6B7280',
+      color: '#D1D5DB',
     },
     cardCompany: {
       fontSize: 12,
-      color: isDark ? '#9CA3AF' : '#9CA3AF',
+      color: '#9CA3AF',
     },
     deleteButton: {
       padding: 8,

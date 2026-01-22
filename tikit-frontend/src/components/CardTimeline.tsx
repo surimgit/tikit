@@ -7,7 +7,6 @@ interface CardTimelineProps {
   cardCategory: CardCategory;
   history: CardHistoryEntry[];
   onBack: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
 export function CardTimeline({
@@ -15,24 +14,22 @@ export function CardTimeline({
   cardCategory,
   history,
   onBack,
-  theme = 'dark',
 }: CardTimelineProps) {
-  const isDark = theme === 'dark';
 
   return (
     <Modal visible={true} animationType="slide">
-      <View style={[styles.container, { backgroundColor: isDark ? '#111827' : '#F9FAFB' }]}>
+      <View style={[styles.container, { backgroundColor: '#111827' }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
-          <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#111827' }]}>변경 이력</Text>
+          <Text style={[styles.title, { color: '#FFFFFF' }]}>변경 이력</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <View style={styles.cardInfo}>
-          <Text style={[styles.cardName, { color: isDark ? '#FFFFFF' : '#111827' }]}>{cardName}</Text>
-          <Text style={[styles.historyCount, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
+          <Text style={[styles.cardName, { color: '#FFFFFF' }]}>{cardName}</Text>
+          <Text style={[styles.historyCount, { color: '#9CA3AF' }]}>
             {history.length}개의 변경 기록
           </Text>
         </View>
@@ -43,23 +40,23 @@ export function CardTimeline({
               <View style={styles.timelineDot} />
               {index < history.length - 1 && <View style={styles.timelineLine} />}
               
-              <View style={[styles.entryCard, { backgroundColor: isDark ? '#1F2937' : '#FFFFFF' }]}>
-                <Text style={[styles.entryDate, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
+              <View style={[styles.entryCard, { backgroundColor: '#1F2937' }]}>
+                <Text style={[styles.entryDate, { color: '#9CA3AF' }]}>
                   {formatDate(entry.timestamp)}
                 </Text>
                 
                 {entry.changes.map((change, idx) => (
                   <View key={idx} style={styles.change}>
-                    <Text style={[styles.changeField, { color: isDark ? '#3B82F6' : '#2563EB' }]}>
+                    <Text style={[styles.changeField, { color: '#3B82F6' }]}>
                       {change.field}
                     </Text>
                     {change.oldValue && (
-                      <Text style={[styles.oldValue, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
+                      <Text style={[styles.oldValue, { color: '#9CA3AF' }]}>
                         {change.oldValue}
                       </Text>
                     )}
-                    <Text style={[styles.arrow, { color: isDark ? '#6B7280' : '#9CA3AF' }]}>↓</Text>
-                    <Text style={[styles.newValue, { color: isDark ? '#FFFFFF' : '#111827' }]}>
+                    <Text style={[styles.arrow, { color: '#6B7280' }]}>↓</Text>
+                    <Text style={[styles.newValue, { color: '#FFFFFF' }]}>
                       {change.newValue}
                     </Text>
                   </View>

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
 import { mockCards } from './data/mockData';
+import { API_BASE_URL } from './config/api';
 
 import { MainLanding } from './screens/MainLanding';
 import { ExchangeCard } from './components/ExchangeCard';
@@ -42,7 +43,7 @@ import { SignupScreen } from './screens/SignupScreen';
 import { MyInfoScreen } from './screens/MyInfoScreen';
 import { FindIdScreen } from './screens/FindIdScreen';
 // 카카오 로그인
-import { useKakaoAuth } from './hooks/useKakaoAuth';
+import { useKakaoAuth, UserInfo } from './hooks/useKakaoAuth';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -56,11 +57,14 @@ export default function App() {
     handleNormalLogin,
     handleLogout,
     loadMyInfo,
+    setAccessToken,
+    setRefreshToken,
+    setUserInfo,
+    setIsLoggedIn,
   } = useKakaoAuth();
 
   const [hasStarted, setHasStarted] = useState(false);
   const [currentView, setCurrentView] = useState<ViewType>('exchange');
-  const [theme, setTheme] = useState<'dark' | 'light' | 'otaku'>('dark');
   const [cards, setCards] = useState<BusinessCard[]>(mockCards);
   const [myCards, setMyCards] = useState<Partial<BusinessCard>[]>([
     {
@@ -134,16 +138,14 @@ export default function App() {
 
   // 교환 세션 생성 (서버에 세션 등록)
   const createExchangeSession = async (myToken: string): Promise<{ sessionId: string; oneTimeCode: string }> => {
-    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
-
-    if (!baseUrl) {
+    if (!API_BASE_URL) {
       console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 세션을 생성합니다.');
       const mockSessionId = `session-${Date.now()}`;
       const mockCode = Math.random().toString(36).substring(2, 8).toUpperCase();
       return { sessionId: mockSessionId, oneTimeCode: mockCode };
     }
 
-    const response = await fetch(`${baseUrl}/exchange/sessions`, {
+    const response = await fetch(`${API_BASE_URL}/exchange/sessions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ myToken, method: 'nfc' }),
@@ -160,9 +162,7 @@ export default function App() {
 
   // 교환 확인 (양측 confirm으로 최종 교환 성립)
   const confirmExchange = async (sessionId: string, myToken: string, peerOneTimeCode?: string): Promise<{ status: string; peerCard?: BusinessCard }> => {
-    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
-
-    if (!baseUrl) {
+    if (!API_BASE_URL) {
       console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 확인을 진행합니다.');
       return {
         status: 'confirmed',
@@ -177,7 +177,7 @@ export default function App() {
       };
     }
 
-    const response = await fetch(`${baseUrl}/exchange/sessions/${sessionId}/confirm`, {
+    const response = await fetch(`${API_BASE_URL}/exchange/sessions/${sessionId}/confirm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token: myToken, oneTimeCode: peerOneTimeCode }),
@@ -193,10 +193,8 @@ export default function App() {
   };
 
   const exchangeCardTokens = async (myToken: string, peerToken: string): Promise<BusinessCard> => {
-    const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://localhost:8080';
-
     // If API base is not configured, return a mock for development
-    if (!baseUrl) {
+    if (!API_BASE_URL) {
       console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 모의 명함을 반환합니다.');
       return {
         id: peerToken,
@@ -208,7 +206,7 @@ export default function App() {
       };
     }
 
-    const response = await fetch(`${baseUrl}/cards/exchange`, {
+    const response = await fetch(`${API_BASE_URL}/cards/exchange`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ myToken, peerToken }),
@@ -389,7 +387,7 @@ export default function App() {
     await handleLogout();
   };
 
-  const styles = getThemedStyles(theme);
+  const styles = getThemedStyles();
 
   const renderView = () => {
     if (selectedCard) {
@@ -398,7 +396,7 @@ export default function App() {
           card={selectedCard}
           onBack={() => setSelectedCard(null)}
           onUpdate={handleUpdateCard}
-          theme={theme}
+
         />
       );
     }
@@ -451,7 +449,7 @@ export default function App() {
             onPermanentDelete={(cardId) => setCards(cards.filter(c => c.id !== cardId))}
             onOpenMap={() => setCurrentView('map')}
             onScanCard={() => setShowContactScanner(true)}
-            theme={theme}
+
           />
         );
 
@@ -463,8 +461,8 @@ export default function App() {
             onEditCard={(index) => console.log('Edit card:', index)}
             onDeleteCard={(index) => setMyCards(myCards.filter((_, i) => i !== index))}
             onViewCard={(index) => setSelectedMyCard({ card: myCards[index], index })}
-            theme={theme}
-            onThemeChange={setTheme}
+
+
           />
         );
 
@@ -484,15 +482,15 @@ export default function App() {
             onNotificationClick={handleNotificationClick}
             onMarkAsRead={handleMarkAsRead}
             onMarkAllAsRead={handleMarkAllAsRead}
-            theme={theme}
+
           />
         );
 
       case 'chat':
-        return <ChatPage theme={theme} />;
+        return <ChatPage />;
 
       case 'biometric':
-        return <BiometricTest theme={theme} />;
+        return <BiometricTest />;
 
       default:
         return null;
@@ -501,7 +499,7 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle="light-content" />
 
       <View style={styles.mainContent}>
         {hasStarted && currentView !== 'chat' && (
@@ -592,21 +590,64 @@ export default function App() {
         ) : showPasswordReset ? (
           <PasswordResetScreen 
             onBack={() => setShowPasswordReset(false)}
-            theme={theme}
+
           />
         ) : showFindId ? (
           <FindIdScreen
             onBack={() => setShowFindId(false)}
-            theme={theme}
+
           />
         ) : showSignup ? (
           <SignupScreen 
             onBack={() => setShowSignup(false)}
-            onSignupSuccess={() => {
-              // 회원가입 성공 후 처리
-              console.log('회원가입 성공');
+            onSignupSuccess={async (accessToken?: string, refreshToken?: string, userData?: any) => {
+              // 회원가입 성공 후 자동 로그인 처리
+              console.log('회원가입 성공, accessToken:', accessToken);
+              
+              try {
+                if (accessToken && refreshToken) {
+                  // 토큰 설정
+                  setAccessToken(accessToken);
+                  setRefreshToken(refreshToken);
+                  
+                  // userInfo 로드
+                  let userInfo: UserInfo | null = null;
+                  try {
+                    userInfo = await loadMyInfo(accessToken);
+                  } catch (err) {
+                    console.warn('회원가입 후 userInfo 조회 실패:', err);
+                    // 응답에서 전달받은 userData 사용
+                    if (userData) {
+                      userInfo = {
+                        id: userData.id || userData.loginId || '',
+                        userId: userData.userId,
+                        loginId: userData.loginId,
+                        nickname: userData.nickname || userData.name || '사용자',
+                        name: userData.name,
+                        email: userData.email,
+                      };
+                    }
+                  }
+                  
+                  if (userInfo) {
+                    setUserInfo(userInfo);
+                  }
+                  
+                  // 로그인 완료
+                  setIsLoggedIn(true);
+                  setShowSignup(false);
+                  
+                  Alert.alert(
+                    '회원가입 완료',
+                    `${userInfo?.nickname || userInfo?.name || '사용자'}님, 환영합니다!`,
+                    [{ text: '확인' }]
+                  );
+                }
+              } catch (error: any) {
+                console.error('회원가입 후 처리 오류:', error);
+              }
             }}
-            theme={theme}
+
           />
         ) : (
           <MainLanding 
@@ -622,8 +663,8 @@ export default function App() {
             onPasswordReset={() => setShowPasswordReset(true)}
             onFindId={() => setShowFindId(true)}
             onSignup={() => setShowSignup(true)}
-            theme={theme}
-            onThemeChange={setTheme}
+
+
           />
         )}
       </View>
@@ -707,7 +748,7 @@ export default function App() {
             }}
             onViewSharedWith={() => setShowSharedWith(true)}
             onViewTimeline={() => setShowTimeline(true)}
-            theme={theme}
+
           />
         </Modal>
       )}
@@ -719,14 +760,14 @@ export default function App() {
           onNotificationClick={handleNotificationClick}
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
-          theme={theme}
+
         />
       </Modal>
 
       <Modal visible={showMyInfo} animationType="slide" transparent={false}>
         <MyInfoScreen
           userInfo={userInfo}
-          theme={theme}
+
           onClose={() => setShowMyInfo(false)}
           isRefreshing={isRefreshingMyInfo}
           onRefresh={async () => {
@@ -746,11 +787,9 @@ export default function App() {
   );
 }
 
-function getThemedStyles(theme: 'dark' | 'light' | 'otaku') {
-  const isDark = theme === 'dark';
-  const isOtaku = theme === 'otaku';
-  const bgColor = isDark ? '#111827' : isOtaku ? '#FF1493' : '#FFFFFF';
-  const textColor = isDark || isOtaku ? '#FFFFFF' : '#000000';
+function getThemedStyles() {
+  const bgColor = '#111827';
+  const textColor = '#FFFFFF';
 
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: '#030712' },

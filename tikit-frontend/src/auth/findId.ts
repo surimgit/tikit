@@ -1,4 +1,4 @@
-const baseUrl = process.env.EXPO_PUBLIC_API_BASE || 'http://10.0.2.2:8080';
+import { API_BASE_URL } from '../config/api';
 
 export interface FindIdPayload {
   name: string;
@@ -11,7 +11,7 @@ export interface FindIdResponse {
 }
 
 export async function findId(payload: FindIdPayload): Promise<FindIdResponse> {
-  const response = await fetch(`${baseUrl}/api/v1/auth/find-id`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/auth/find-id`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

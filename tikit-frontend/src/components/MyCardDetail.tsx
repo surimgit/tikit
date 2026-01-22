@@ -9,7 +9,6 @@ interface MyCardDetailProps {
   onEdit: () => void;
   onViewSharedWith: () => void;
   onViewTimeline: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
 export function MyCardDetail({
@@ -18,7 +17,6 @@ export function MyCardDetail({
   onEdit,
   onViewSharedWith,
   onViewTimeline,
-  theme = 'dark',
 }: MyCardDetailProps) {
   const design = getCategoryDesign(card.category || 'work');
   const sharedCount = card.sharedWith?.filter(s => !s.deletedAt).length || 0;

@@ -8,7 +8,6 @@ interface NotificationCenterProps {
   onNotificationClick: (notification: Notification) => void;
   onMarkAsRead: (id: string) => void;
   onMarkAllAsRead: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
 export function NotificationCenter({
@@ -17,20 +16,18 @@ export function NotificationCenter({
   onNotificationClick,
   onMarkAsRead,
   onMarkAllAsRead,
-  theme = 'dark',
 }: NotificationCenterProps) {
   const unreadCount = notifications.filter(n => !n.isRead).length;
-  const isDark = theme === 'dark';
 
   return (
     <Modal visible={true} animationType="slide" transparent>
       <View style={styles.container}>
-        <View style={[styles.content, { backgroundColor: isDark ? '#111827' : '#F9FAFB' }]}>
+        <View style={[styles.content, { backgroundColor: '#111827' }]}>
           <View style={styles.header}>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
               <Text style={styles.closeText}>✕</Text>
             </TouchableOpacity>
-            <Text style={[styles.title, { color: isDark ? '#FFFFFF' : '#111827' }]}>
+            <Text style={[styles.title, { color: '#FFFFFF' }]}>
               알림 {unreadCount > 0 && `(${unreadCount})`}
             </Text>
             {unreadCount > 0 && (
@@ -46,7 +43,7 @@ export function NotificationCenter({
                 key={notif.id}
                 style={[
                   styles.notif,
-                  { backgroundColor: isDark ? '#1F2937' : '#FFFFFF' },
+                  { backgroundColor: '#1F2937' },
                   !notif.isRead && styles.notifUnread,
                 ]}
                 onPress={() => {
@@ -55,13 +52,13 @@ export function NotificationCenter({
                 }}
               >
                 {!notif.isRead && <View style={styles.unreadDot} />}
-                <Text style={[styles.notifTitle, { color: isDark ? '#FFFFFF' : '#111827' }]}>
+                <Text style={[styles.notifTitle, { color: '#FFFFFF' }]}>
                   {notif.title}
                 </Text>
-                <Text style={[styles.notifMessage, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>
+                <Text style={[styles.notifMessage, { color: '#9CA3AF' }]}>
                   {notif.message}
                 </Text>
-                <Text style={[styles.notifTime, { color: isDark ? '#6B7280' : '#9CA3AF' }]}>
+                <Text style={[styles.notifTime, { color: '#6B7280' }]}>
                   {formatTime(notif.timestamp)}
                 </Text>
               </TouchableOpacity>

@@ -5,14 +5,13 @@ import { getStyles } from '../styles/myInfoScreen.styles';
 
 interface MyInfoScreenProps {
   userInfo: UserInfo | null;
-  theme?: 'dark' | 'light' | 'otaku';
-  onClose: () => void;
+  onClose?: () => void;
   onRefresh?: () => Promise<void>;
   isRefreshing?: boolean;
 }
 
-export function MyInfoScreen({ userInfo, theme = 'dark', onClose, onRefresh, isRefreshing }: MyInfoScreenProps) {
-  const styles = getStyles(theme);
+export function MyInfoScreen({ userInfo, onClose, onRefresh, isRefreshing }: MyInfoScreenProps) {
+  const styles = getStyles();
 
   const renderItem = (label: string, value?: string | number | boolean | null) => {
     const display = value === undefined || value === null ? '-' : String(value);

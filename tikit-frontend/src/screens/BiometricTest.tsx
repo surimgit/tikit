@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
+
+// Local Authentication 관련 모듈
 import * as LocalAuthentication from 'expo-local-authentication';
 
 interface BiometricTestProps {
-  theme?: 'dark' | 'light' | 'otaku';
+  
 }
 
-export function BiometricTest({ theme = 'dark' }: BiometricTestProps) {
+export function BiometricTest({}: BiometricTestProps) {
   const [isSupported, setIsSupported] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [biometricTypes, setBiometricTypes] = useState<string[]>([]);
@@ -104,7 +106,7 @@ export function BiometricTest({ theme = 'dark' }: BiometricTestProps) {
     }
   };
 
-  const styles = getStyles(theme);
+  const styles = getStyles();
 
   return (
     <View style={styles.container}>
@@ -208,12 +210,10 @@ const infoRowStyles = StyleSheet.create({
   },
 });
 
-function getStyles(theme: 'dark' | 'light' | 'otaku') {
-  const isDark = theme === 'dark';
-  const isOtaku = theme === 'otaku';
-  const bgColor = isDark ? '#111827' : isOtaku ? '#FFB6C1' : '#F9FAFB';
-  const cardBg = isDark ? '#1F2937' : isOtaku ? '#FFC0CB' : '#FFFFFF';
-  const textColor = isDark || isOtaku ? '#FFFFFF' : '#111827';
+function getStyles(){
+  const bgColor = '#111827';
+  const cardBg = '#1F2937' ;
+  const textColor = '#FFFFFF';
 
   return StyleSheet.create({
     container: {
