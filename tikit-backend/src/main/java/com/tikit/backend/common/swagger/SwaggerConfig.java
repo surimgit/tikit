@@ -58,9 +58,6 @@ public class SwaggerConfig {
                                         .scheme("bearer")
                                         .bearerFormat("JWT")
                         )
-                )
-                .addSecurityItem(
-                        new SecurityRequirement().addList(schemeName)
                 );
     }
 }
