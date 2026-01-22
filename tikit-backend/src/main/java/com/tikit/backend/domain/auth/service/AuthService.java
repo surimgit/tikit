@@ -198,7 +198,53 @@ public class AuthService {
         );
     }
 
+    /**
+     * AUTH-09 카카오 토큰 교환(모바일).
+     *
+     * <p>idToken 또는 accessToken을 검증하고 사용자 정보를 조회한 뒤 토큰을 발급한다.</p>
+     */
+    @Transactional
+    public KakaoTokenExchangeResponse exchangeKakaoToken(KakaoTokenExchangeRequest req) {
+        String idToken = req == null ? null : req.idToken();
+        String accessToken = req == null ? null : req.accessToken();
 
+        boolean hasIdToken = idToken != null && !idToken.isBlank();
+        boolean hasAccessToken = accessToken != null && !accessToken.isBlank();
+
+        if (!hasIdToken && !hasAccessToken) {
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "idToken/accessToken", "required");
+        }
+
+        KakaoOAuthService.KakaoUserInfo kakaoUser = hasIdToken
+                ? kakaoOAuthService.fetchUserInfoByIdToken(idToken)
+                : kakaoOAuthService.fetchUserInfoByAccessToken(accessToken);
+
+        if (kakaoUser == null || kakaoUser.kakaoId() == null || kakaoUser.kakaoId().isBlank()) {
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "kakao", "kakao_userinfo_missing");
+        }
+
+        String loginId = "kakao:" + kakaoUser.kakaoId();
+
+        User user = userRepository.findByLoginId(loginId)
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .loginId(loginId)
+                        .password(passwordEncoder.encode("kakao-oauth"))
+                        .name(kakaoUser.name() == null ? "KakaoUser" : kakaoUser.name())
+                        .email(kakaoUser.email())
+                        .phoneNumber(null)
+                        .provider("KAKAO")
+                        .deviceUuid(null)
+                        .build()));
+
+        var tp = tokenService.issue(user);
+        return new KakaoTokenExchangeResponse(
+                tp.accessToken(),
+                tp.refreshToken(),
+                tp.accessTokenExpiresIn(),
+                tp.refreshTokenExpiresIn(),
+                new KakaoTokenExchangeResponse.KakaoUserSummary(user.getUserId(), "KAKAO")
+        );
+    }
     /**
      * 이메일 마스킹.
      */

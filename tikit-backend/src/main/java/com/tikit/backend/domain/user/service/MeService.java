@@ -42,6 +42,7 @@ public class MeService {
                 user.getName(),
                 user.getPhoneNumber(),
                 user.getProvider(),
+                user.getMainCardId(),
                 user.getDeviceUuid(),
                 user.isAdmin(),
                 Instant.now().toString()

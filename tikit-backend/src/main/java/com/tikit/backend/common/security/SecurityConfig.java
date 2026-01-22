@@ -81,7 +81,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/oauth/kakao/callback"
                         ).permitAll()
                         // swagger (dev only 권장)
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**","/swagger-ui.html","/api-docs/**").permitAll()
 
                         // admin
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

@@ -52,6 +52,10 @@ public class AuthController {
                     content = @Content(schema = @Schema(implementation = SignUpResponse.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409", description = "중복",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             )
@@ -76,6 +80,10 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
                     content = @Content(schema = @Schema(implementation = TokenPair.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
@@ -168,6 +176,10 @@ public class AuthController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
                     content = @Content(schema = @Schema(implementation = FindIdResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "사용자 없음",
@@ -263,5 +275,38 @@ public class AuthController {
     ) {
         return ApiResponse.ok(authService.handleKakaoCallback(code, state, error, error_description));
     }
-
+    /**
+     * AUTH-09 카카오 토큰 교환(모바일).
+     *
+     * <p>idToken 또는 accessToken을 받아 우리 서비스 토큰을 발급한다.</p>
+     */
+    @Operation(
+            summary = "카카오 토큰 교환(모바일)",
+            description = "idToken 또는 accessToken으로 우리 서비스 TokenPair를 발급한다.",
+            operationId = "AUTH-09"
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation = KakaoTokenExchangeResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "카카오 인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "500", description = "서버 오류",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/oauth/kakao/token")
+    public ApiResponse<KakaoTokenExchangeResponse> kakaoTokenExchange(
+            @RequestBody KakaoTokenExchangeRequest req
+    ) {
+        return ApiResponse.ok(authService.exchangeKakaoToken(req));
+    }
 }
