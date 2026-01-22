@@ -48,6 +48,7 @@ export async function saveTokens(tokens: TokensToSave): Promise<void> {
 // Config
 // --------------------
 const API_BASE_URL = "http://localhost:8080"; // API 서버 기본 URL
+// const API_BASE_URL = "http://10.0.2.2:8080"; // API 서버 기본 URL (에뮬레이터용)
 
 // --------------------
 // Main login flow

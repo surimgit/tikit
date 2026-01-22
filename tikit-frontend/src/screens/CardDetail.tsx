@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { BusinessCard } from '../types';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { BusinessCard } from '@/types';
 
 interface CardDetailProps {
   card: BusinessCard;
@@ -11,8 +11,7 @@ interface CardDetailProps {
 export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
 
   return (
-    <Modal visible={true} animationType="slide">
-      <View style={[styles.container, { backgroundColor: '#111827' }]}>
+    <View style={[styles.container, { backgroundColor: '#111827' }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 뒤로</Text>
@@ -50,8 +49,7 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           </View>
         </ScrollView>
       </View>
-    </Modal>
-  );
+    );
 }
 
 const styles = StyleSheet.create({

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
-import { login as normalLogin } from '../auth/login';
-import { fetchMyInfo as fetchMyInfoApi } from '../auth/me';
-import { registerFCMToken as registerFCMTokenApi, FCMTokenPayload } from '../auth/fcmToken';
-import { API_BASE_URL } from '../config/api';
+import { login as normalLogin } from '@/auth/login';
+import { fetchMyInfo as fetchMyInfoApi } from '@/auth/me';
+import { FCMTokenPayload, registerFCMToken } from '@/auth/fcmToken';
+import { API_BASE_URL } from '@/config/api';
+
+const registerFCMTokenApi = registerFCMToken;
 
 export interface UserInfo {
   id?: string;
@@ -76,7 +78,9 @@ export const useKakaoAuth = () => {
       throw new Error('액세스 토큰이 없습니다. 다시 로그인해주세요.');
     }
 
+    console.log('내 정보 조회 시작, 토큰:', tokenToUse ? '있음' : '없음');
     const profile = await fetchMyInfoApi(tokenToUse);
+    console.log('내 정보 조회 API 응답:', profile);
 
     const mapped: UserInfo = {
       id: String(profile.userId ?? profile.id ?? ''),
@@ -92,6 +96,7 @@ export const useKakaoAuth = () => {
       occurredAt: profile.occurredAt,
     };
 
+    console.log('매핑된 사용자 정보:', mapped);
     setUserInfo(mapped);
     return mapped;
   };
@@ -133,27 +138,34 @@ export const useKakaoAuth = () => {
 
       console.log('백엔드 응답:', backendResponse);
 
-      setAccessToken(backendResponse.accessToken || null);
-      setRefreshToken(backendResponse.refreshToken || null);
+      // 백엔드 응답이 data 객체로 감싸져 있는 경우 처리
+      const responseData = backendResponse.data || backendResponse;
+
+      setAccessToken(responseData.accessToken || null);
+      setRefreshToken(responseData.refreshToken || null);
 
       let resolvedUserInfo: UserInfo | null = null;
 
-      if (backendResponse.accessToken) {
+      if (responseData.accessToken) {
         try {
-          resolvedUserInfo = await loadMyInfo(backendResponse.accessToken);
+          resolvedUserInfo = await loadMyInfo(responseData.accessToken);
         } catch (err) {
-          console.warn('내 정보 조회 실패:', err);
+          console.error('내 정보 조회 실패 (handleLogin):', err);
+          Alert.alert('경고', '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.');
         }
       }
 
       if (!resolvedUserInfo) {
+        console.log('loadMyInfo 실패, fallback 데이터 사용:', responseData);
+        const userData = responseData.user || responseData;
         resolvedUserInfo = {
-          id: backendResponse.id || backendResponse.userId || '',
-          userId: backendResponse.userId,
-          loginId: backendResponse.loginId,
-          nickname: backendResponse.nickname || backendResponse.name || '사용자',
-          name: backendResponse.name,
-          email: backendResponse.email,
+          id: userData.userId?.toString() || responseData.id || responseData.userId || '',
+          userId: userData.userId || responseData.userId,
+          loginId: responseData.loginId,
+          nickname: userData.name || responseData.nickname || responseData.name || '사용자',
+          name: userData.name || responseData.name,
+          email: userData.email || responseData.email,
+          provider: userData.provider || responseData.provider,
         };
         setUserInfo(resolvedUserInfo);
       }
@@ -196,27 +208,34 @@ export const useKakaoAuth = () => {
 
       console.log('백엔드 응답:', backendResponse);
 
-      setAccessToken(backendResponse.accessToken || null);
-      setRefreshToken(backendResponse.refreshToken || null);
+      // 백엔드 응답이 data 객체로 감싸져 있는 경우 처리
+      const responseData = backendResponse.data || backendResponse;
+
+      setAccessToken(responseData.accessToken || null);
+      setRefreshToken(responseData.refreshToken || null);
 
       let resolvedUserInfo: UserInfo | null = null;
 
-      if (backendResponse.accessToken) {
+      if (responseData.accessToken) {
         try {
-          resolvedUserInfo = await loadMyInfo(backendResponse.accessToken);
+          resolvedUserInfo = await loadMyInfo(responseData.accessToken);
         } catch (err) {
-          console.warn('내 정보 조회 실패:', err);
+          console.error('내 정보 조회 실패 (handleSimpleLogin):', err);
+          Alert.alert('경고', '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.');
         }
       }
 
       if (!resolvedUserInfo) {
+        console.log('loadMyInfo 실패, fallback 데이터 사용:', responseData);
+        const userData = responseData.user || responseData;
         resolvedUserInfo = {
-          id: backendResponse.id || backendResponse.userId || '',
-          userId: backendResponse.userId,
-          loginId: backendResponse.loginId,
-          nickname: backendResponse.nickname || backendResponse.name || '사용자',
-          name: backendResponse.name,
-          email: backendResponse.email,
+          id: userData.userId?.toString() || responseData.id || responseData.userId || '',
+          userId: userData.userId || responseData.userId,
+          loginId: responseData.loginId,
+          nickname: userData.name || responseData.nickname || responseData.name || '사용자',
+          name: userData.name || responseData.name,
+          email: userData.email || responseData.email,
+          provider: userData.provider || responseData.provider,
         };
         setUserInfo(resolvedUserInfo);
       }
@@ -247,27 +266,34 @@ export const useKakaoAuth = () => {
 
       console.log('일반 로그인 성공:', response);
 
-      setAccessToken(response.accessToken || null);
-      setRefreshToken(response.refreshToken || null);
+      // 백엔드 응답이 data 객체로 감싸져 있는 경우 처리
+      const responseData = response.data || response;
+
+      setAccessToken(responseData.accessToken || null);
+      setRefreshToken(responseData.refreshToken || null);
 
       let resolvedUserInfo: UserInfo | null = null;
 
-      if (response.accessToken) {
+      if (responseData.accessToken) {
         try {
-          resolvedUserInfo = await loadMyInfo(response.accessToken);
+          resolvedUserInfo = await loadMyInfo(responseData.accessToken);
         } catch (err) {
-          console.warn('내 정보 조회 실패:', err);
+          console.error('내 정보 조회 실패 (handleNormalLogin):', err);
+          Alert.alert('경고', '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.');
         }
       }
 
       if (!resolvedUserInfo) {
+        console.log('loadMyInfo 실패, fallback 데이터 사용:', responseData);
+        const userData = responseData.user || responseData;
         resolvedUserInfo = {
-          id: response.id || response.loginId || '',
-          userId: response.userId,
-          loginId: response.loginId,
-          nickname: response.name || '사용자',
-          name: response.name,
-          email: response.email,
+          id: userData.userId?.toString() || responseData.id || responseData.loginId || '',
+          userId: userData.userId || responseData.userId,
+          loginId: responseData.loginId,
+          nickname: userData.name || responseData.name || '사용자',
+          name: userData.name || responseData.name,
+          email: userData.email || responseData.email,
+          provider: userData.provider || responseData.provider,
         };
         setUserInfo(resolvedUserInfo);
       }

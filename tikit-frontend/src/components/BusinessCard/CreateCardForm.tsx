@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Modal } from 'react-native';
-import { BusinessCard, CardCategory } from '../types';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
+import { BusinessCard } from '@/types';
+import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
+import { createCardFormStyles } from '@/styles/createCardForm.styles';
 
+const styles = createCardFormStyles;
 interface CreateCardFormProps {
   initialData?: Partial<BusinessCard>;
   onSave: (card: Partial<BusinessCard>) => void;
@@ -15,34 +18,35 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
   const [position, setPosition] = useState(initialData?.position || ''); // 직책
   const [email, setEmail] = useState(initialData?.email || ''); // 이메일
   const [phone, setPhone] = useState(initialData?.phone || ''); // 전화번호
-  const [category, setCategory] = useState<CardCategory>(initialData?.category || 'work'); // 명함 카테고리
+  const [designType, setDesignType] = useState<CardDesignType>(initialData?.designType || 'blue'); // 카드 디자인
 
   const handleSave = () => {
+    console.log('CreateCardForm handleSave 호출됨');
+    console.log('입력된 데이터:', { name, company, position, email, phone, designType });
+    
     if (!name) {
+      console.log('이름이 없어서 저장 불가');
       alert('이름을 입력해주세요');
       return;
     }
 
-    onSave({
+    const cardData = {
       name,
       company,
       position,
       email,
       phone,
-      category,
-    });
+      designType,
+    };
+    
+    console.log('onSave 콜백 호출:', cardData);
+    onSave(cardData);
   };
 
-  const categories: { value: CardCategory; label: string; emoji: string }[] = [
-    { value: 'work', label: '직장', emoji: '💼' },
-    { value: 'school', label: '학교', emoji: '🎓' },
-    { value: 'club', label: '동아리', emoji: '⚽' },
-    { value: 'game', label: '게임', emoji: '🎮' },
-  ];
+  const designs = getAllCardDesigns();
 
   return (
-    <Modal visible={true} animationType="slide">
-      <View style={styles.container}>
+    <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 취소</Text>
@@ -54,23 +58,24 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
         </View>
 
         <ScrollView style={styles.form}>
-          <Text style={styles.label}>카테고리</Text>
-          <View style={styles.categoryGrid}>
-            {categories.map((cat) => (
+          <Text style={styles.label}>디자인</Text>
+          <View style={styles.designGrid}>
+            {designs.map((design) => (
               <TouchableOpacity
-                key={cat.value}
+                key={design.id}
                 style={[
-                  styles.categoryButton,
-                  category === cat.value && styles.categoryButtonActive,
+                  styles.designButton,
+                  designType === design.id && styles.designButtonActive,
+                  { backgroundColor: design.bg },
                 ]}
-                onPress={() => setCategory(cat.value)}
+                onPress={() => setDesignType(design.id)}
               >
-                <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
+                <Text style={styles.designEmoji}>{design.emoji}</Text>
                 <Text style={[
-                  styles.categoryLabel,
-                  category === cat.value && styles.categoryLabelActive,
+                  styles.designLabel,
+                  designType === design.id && styles.designLabelActive,
                 ]}>
-                  {cat.label}
+                  {design.label}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -125,70 +130,6 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
           />
         </ScrollView>
       </View>
-    </Modal>
-  );
+    );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111827' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1F2937',
-  },
-  backButton: { padding: 8 },
-  backText: { color: '#9CA3AF', fontSize: 16, fontWeight: '600' },
-  title: { fontSize: 18, fontWeight: 'bold', color: '#FFFFFF' },
-  saveButton: { padding: 8 },
-  saveText: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
-  form: { flex: 1, padding: 20 },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#9CA3AF',
-    marginBottom: 8,
-    marginTop: 16,
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 8,
-  },
-  categoryButton: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#1F2937',
-    borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  categoryButtonActive: {
-    borderColor: '#3B82F6',
-    backgroundColor: '#1E3A8A',
-  },
-  categoryEmoji: { fontSize: 32 },
-  categoryLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#9CA3AF',
-  },
-  categoryLabelActive: {
-    color: '#FFFFFF',
-  },
-  input: {
-    backgroundColor: '#1F2937',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    color: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#374151',
-  },
-});

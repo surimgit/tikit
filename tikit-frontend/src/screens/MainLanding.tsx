@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Animated, TextInput, Alert } from 'react-native';
-import { getStyles } from '../styles/mainLanding.styles';
+import { getStyles } from '@/styles/mainLanding.styles';
 
 // LinearGradient fallback
 let LinearGradient: any = View;
