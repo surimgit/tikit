@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { signup } from '../auth/signup';
-import { getStyles } from '../styles/signupScreen.styles';
+import { signup } from '@/auth/signup';
+import { getStyles } from '@/styles/signupScreen.styles';
 
 interface SignupScreenProps {
   onBack: () => void;

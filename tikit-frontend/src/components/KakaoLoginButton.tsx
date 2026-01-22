@@ -1,24 +1,10 @@
 import React from 'react';
 import { Pressable, Text, Alert } from 'react-native';
-import { kakaoLogin } from '../auth/kakaoLogin';
+import { kakaoLogin } from '@/auth/kakaoLogin';
 
 export default function KakaoLoginButton() {
   const handleLogin = async () => {
     const result = await kakaoLogin();
-    type LoginSuccess = {
-    success: true;
-    user: {
-        userId: number;
-        provider: 'KAKAO';
-    };
-    };
-
-    type LoginFail = {
-    success: false;
-    error: string;
-    };
-
-    type LoginResult = LoginSuccess | LoginFail;
 
     if (result.success) {
       Alert.alert('로그인 성공', `userId: ${result.user.userId}`);

@@ -4,54 +4,64 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   StatusBar,
   Modal,
   Dimensions,
   Alert,
 } from 'react-native';
 import { BusinessCard, ViewType, Notification, SharedWithEntry, ExchangeSession } from './types/index';
-import { mockCards } from './data/mockData';
-import { API_BASE_URL } from './config/api';
+import { mockCards } from '@/data/mockData';
 
-import { MainLanding } from './screens/MainLanding';
-import { ExchangeCard } from './components/ExchangeCard';
-import { NFCExchange } from './components/NFCExchange';
-import { SuccessAnimation } from './components/SuccessAnimation';
-import { MatchConfirmation } from './components/MatchConfirmation';
-import { ExchangeComplete } from './components/ExchangeComplete';
-import { ContactsList } from './components/ContactsList';
-import { CardDetail } from './screens/CardDetail';
-import { CardScanner } from './components/CardScanner';
-import { CreateCardModal } from './components/CreateCardModal';
-import { CreateCardForm } from './components/CreateCardForm';
-import { NotificationFeed } from './screens/NotificationFeed';
-import { NotificationCenter } from './components/NotificationCenter';
-import { SharedWithList } from './components/SharedWithList';
-import { CardTimeline } from './components/CardTimeline';
-import MapView from './screens/MapView';
-import { MyCardsCollection } from './screens/MyCardsCollection';
-import { MyCardDetail } from './components/MyCardDetail';
-import { BottomNav } from './components/BottomNav';
-import { ChatPage } from './screens/ChatPage';
-import { BiometricTest } from './screens/BiometricTest';
-import { PasswordResetScreen } from './screens/PasswordResetScreen';
+// API 설정
+import { API_BASE_URL } from '@/config/api';
 
+// 기능별 컴포넌트
+import { ExchangeCard } from '@/components/BusinessCard/ExchangeCard';
+import { NFCExchange } from '@/components/NFCExchange';
+import { MatchConfirmation } from '@/components/MatchConfirmation';
+import { ContactsList } from '@/components/ContactsList';
+import { CardScanner } from '@/components/BusinessCard/CardScanner';
+import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
+import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
+import { NotificationCenter } from '@/components/NotificationCenter';
+import { MyCardDetail } from '@/components/BusinessCard/MyCardDetail';
+import { BottomNav } from '@/components/BottomNav';
+import { SharedWithList } from '@/components/SharedWithList';
+import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
+
+// 임시 화면출력 컴포넌트
+import { SuccessAnimation } from '@/components/SuccessAnimation';
+import { ExchangeComplete } from '@/components/ExchangeComplete';
+
+// 각 기능별 구분 페이지들
+import { MainLanding } from '@/screens/MainLanding';
+import { CardDetail } from '@/screens/CardDetail';
+import { NotificationFeed } from '@/screens/NotificationFeed';
+import MapView from '@/screens/MapView';
+import { MyCardsCollection } from '@/screens/MyCardsCollection';
+import { ChatPage } from '@/screens/ChatPage';
+import { BiometricTest } from '@/screens/BiometricTest';
+import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 
 // MainLanding에서 이동할 페이지들
-import { SignupScreen } from './screens/SignupScreen';
-import { MyInfoScreen } from './screens/MyInfoScreen';
-import { FindIdScreen } from './screens/FindIdScreen';
-// 카카오 로그인
-import { useKakaoAuth, UserInfo } from './hooks/useKakaoAuth';
+import { SignupScreen } from '@/screens/SignupScreen';
+import { MyInfoScreen } from '@/screens/MyInfoScreen';
+import { FindIdScreen } from '@/screens/FindIdScreen';
+
+// 기능별 훅
+import { useKakaoAuth, UserInfo } from '@/hooks/useKakaoAuth';
+import { useMyCards } from '@/hooks/useMyCards';
+import { appStyles } from '@/styles/app.styles';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const styles = appStyles;
 
 export default function App() {
   // 카카오 인증 hook 사용
   const {
     isLoggedIn,
     userInfo,
+    accessToken,
     handleLogin,
     handleSimpleLogin,
     handleNormalLogin,
@@ -63,27 +73,14 @@ export default function App() {
     setIsLoggedIn,
   } = useKakaoAuth();
 
+  // 내 명함 관리 hook
+  const { myCards, setMyCards, isLoading: isLoadingMyCards, loadMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
+
   const [hasStarted, setHasStarted] = useState(false);
   const [currentView, setCurrentView] = useState<ViewType>('exchange');
+
+  // 교환으로 받은 명함들 (다른 사용자의 명함)
   const [cards, setCards] = useState<BusinessCard[]>(mockCards);
-  const [myCards, setMyCards] = useState<Partial<BusinessCard>[]>([
-    {
-      name: '홍길동',
-      company: 'Smart Connect',
-      position: '프로덕트 매니저',
-      category: 'work',
-      sharedWith: [],
-      history: [],
-    },
-    {
-      name: '홍길동',
-      company: '서울대학교',
-      position: '컴퓨터공학과 3학년',
-      category: 'school',
-      sharedWith: [],
-      history: [],
-    },
-  ]);
 
   // 명함 관련 상태
   const [selectedCard, setSelectedCard] = useState<BusinessCard | null>(null); // 선택된 타인의 명함 (상세보기용)
@@ -117,7 +114,7 @@ export default function App() {
       message: '직책과 이메일 정보가 변경되었습니다.',
       cardId: '1',
       cardName: '김민수',
-      cardCategory: 'work',
+      // cardCategory: 'work',
       timestamp: new Date(Date.now() - 1000 * 60 * 5),
       isRead: false,
       changeDetails: [
@@ -171,7 +168,7 @@ export default function App() {
           name: '상대방 사용자',
           company: 'Demo Corp',
           position: '동료',
-          category: 'work',
+          // category: 'work',
           exchangedAt: new Date(),
         },
       };
@@ -201,7 +198,7 @@ export default function App() {
         name: '상대방 사용자',
         company: 'Demo Corp',
         position: '동료',
-        category: 'work',
+        // category: 'work',
         exchangedAt: new Date(),
       };
     }
@@ -343,13 +340,19 @@ export default function App() {
   };
 
   const handleCreateCard = (cardData: Partial<BusinessCard>) => {
+    console.log('App.tsx handleCreateCard 호출됨:', cardData);
+    
+    // myCards가 배열인지 확인
+    const cardsArray = Array.isArray(myCards) ? myCards : [];
+    
     if (editingMyCardIndex !== null) {
-      const updatedCards = [...myCards];
+      const updatedCards = [...cardsArray];
       updatedCards[editingMyCardIndex] = cardData;
       setMyCards(updatedCards);
       setEditingMyCardIndex(null);
     } else {
-      setMyCards([...myCards, cardData]);
+      console.log('새로운 명함 추가');
+      setMyCards([...cardsArray, cardData]);
     }
     setShowCreateForm(false);
     setShowCreateModal(false);
@@ -386,8 +389,6 @@ export default function App() {
     setShowHamburgerMenu(false);
     await handleLogout();
   };
-
-  const styles = getThemedStyles();
 
   const renderView = () => {
     if (selectedCard) {
@@ -748,8 +749,39 @@ export default function App() {
             }}
             onViewSharedWith={() => setShowSharedWith(true)}
             onViewTimeline={() => setShowTimeline(true)}
-
+            onSetMainCard={() => {
+              if (selectedMyCard?.card.id && accessToken) {
+                setMainCard(selectedMyCard.card.id, accessToken);
+              }
+            }}
           />
+        </Modal>
+      )}
+
+      {selectedMyCard && showSharedWith && (
+        <Modal visible={true} animationType="slide" transparent={false}>
+          <View style={{ flex: 1, backgroundColor: '#111827' }}>
+            <SharedWithList
+              cardName={selectedMyCard.card.name || ''}
+              sharedWith={selectedMyCard.card.sharedWith || []}
+              onBack={() => setShowSharedWith(false)}
+              onRemoveUser={() => {}}
+              onRestoreUser={() => {}}
+              onPermanentDelete={() => {}}
+            />
+          </View>
+        </Modal>
+      )}
+
+      {selectedMyCard && showTimeline && (
+        <Modal visible={true} animationType="slide" transparent={false}>
+          <View style={{ flex: 1, backgroundColor: '#111827' }}>
+            <CardTimeline
+              cardName={selectedMyCard.card.name || ''}
+              history={selectedMyCard.card.history || []}
+              onBack={() => setShowTimeline(false)}
+            />
+          </View>
         </Modal>
       )}
 
@@ -785,131 +817,4 @@ export default function App() {
       </Modal>
     </View>
   );
-}
-
-function getThemedStyles() {
-  const bgColor = '#111827';
-  const textColor = '#FFFFFF';
-
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#030712' },
-    statusBar: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: 24,
-      paddingTop: 12,
-      paddingBottom: 8,
-      backgroundColor: bgColor,
-    },
-    statusTime: { color: textColor, fontSize: 12, fontWeight: '600' },
-    statusIcons: { flexDirection: 'row', gap: 12 },
-    statusIcon: { fontSize: 12 },
-    mainContent: { flex: 1 },
-    hamburgerButton: {
-      position: 'absolute',
-      top: 16,
-      right: 16,
-      zIndex: 30,
-      backgroundColor: '#1F2937',
-      borderRadius: 24,
-      padding: 12,
-      width: 48,
-      height: 48,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    hamburgerIcon: {
-      width: 24,
-      height: 18,
-      justifyContent: 'space-between',
-    },
-    hamburgerLine: {
-      width: '100%',
-      height: 3,
-      backgroundColor: '#FFFFFF',
-      borderRadius: 2,
-    },
-    hamburgerMenu: {
-      position: 'absolute',
-      top: 72,
-      right: 16,
-      backgroundColor: '#1F2937',
-      borderRadius: 12,
-      paddingVertical: 8,
-      minWidth: 200,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
-      zIndex: 40,
-    },
-    menuItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    menuItemIcon: {
-      fontSize: 20,
-      marginRight: 12,
-    },
-    menuItemText: {
-      color: '#FFFFFF',
-      fontSize: 16,
-      flex: 1,
-    },
-    menuDivider: {
-      height: 1,
-      backgroundColor: '#374151',
-      marginHorizontal: 12,
-    },
-    menuBadge: {
-      backgroundColor: '#EF4444',
-      borderRadius: 10,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      minWidth: 20,
-      alignItems: 'center',
-    },
-    menuBadgeText: {
-      color: '#FFFFFF',
-      fontSize: 12,
-      fontWeight: 'bold',
-    },
-    notificationButton: {
-      position: 'absolute',
-      top: 16,
-      right: 16,
-      zIndex: 30,
-      backgroundColor: '#1F2937',
-      borderRadius: 24,
-      padding: 12,
-    },
-    bellIcon: { fontSize: 20 },
-    badge: {
-      position: 'absolute',
-      top: -4,
-      right: -4,
-      backgroundColor: '#EF4444',
-      borderRadius: 10,
-      width: 20,
-      height: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' },
-    exchangeContainer: { flex: 1, backgroundColor: '#111827' },
-    topBar: {
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: '#1F2937',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-    },
-    scanButton: { backgroundColor: '#2563EB', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
-    scanButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '500' },
-    exchangeArea: { flex: 1 },
-  });
 }

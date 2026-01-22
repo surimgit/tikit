@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { ViewType } from '../types';
-
+import { View, Text, TouchableOpacity } from 'react-native';
+import { ViewType } from '@/types';
+import {bottomNavStyles as styles} from '@/styles/bottomNav.styles';
 interface BottomNavProps {
   currentView: ViewType;
   onViewChange: (view: ViewType) => void;
@@ -41,43 +41,3 @@ export function BottomNav({ currentView, onViewChange }: BottomNavProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    backgroundColor: '#111827',
-    borderTopWidth: 1,
-    borderTopColor: '#1F2937',
-    paddingBottom: 20,
-    paddingTop: 8,
-    paddingHorizontal: 8,
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  navItemActive: {
-    backgroundColor: '#1F2937',
-  },
-  iconContainer: {
-    marginBottom: 2,
-  },
-  icon: {
-    fontSize: 20,
-    opacity: 0.5,
-  },
-  iconActive: {
-    opacity: 1,
-  },
-  label: {
-    fontSize: 10,
-    color: '#6B7280',
-    fontWeight: '500',
-  },
-  labelActive: {
-    color: '#3B82F6',
-    fontWeight: '600',
-  },
-});
