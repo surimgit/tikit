@@ -50,6 +50,22 @@ public class WalletSyncState {
     @Schema(description = "동기화 상태 발생 시각(내부용)", example = "2026-01-17T10:12:11")
     private LocalDateTime occurredAt;
 
+    /**
+     * pendingCardIds 갱신.
+     */
+    public void updatePendingCardIds(String pendingCardIds) {
+        this.pendingCardIds = pendingCardIds;
+    }
+
+    /**
+     * 발생 시각 갱신.
+     */
+    public void updateOccurredAt(LocalDateTime occurredAt) {
+        this.occurredAt = occurredAt;
+    }
+    /**
+     * lastUpdateId +1
+     * */
     public void bumpUpdateId() {
         this.lastUpdateId = (this.lastUpdateId == null) ? 1L : this.lastUpdateId + 1L;
     }

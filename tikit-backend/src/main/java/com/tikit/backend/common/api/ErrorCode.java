@@ -34,24 +34,45 @@ import org.springframework.http.HttpStatus;
 @Schema(description = "API 표준 에러 코드 목록")
 public enum ErrorCode {
 
+    /**
+     * 요청 값 검증 실패 400
+     * */
     @Schema(description = "요청 값 검증 실패 (필수 값 누락, 형식 오류 등)")
     ERR_VALIDATION(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
 
+    /**
+     * 인증 실패 또는 토큰 만료 401
+     * */
     @Schema(description = "인증 실패 또는 토큰 만료")
     ERR_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증 실패 / 토큰 만료"),
 
+    /**
+     * 접근 권한 없음 403
+     * */
     @Schema(description = "접근 권한 없음")
     ERR_FORBIDDEN(HttpStatus.FORBIDDEN, "권한 없음"),
 
+    /**
+     * 요청한 리소스를 찾을 수 없음 404
+     * */
     @Schema(description = "요청한 리소스를 찾을 수 없음")
     ERR_NOT_FOUND(HttpStatus.NOT_FOUND, "대상 없음"),
 
+    /**
+     * 중복 요청 또는 리소스 충돌 409
+     * */
     @Schema(description = "중복 요청 또는 리소스 충돌")
     ERR_CONFLICT(HttpStatus.CONFLICT, "중복 / 충돌"),
 
+    /**
+     * 서버 내부 오류 (예상하지 못한 예외) 500
+     * */
     @Schema(description = "서버 내부 오류 (예상하지 못한 예외)")
     ERR_INTERNAL(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류"),
 
+    /**
+     * 카카오 로그인 실패 400 - custom error
+     * */
     @Schema(description = "카카오 로그인 실패")
     ERR_OAUTH_KAKAO(HttpStatus.BAD_REQUEST, "카카오 로그인 실패");
 

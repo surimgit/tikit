@@ -2,6 +2,7 @@ package com.tikit.backend.domain.wallet.entity;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+
 /**
  * 명함첩 관계 상태
  * <br>
