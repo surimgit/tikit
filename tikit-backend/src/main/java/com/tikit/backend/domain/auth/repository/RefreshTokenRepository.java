@@ -1,5 +1,6 @@
 package com.tikit.backend.domain.auth.repository;
 
+import com.tikit.backend.common.security.RefreshTokenStore;
 import com.tikit.backend.domain.auth.entity.RefreshToken;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -12,7 +13,7 @@ import java.util.Optional;
  * 구현체에서만 사용된다.</p>
  *
  * <p>비즈니스 로직(TokenService)은 이 Repository를 직접 의존하지 않고,
- * {@link com.tikit.backend.common.security.RefreshTokenStore}
+ * {@link RefreshTokenStore}
  * 추상화를 통해 접근해야 한다.</p>
  *
  * <p>추후 Redis 기반 Refresh Token 저장소로 교체될 경우,
