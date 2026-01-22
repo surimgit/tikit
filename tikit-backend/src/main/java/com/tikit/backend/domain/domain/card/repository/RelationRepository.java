@@ -1,0 +1,30 @@
+package com.tikit.backend.domain.domain.card.repository;
+
+import com.tikit.backend.domain.wallet.entity.Relation;
+import com.tikit.backend.domain.wallet.entity.RelationStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface RelationRepository extends JpaRepository<Relation, Long> {
+    /**
+     * 특정 사용자의 모든 관계 조회.
+     */
+    List<Relation> findByOwner_UserId(Long ownerId);
+
+    /**
+     * 특정 사용자의 상태별 관계 조회.
+     */
+    List<Relation> findByOwner_UserIdAndStatus(Long ownerId, RelationStatus status);
+
+    /**
+     * 특정 사용자의 특정 명함 관계 조회.
+     */
+    Optional<Relation> findByOwner_UserIdAndTargetCard_CardId(Long ownerId, Long cardId);
+
+    /**
+     * 특정 사용자의 관계 중 특정 상태 제외 조회.
+     */
+    List<Relation> findByOwner_UserIdAndStatusNot(Long ownerId, RelationStatus status);
+}
