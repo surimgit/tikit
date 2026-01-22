@@ -44,7 +44,8 @@ public class AuthController {
     @Operation(
             summary = "일반 회원가입",
             description = "로컬 계정을 생성한다.",
-            operationId = "AUTH-01"
+            operationId = "AUTH-01",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -74,7 +75,8 @@ public class AuthController {
     @Operation(
             summary = "로컬 로그인",
             description = "loginId/비밀번호로 로그인하고 토큰을 발급한다.",
-            operationId = "AUTH-02"
+            operationId = "AUTH-02",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -103,7 +105,8 @@ public class AuthController {
     @Operation(
             summary = "토큰 재발급",
             description = "refreshToken으로 access/refresh 토큰을 재발급한다(rotate).",
-            operationId = "AUTH-03"
+            operationId = "AUTH-03",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -170,7 +173,8 @@ public class AuthController {
     @Operation(
             summary = "아이디 찾기",
             description = "이름+휴대폰 번호로 마스킹된 이메일을 반환한다.",
-            operationId = "AUTH-05"
+            operationId = "AUTH-05",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -199,7 +203,8 @@ public class AuthController {
     @Operation(
             summary = "비밀번호 재설정",
             description = "이메일+이름+휴대폰 번호를 검증 후 비밀번호를 변경한다.",
-            operationId = "AUTH-06"
+            operationId = "AUTH-06",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -229,7 +234,8 @@ public class AuthController {
     @Operation(
             summary = "카카오 로그인 시작",
             description = "카카오 authorize URL로 302 redirect 한다.",
-            operationId = "AUTH-07"
+            operationId = "AUTH-07",
+            security = {}
     )
     @Parameter(name = "redirectUri", in = ParameterIn.QUERY, required = true)
     @Parameter(name = "state", in = ParameterIn.QUERY)
@@ -254,7 +260,8 @@ public class AuthController {
     @Operation(
             summary = "카카오 콜백 처리",
             description = "인가코드를 처리하고 TokenPair JSON을 반환한다.",
-            operationId = "AUTH-08"
+            operationId = "AUTH-08",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -283,7 +290,8 @@ public class AuthController {
     @Operation(
             summary = "카카오 토큰 교환(모바일)",
             description = "idToken 또는 accessToken으로 우리 서비스 TokenPair를 발급한다.",
-            operationId = "AUTH-09"
+            operationId = "AUTH-09",
+            security = {}
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
