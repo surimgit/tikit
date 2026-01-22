@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Dimensions, PanResponder } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, PanResponder } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
-import { BusinessCard } from '../types/index';
-import { getCategoryDesign } from '../utils/cardDesign';
-
+import { BusinessCard } from '@/types/index';
+import { getCardDesign } from '@/utils/cardDesign';
+import { exchangeCardStyles } from '@/styles/exchangeCard.styles';
+const styles = exchangeCardStyles;
 interface ExchangeCardProps {
   cards: Partial<BusinessCard>[];
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
+  onCardChange?: (index: number) => void;
 }
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: ExchangeCardProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardChange }: ExchangeCardProps) {
+  const [currentIndex, setCurrentIndex] = useState(0); // 현재 명함의 인덱스
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
 
@@ -22,10 +22,10 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: Exchang
     name: '홍길동',
     company: 'Smart Connect',
     position: '프로덕트 매니저',
-    category: 'work' as const
+    designType: 'blue' as const,
   };
 
-  const cardDesign = getCategoryDesign(currentCard.category || 'work');
+  const cardDesign = getCardDesign(currentCard.designType || 'blue');
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -63,6 +63,10 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: Exchang
     };
   });
 
+  useEffect(() => {
+    onCardChange?.(currentIndex);
+  }, [currentIndex, onCardChange]);
+
   const nextCard = () => {
     if (currentIndex < cards.length - 1) {
       setCurrentIndex(currentIndex + 1);
@@ -92,11 +96,6 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: Exchang
             onPress={() => onCardClick?.(currentIndex)}
             style={[styles.cardContent, { backgroundColor: cardDesign.bg }]}
           >
-            <View style={styles.cardHeader}>
-              <Text style={styles.categoryBadge}>{cardDesign.label}</Text>
-              <Text style={styles.categoryIcon}>{cardDesign.iconEmoji}</Text>
-            </View>
-
             <View style={styles.cardInfo}>
               <Text style={styles.name}>{currentCard.name}</Text>
               <Text style={styles.position}>{currentCard.position}</Text>
@@ -138,114 +137,3 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick }: Exchang
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111827' },
-  header: {
-    padding: 20,
-    alignItems: 'center',
-    gap: 8,
-  },
-  wifiIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#1F2937',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  wifiIcon: { fontSize: 16 },
-  wifiText: {
-    color: '#10B981',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  swipeHint: {
-    color: '#9CA3AF',
-    fontSize: 12,
-  },
-  cardContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  card: {
-    width: SCREEN_WIDTH - 60,
-    height: 400,
-  },
-  cardContent: {
-    flex: 1,
-    borderRadius: 24,
-    padding: 24,
-    justifyContent: 'space-between',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  categoryBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  categoryIcon: { fontSize: 24 },
-  cardInfo: {
-    gap: 8,
-  },
-  name: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  position: {
-    fontSize: 18,
-    color: 'rgba(255,255,255,0.9)',
-    fontWeight: '500',
-  },
-  company: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  cardFooter: {
-    alignItems: 'flex-end',
-  },
-  cardCount: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 12,
-  },
-  navigation: {
-    flexDirection: 'row',
-    gap: 16,
-    marginTop: 24,
-  },
-  navButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#1F2937',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  navButtonDisabled: {
-    opacity: 0.3,
-  },
-  navButtonText: {
-    color: '#FFFFFF',
-    fontSize: 24,
-  },
-  instructions: {
-    padding: 20,
-    gap: 8,
-    alignItems: 'center',
-  },
-  instructionText: {
-    color: '#6B7280',
-    fontSize: 12,
-  },
-});

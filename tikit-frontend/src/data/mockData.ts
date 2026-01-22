@@ -1,4 +1,4 @@
-import { BusinessCard } from '../types';
+import { BusinessCard } from '@/types';
 
 export const mockCards: BusinessCard[] = [
   {
@@ -9,6 +9,7 @@ export const mockCards: BusinessCard[] = [
     email: 'minsu.kim@techcorp.kr',
     phone: '010-1234-5678',
     address: '서울시 강남구 테헤란로 123',
+    designType: 'blue',
     exchangedAt: new Date('2026-01-10T14:30:00'),
     location: {
       lat: 37.5665,
@@ -17,7 +18,6 @@ export const mockCards: BusinessCard[] = [
     },
     notes: '다음 주 AI 프로젝트 미팅 예정',
     tags: ['AI', 'Tech', 'Investment'],
-    category: 'work'
   },
   {
     id: '2',
@@ -27,6 +27,7 @@ export const mockCards: BusinessCard[] = [
     email: 'seoyeon@designplus.co.kr',
     phone: '010-2345-6789',
     address: '서울시 서초구 서초대로 456',
+    designType: 'purple',
     exchangedAt: new Date('2026-01-09T16:45:00'),
     location: {
       lat: 37.5125,
@@ -35,7 +36,6 @@ export const mockCards: BusinessCard[] = [
     },
     notes: 'UI/UX 리뉴얼 협업 논의',
     tags: ['Design', 'UX', 'Branding'],
-    category: 'work'
   },
   {
     id: '3',
@@ -44,6 +44,7 @@ export const mockCards: BusinessCard[] = [
     position: 'Investment Manager',
     email: 'junyoung.park@vp.com',
     phone: '010-3456-7890',
+    designType: 'green',
     exchangedAt: new Date('2026-01-08T11:20:00'),
     location: {
       lat: 37.5086,
@@ -51,7 +52,6 @@ export const mockCards: BusinessCard[] = [
       address: '삼성역 인근'
     },
     tags: ['Venture', 'Investment', 'Startup'],
-    category: 'work'
   },
   {
     id: '4',
@@ -60,6 +60,7 @@ export const mockCards: BusinessCard[] = [
     position: 'Growth Hacker',
     email: 'jiwoo@marketinglab.io',
     phone: '010-4567-8901',
+    designType: 'orange',
     exchangedAt: new Date('2026-01-07T10:15:00'),
     location: {
       lat: 37.5572,
@@ -69,7 +70,6 @@ export const mockCards: BusinessCard[] = [
     notes: '그로스 해킹 전략 공유받기',
     voiceMemoUrl: '다음달 마케팅 캠페인 협업 가능성 높음',
     tags: ['Marketing', 'Growth', 'SNS'],
-    category: 'work'
   },
   {
     id: '5',
@@ -78,6 +78,7 @@ export const mockCards: BusinessCard[] = [
     position: 'Blockchain Engineer',
     email: 'hyunwoo@blockchain.dev',
     phone: '010-5678-9012',
+    designType: 'pink',
     exchangedAt: new Date('2026-01-05T15:30:00'),
     location: {
       lat: 37.5512,
@@ -85,7 +86,6 @@ export const mockCards: BusinessCard[] = [
       address: '광화문 인근'
     },
     tags: ['Blockchain', 'Web3', 'Crypto'],
-    category: 'work'
   },
   {
     id: '6',
@@ -94,6 +94,7 @@ export const mockCards: BusinessCard[] = [
     position: 'DevOps Engineer',
     email: 'haneul@cloudsys.com',
     phone: '010-6789-0123',
+    designType: 'red',
     exchangedAt: new Date('2026-01-03T09:00:00'),
     location: {
       lat: 37.3940,
@@ -101,7 +102,6 @@ export const mockCards: BusinessCard[] = [
       address: '판교 테크노밸리'
     },
     tags: ['DevOps', 'Cloud', 'AWS'],
-    category: 'work',
     deletedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5) // 5일 전 삭제
   }
 ];

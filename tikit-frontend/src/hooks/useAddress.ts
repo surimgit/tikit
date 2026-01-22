@@ -4,7 +4,7 @@ import { useState } from 'react';
 const KAKAO_KEY = 'YOUR_KAKAO_REST_API_KEY'; // 실제 키 입력
 
 export const useAddress = () => {
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(''); // 현재 위치의 주소
 
   const getAddress = async (lat: number, lng: number) => {
     try {
