@@ -8,6 +8,13 @@ pluginManagement {
   if(reactNativeMinor == 74 && reactNativePatch <= 3){
     includeBuild("react-settings-plugin")
   }
+
+  repositories {
+    google()
+    mavenCentral()
+    gradlePluginPortal()
+    maven { url "https://repo.gradle.org/gradle/libs-releases" }
+  }
 }
 
 plugins { id("com.facebook.react.settings") }

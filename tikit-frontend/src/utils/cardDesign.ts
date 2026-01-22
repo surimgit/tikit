@@ -1,39 +1,64 @@
-import { CardCategory } from '../types/index';
+// Card design system with multiple selectable themes
+export type CardDesignType = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
 
 export interface CardDesign {
+  id: CardDesignType;
   bg: string;
   accentColor: string;
   label: string;
-  iconEmoji: string;
+  emoji: string;
 }
 
-export const cardDesigns: Record<CardCategory, CardDesign> = {
-  school: {
-    bg: '#10B981',
-    accentColor: '#059669',
-    label: '학교',
-    iconEmoji: '🎓',
-  },
-  work: {
+export const cardDesigns: Record<CardDesignType, CardDesign> = {
+  blue: {
+    id: 'blue',
     bg: '#3B82F6',
     accentColor: '#2563EB',
-    label: '직장',
-    iconEmoji: '💼',
+    label: '블루',
+    emoji: '🔵',
   },
-  club: {
+  purple: {
+    id: 'purple',
+    bg: '#8B5CF6',
+    accentColor: '#7C3AED',
+    label: '퍼플',
+    emoji: '🟣',
+  },
+  green: {
+    id: 'green',
+    bg: '#10B981',
+    accentColor: '#059669',
+    label: '그린',
+    emoji: '🟢',
+  },
+  orange: {
+    id: 'orange',
     bg: '#F97316',
     accentColor: '#EA580C',
-    label: '동아리',
-    iconEmoji: '⚽',
+    label: '오렌지',
+    emoji: '🟠',
   },
-  game: {
-    bg: '#A855F7',
-    accentColor: '#9333EA',
-    label: '게임',
-    iconEmoji: '🎮',
+  pink: {
+    id: 'pink',
+    bg: '#EC4899',
+    accentColor: '#DB2777',
+    label: '핑크',
+    emoji: '🌸',
+  },
+  red: {
+    id: 'red',
+    bg: '#EF4444',
+    accentColor: '#DC2626',
+    label: '레드',
+    emoji: '🔴',
   },
 };
 
-export const getCategoryDesign = (category: CardCategory): CardDesign => {
-  return cardDesigns[category];
+export const getCardDesign = (designId: CardDesignType = 'blue'): CardDesign => {
+  return cardDesigns[designId] || cardDesigns.blue;
 };
+
+export const getAllCardDesigns = (): CardDesign[] => {
+  return Object.values(cardDesigns);
+};
+

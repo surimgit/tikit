@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 export const useBiometric = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false); // 생체 인증 완료 여부
 
   const authenticate = async () => {
     const rnBiometrics = new ReactNativeBiometrics();

@@ -25,7 +25,9 @@
         "ACCESS_FINE_LOCATION",
         "CAMERA",
         "VIBRATE",
-        "NFC"
+        "NFC",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
@@ -38,11 +40,20 @@
         "@react-native-kakao/core",
         {
           "nativeAppKey": "40e324718f1442e99f2637b1388645ae",
+          "ios": {
+            "appKey": "40e324718f1442e99f2637b1388645ae"
+          },
           "android": {
-            "authCodeHandlerActivity": true
+            "nativeAppKey": "40e324718f1442e99f2637b1388645ae"
           }
         }
-      ]
-    ]
+      ],
+      "expo-build-properties"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f870c38f-2f18-40fe-83e0-5231b87e4b33"
+      }
+    }
   }
 }

@@ -1,7 +1,5 @@
 // Core types for Smart Connect platform
 
-export type CardCategory = 'school' | 'work' | 'club' | 'game';
-
 export interface BusinessCard {
   id?: string;
   name: string;
@@ -12,9 +10,10 @@ export interface BusinessCard {
   address?: string;
   website?: string;
   notes?: string;
-  category?: CardCategory;
+  designType?: 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
   imageUrl?: string;
   voiceMemoUrl?: string;
+  isMainCard?: boolean;
   location?: {
     lat?: number;
     lng?: number;
@@ -57,7 +56,7 @@ export interface Notification {
   message: string;
   cardId: string;
   cardName: string;
-  cardCategory: CardCategory;
+  // cardCategory: CardCategory;
   timestamp: Date;
   isRead: boolean;
   changeDetails?: {
@@ -72,4 +71,4 @@ export interface ExchangeSession {
   matchedUser?: BusinessCard;
 }
 
-export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat';
+export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat' | 'biometric';
