@@ -1,4 +1,4 @@
-export type Theme = 'dark' | 'light' | 'otaku';
+export type Theme = 'dark';
 
 interface ThemeColors {
   bg: {
@@ -39,45 +39,7 @@ export const themeColors: Record<Theme, ThemeColors> = {
       secondary: 'bg-gray-800 hover:bg-gray-750',
     },
     accent: 'text-blue-400',
-  },
-  light: {
-    bg: {
-      primary: 'bg-white',
-      secondary: 'bg-gray-50',
-      tertiary: 'bg-gray-100',
-    },
-    text: {
-      primary: 'text-gray-900',
-      secondary: 'text-gray-600',
-      tertiary: 'text-gray-500',
-    },
-    border: 'border-gray-200',
-    card: 'bg-white',
-    button: {
-      primary: 'bg-blue-600 hover:bg-blue-700',
-      secondary: 'bg-gray-100 hover:bg-gray-200',
-    },
-    accent: 'text-blue-600',
-  },
-  otaku: {
-    bg: {
-      primary: 'bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100',
-      secondary: 'bg-gradient-to-r from-pink-50 to-purple-50',
-      tertiary: 'bg-white/80 backdrop-blur-sm',
-    },
-    text: {
-      primary: 'text-purple-900',
-      secondary: 'text-purple-600',
-      tertiary: 'text-purple-400',
-    },
-    border: 'border-purple-200',
-    card: 'bg-white/90 backdrop-blur-sm',
-    button: {
-      primary: 'bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600',
-      secondary: 'bg-purple-100 hover:bg-purple-200',
-    },
-    accent: 'text-pink-500',
-  },
+  }
 };
 
 export function getThemeClasses(theme: Theme) {

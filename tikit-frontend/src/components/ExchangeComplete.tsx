@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { BusinessCard } from '../types';
-import { getCategoryDesign } from '../utils/cardDesign';
+import { BusinessCard } from '@/types';
+import { getCardDesign } from '@/utils/cardDesign';
 
 interface ExchangeCompleteProps {
   card: BusinessCard | null;
@@ -11,7 +11,7 @@ interface ExchangeCompleteProps {
 export function ExchangeComplete({ card, onClose }: ExchangeCompleteProps) {
   if (!card) return null;
 
-  const cardDesign = getCategoryDesign(card.category || 'work');
+  const cardDesign = getCardDesign(card.designType || 'blue');
 
   return (
     <Modal visible={true} transparent={false} animationType="slide">
@@ -22,7 +22,6 @@ export function ExchangeComplete({ card, onClose }: ExchangeCompleteProps) {
           <Text style={styles.subtitle}>명함이 보관함에 저장되었습니다</Text>
 
           <View style={styles.card}>
-            <Text style={styles.badge}>{cardDesign.label}</Text>
             <Text style={styles.name}>{card.name}</Text>
             <Text style={styles.position}>{card.position}</Text>
             <Text style={styles.company}>{card.company}</Text>

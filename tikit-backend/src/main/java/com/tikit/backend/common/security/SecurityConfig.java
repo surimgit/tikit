@@ -73,7 +73,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/signup",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/find-id",
-                                "/api/v1/auth/password/reset"
+                                "/api/v1/auth/password/reset",
+                                "/api/v1/auth/oauth/kakao/token"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -81,7 +82,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/oauth/kakao/callback"
                         ).permitAll()
                         // swagger (dev only 권장)
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**","/swagger-ui.html","/api-docs/**").permitAll()
 
                         // admin
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

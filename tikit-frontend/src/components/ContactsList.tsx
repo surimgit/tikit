@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { BusinessCard } from '../types';
+import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
+import { BusinessCard } from '@/types';
+import { contactsListStyles as styles } from '@/styles/contactsList.styles';
 
 interface ContactsListProps {
   cards: BusinessCard[];
@@ -10,7 +11,6 @@ interface ContactsListProps {
   onPermanentDelete?: (cardId: string) => void;
   onOpenMap?: () => void;
   onScanCard?: () => void;
-  theme?: 'dark' | 'light' | 'otaku';
 }
 
 export function ContactsList({ 
@@ -20,11 +20,11 @@ export function ContactsList({
   onRestoreCard,
   onPermanentDelete,
   onOpenMap,
-  onScanCard,
-  theme = 'dark'
+  onScanCard
 }: ContactsListProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active');
+  // 검색 및 탭 상태
+  const [searchQuery, setSearchQuery] = useState(''); // 명함 검색 쿼리
+  const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active'); // 현재 탭 (활성/삭제)
 
   const activeCards = cards.filter(card => !card.deletedAt);
   const deletedCards = cards.filter(card => card.deletedAt);
@@ -33,9 +33,6 @@ export function ContactsList({
     card.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     card.company?.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  const isDark = theme === 'dark';
-  const styles = getStyles(isDark);
 
   return (
     <View style={styles.container}>
@@ -127,121 +124,4 @@ export function ContactsList({
       </ScrollView>
     </View>
   );
-}
-
-function getStyles(isDark: boolean) {
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: isDark ? '#111827' : '#F9FAFB' },
-    header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      padding: 20,
-    },
-    title: {
-      fontSize: 28,
-      fontWeight: 'bold',
-      color: isDark ? '#FFFFFF' : '#111827',
-    },
-    headerButtons: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    iconButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: isDark ? '#1F2937' : '#E5E7EB',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    iconText: { fontSize: 20 },
-    tabs: {
-      flexDirection: 'row',
-      paddingHorizontal: 20,
-      gap: 12,
-      marginBottom: 16,
-    },
-    tab: {
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 12,
-      backgroundColor: isDark ? '#1F2937' : '#E5E7EB',
-    },
-    tabActive: {
-      backgroundColor: '#3B82F6',
-    },
-    tabText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: isDark ? '#9CA3AF' : '#6B7280',
-    },
-    tabTextActive: {
-      color: '#FFFFFF',
-    },
-    searchInput: {
-      marginHorizontal: 20,
-      marginBottom: 16,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      borderRadius: 12,
-      backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
-      color: isDark ? '#FFFFFF' : '#111827',
-      fontSize: 16,
-    },
-    list: {
-      flex: 1,
-      paddingHorizontal: 20,
-    },
-    card: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 12,
-    },
-    cardContent: {
-      flex: 1,
-      gap: 4,
-    },
-    cardName: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: isDark ? '#FFFFFF' : '#111827',
-    },
-    cardPosition: {
-      fontSize: 14,
-      color: isDark ? '#D1D5DB' : '#6B7280',
-    },
-    cardCompany: {
-      fontSize: 12,
-      color: isDark ? '#9CA3AF' : '#9CA3AF',
-    },
-    deleteButton: {
-      padding: 8,
-    },
-    deleteText: {
-      fontSize: 20,
-    },
-    trashButtons: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    restoreButton: {
-      padding: 8,
-    },
-    restoreText: {
-      fontSize: 20,
-      color: '#10B981',
-    },
-    permanentDeleteButton: {
-      padding: 8,
-    },
-    permanentDeleteText: {
-      fontSize: 20,
-      color: '#EF4444',
-    },
-  });
 }
