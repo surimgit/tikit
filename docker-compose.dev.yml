@@ -28,6 +28,8 @@ services:
   redis-dev:
     image: redis:alpine
     container_name: tikit-redis-dev
+    ports:
+      - "127.0.0.1:6379:6379"
     networks:
       - tikit-network-dev
     restart: always
