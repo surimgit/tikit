@@ -1,42 +1,32 @@
 package com.tikit.backend.domain.user.entity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 
 /**
  * 사용자(User) 엔티티.
  *
- * <p>본 엔티티는 서비스 전반에서 사용되는 사용자 계정의
- * <b>단일 기준(Source of Truth)</b>이다.</p>
- *
- * <h2>설계 원칙</h2>
+ * <p>앱 로그인/프로필/설정의 단일 진실 소스.</p>
  * <ul>
- *   <li>로그인 식별자는 {@code loginId}를 기준으로 한다.</li>
- *   <li>비밀번호는 항상 해시된 값만 저장한다.</li>
- *   <li>권한/역할은 단순 Boolean(isAdmin)으로 시작하고,
- *       필요 시 Role 테이블 또는 Enum 구조로 확장 가능하도록 둔다.</li>
- *   <li>외부 인증(OAuth) 확장을 고려해 provider 필드를 둔다.</li>
+ *   <li>대표(메인) 명함은 mainCardId로 관리한다.</li>
+ *   <li>FCM 토큰 및 device UUID는 모바일 환경용 필드다.</li>
+ *   <li>createdAt/updatedAt은 감사(Audit) 추적용이다.</li>
  * </ul>
- *
- * <h2>확장 고려</h2>
- * <ul>
- *   <li>FCM 토큰, device UUID 등은 모바일 환경을 전제로 한 필드다.</li>
- *   <li>createdAt / updatedAt은 감사(audit) 및 운영 추적 용도다.</li>
- * </ul>
- *
- * <p><b>주의:</b> 본 엔티티는 보안/인증의 핵심 데이터이므로
- * Setter를 제공하지 않고, 변경은 명확한 도메인 로직을 통해서만 수행한다.</p>
  */
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "users")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
+@Schema(name = "User",description = "유저 엔티티")
 public class User {
 
     /**
@@ -120,6 +110,12 @@ public class User {
     private String deviceUuid;
 
     /**
+     * 앱 시작 시 기본으로 보여줄 대표(메인) 명함 ID.
+     */
+    @Column(name = "main_card_id")
+    private Long mainCardId;
+
+    /**
      * 관리자 여부.
      *
      * <p>true일 경우 ROLE_ADMIN 권한을 부여한다.</p>
@@ -177,6 +173,14 @@ public class User {
     public void changeFcmToken(String fcmToken) {
         this.fcmToken = fcmToken;
     }
+
+    /**
+     * 대표(메인) 명함 변경.
+     */
+    public void changeMainCardId(Long mainCardId) {
+        this.mainCardId = mainCardId;
+    }
+
     /**
      * 테스트 전용 User 생성.
      *

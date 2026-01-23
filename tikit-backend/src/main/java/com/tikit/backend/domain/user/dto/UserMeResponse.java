@@ -27,6 +27,9 @@ public record UserMeResponse(
         @Schema(description = "로그인 제공자", example = "GENERAL", requiredMode = Schema.RequiredMode.REQUIRED)
         String provider,
 
+        @Schema(description = "앱 시작 시 기본으로 노출할 대표(메인) 명함 ID", example = "1001")
+        Long mainCardId,
+
         @Schema(description = "디바이스 UUID", example = "a1b2c3...")
         String deviceUuid,
 

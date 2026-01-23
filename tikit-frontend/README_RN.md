@@ -89,3 +89,16 @@ npm run web
 - 실제 명함 스캔 기능은 시뮬레이션으로 구현됨
 - NFC/Bump 기능은 테스트를 위해 버튼으로 시뮬레이션
 - 실제 배포 시 카메라, 위치, NFC 권한 설정 필요
+
+
+## 프로젝트 배포
+```bash
+# eas 의존성 설치
+npm install --global eas-cli
+
+# android 버전 빌드
+# expo 아이디 비밀번호 필요
+eas build -p android
+
+# 터미널 창의 링크 다운로드 후 압축 해제
+```
