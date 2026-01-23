@@ -4,6 +4,8 @@ build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
+tikit-30029-firebase-adminsdk-fbsvc-882c7dd8f7.json
+googole-services.json
 
 ### STS ###
 .apt_generated
