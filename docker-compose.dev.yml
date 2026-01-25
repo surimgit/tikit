@@ -12,8 +12,8 @@ services:
       MYSQL_DATABASE: tikit_dev
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       # 일반 유저 계정 생성
-      MYSQL_USER: ${DB_USERNAME}     
-      MYSQL_PASSWORD: ${DB_PASSWORD}  
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
       TZ: Asia/Seoul
     ports:
       - "127.0.0.1:3307:3306"
@@ -46,11 +46,11 @@ services:
     env_file: ./.env
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - DB_HOST=db-dev                
+      - DB_HOST=db-dev
       - DB_NAME=tikit_dev
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
-      - REDIS_HOST=redis-dev       
+      - REDIS_HOST=redis-dev
     ports:
       - "127.0.0.1:8081:8080"
     depends_on:

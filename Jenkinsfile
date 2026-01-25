@@ -15,6 +15,8 @@ pipeline {
         // ★ 중요: docker-compose.dev.yml에 정의된 '개발용' 서비스 이름
         // (예: backend-dev)
         DEV_SERVICE_NAME = 'backend-dev' 
+        SPRING_PROFILES_ACTIVE = 'dev'  // dev + application.yml 읽음
+
     }
 
     stages {
