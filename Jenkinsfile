@@ -36,21 +36,26 @@ pipeline {
             }
         }
 
-        // [Step 3] 개발 서버만 교체 (무중단 아님, 개발용은 잠시 끊겨도 됨)
+        // [Step 3] 개발용 컨테이너 배포
         stage('Deploy to Dev') {
             steps {
                 echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
                 dir("${DOCKER_COMPOSE_DIR}") {
-                    // [보안 핵심] 젠킨스 금고(Credentials)에서 파일을 꺼내와서 '.env'로 저장
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'ENV_FILE')]) {
-                        // 1. 금고에서 꺼낸 파일을 작업 공간에 .env로 복사
-                        sh 'cp $ENV_FILE .env'
-                        
-                        // 2. 이제 .env가 있으니 도커 컴포즈 실행 가능
-                        sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
-                        
-                        // (옵션) 3. 보안을 위해 배포 후 .env 삭제 (선택 사항, withCredentials가 끝나면 알아서 처리하긴 함)
-                        sh 'rm -f .env'
+                        script {
+                            try {
+                                sh 'cp $ENV_FILE .env'
+                                
+                                // ★ [추가된 부분] 기존 컨테이너들을 먼저 내립니다 (충돌 방지)
+                                // (주의: DB 데이터가 볼륨에 마운트되어 있어야 날아가지 않습니다)
+                                sh "docker-compose -f ${DEV_COMPOSE_FILE} down"
+
+                                // 그 다음 다시 올립니다.
+                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
+                            } finally {
+                                sh 'rm -f .env'
+                            }
+                        }
                     }
                 }
             }
