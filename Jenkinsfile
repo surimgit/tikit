@@ -36,7 +36,6 @@ pipeline {
             }
         }
 
-        // [Step 3] 개발용 컨테이너 배포
         stage('Deploy to Dev') {
             steps {
                 echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
@@ -46,11 +45,14 @@ pipeline {
                             try {
                                 sh 'cp $ENV_FILE .env'
                                 
-                                // ★ [추가된 부분] 기존 컨테이너들을 먼저 내립니다 (충돌 방지)
-                                // (주의: DB 데이터가 볼륨에 마운트되어 있어야 날아가지 않습니다)
+                                // [수정] down 대신 '이름으로 강제 삭제'를 먼저 수행합니다.
+                                // "|| true"는 "지울 게 없어서 에러가 나도 그냥 넘어가라"는 뜻입니다. (매우 중요 ⭐)
+                                sh "docker rm -f tikit-db-dev tikit-redis-dev || true"
+                                
+                                // 혹시 모르니 down도 한번 해줍니다.
                                 sh "docker-compose -f ${DEV_COMPOSE_FILE} down"
 
-                                // 그 다음 다시 올립니다.
+                                // 이제 깨끗하니까 올립니다.
                                 sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
                             } finally {
                                 sh 'rm -f .env'
