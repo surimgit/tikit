@@ -19,5 +19,5 @@ spring:
 
   data:
     redis:
-      host: redis-dev # 개발용 레디스 서비스명 고정
-      port: 6379
+      host: ${REDIS_HOST:redis-dev}
+      port: ${REDIS_PORT:6379}
