@@ -11,7 +11,7 @@ pipeline {
         DOCKER_COMPOSE_DIR = '.' 
         // 백엔드 프로젝트 폴더명 (git clone 시 생성되는 폴더)
         BACKEND_DIR = 'tikit-backend' 
-        
+        DEV_COMPOSE_FILE = 'docker-compose.dev.yml'
         // ★ 중요: docker-compose.dev.yml에 정의된 '개발용' 서비스 이름
         // (예: backend-dev)
         DEV_SERVICE_NAME = 'backend-dev' 
@@ -42,8 +42,7 @@ pipeline {
                 echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
                 dir("${DOCKER_COMPOSE_DIR}") {
                     // 개발용 컨테이너만 다시 빌드하고 재시작
-                    sh "docker compose up -d --build --force-recreate ${DEV_SERVICE_NAME}"
-                }
+                    sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"                }
             }
         }
         
