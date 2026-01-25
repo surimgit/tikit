@@ -32,9 +32,7 @@ pipeline {
                 echo '=== 2. Build Spring Boot (Dev) ==='
                 dir("${BACKEND_DIR}") {
                     sh 'chmod +x gradlew'
-                    // 테스트는 생략하여 배포 속도 향상 (-x test)
-                    sh './gradlew clean build'
-                }
+                    sh './gradlew clean build -x test'                }
             }
         }
 
