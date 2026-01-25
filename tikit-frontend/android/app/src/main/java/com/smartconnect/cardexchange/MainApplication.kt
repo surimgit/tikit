@@ -11,11 +11,10 @@ import com.facebook.react.ReactHost
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.load
 import com.facebook.react.defaults.DefaultReactNativeHost
 import com.facebook.soloader.SoLoader
+import com.kakao.sdk.common.KakaoSdk
 
 import expo.modules.ApplicationLifecycleDispatcher
 import expo.modules.ReactNativeHostWrapper
-
-import com.kakao.sdk.common.KakaoSdk
 
 class MainApplication : Application(), ReactApplication {
 
@@ -42,16 +41,15 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
-    
-    // 카카오 SDK 초기화 (Native App Key 사용)
-    KakaoSdk.init(this, "40e324718f1442e99f2637b1388645ae")
-
     SoLoader.init(this, false)
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       // If you opted-in for the New Architecture, we load the native entry point for this app.
       load()
     }
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
+    
+    // Kakao SDK 초기화
+    KakaoSdk.init(this, "40e324718f1442e99f2637b1388645ae")
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {

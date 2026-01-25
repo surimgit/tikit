@@ -738,7 +738,7 @@ export default function App() {
         />
       </Modal>
 
-      {selectedMyCard && !showSharedWith && !showTimeline && !showCreateForm && (
+      {selectedMyCard && selectedMyCard.card && !showSharedWith && !showTimeline && !showCreateForm && (
         <Modal visible={true} animationType="slide" transparent={false}>
           <MyCardDetail
             card={selectedMyCard.card}
@@ -750,7 +750,7 @@ export default function App() {
             onViewSharedWith={() => setShowSharedWith(true)}
             onViewTimeline={() => setShowTimeline(true)}
             onSetMainCard={() => {
-              if (selectedMyCard?.card.id && accessToken) {
+              if (selectedMyCard?.card?.id && accessToken) {
                 setMainCard(selectedMyCard.card.id, accessToken);
               }
             }}
@@ -758,12 +758,12 @@ export default function App() {
         </Modal>
       )}
 
-      {selectedMyCard && showSharedWith && (
+      {selectedMyCard && selectedMyCard.card && showSharedWith && (
         <Modal visible={true} animationType="slide" transparent={false}>
           <View style={{ flex: 1, backgroundColor: '#111827' }}>
             <SharedWithList
-              cardName={selectedMyCard.card.name || ''}
-              sharedWith={selectedMyCard.card.sharedWith || []}
+              cardName={selectedMyCard.card?.name || ''}
+              sharedWith={selectedMyCard.card?.sharedWith || []}
               onBack={() => setShowSharedWith(false)}
               onRemoveUser={() => {}}
               onRestoreUser={() => {}}
@@ -773,12 +773,12 @@ export default function App() {
         </Modal>
       )}
 
-      {selectedMyCard && showTimeline && (
+      {selectedMyCard && selectedMyCard.card && showTimeline && (
         <Modal visible={true} animationType="slide" transparent={false}>
           <View style={{ flex: 1, backgroundColor: '#111827' }}>
             <CardTimeline
-              cardName={selectedMyCard.card.name || ''}
-              history={selectedMyCard.card.history || []}
+              cardName={selectedMyCard.card?.name || ''}
+              history={selectedMyCard.card?.history || []}
               onBack={() => setShowTimeline(false)}
             />
           </View>
