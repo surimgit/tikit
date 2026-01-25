@@ -34,6 +34,8 @@ dependencies {
 		implementation 'org.springframework.boot:spring-boot-starter-validation'
 		implementation 'org.springframework.boot:spring-boot-starter-web'
 		implementation 'org.springframework.boot:spring-boot-starter-websocket'
+		// 루트 폴더 .env 파일 읽게 해주는 라이브러리
+    	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 
 		// 1. Swagger (API 문서 자동화)
 		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
