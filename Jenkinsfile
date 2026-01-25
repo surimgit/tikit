@@ -47,7 +47,7 @@ pipeline {
                                 
                                 // [수정] down 대신 '이름으로 강제 삭제'를 먼저 수행합니다.
                                 // "|| true"는 "지울 게 없어서 에러가 나도 그냥 넘어가라"는 뜻입니다. (매우 중요 ⭐)
-                                sh "docker rm -f tikit-db-dev tikit-redis-dev || true"
+                                sh "docker rm -f tikit-db-dev tikit-redis-dev tikit-backend-dev || true"
                                 
                                 // 혹시 모르니 down도 한번 해줍니다.
                                 sh "docker-compose -f ${DEV_COMPOSE_FILE} down"
