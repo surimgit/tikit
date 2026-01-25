@@ -1,0 +1,16 @@
+@router.post("/search")
+async def search_cards(request: SearchRequest):
+    try:
+        # 1. 검색어 벡터화
+        query_vector = ai.get_embedding(request.query)
+
+        # 2. Redis 유사도 검색
+        results = redis.search(request.user_id, query_vector, request.top_k)
+
+        return {
+            "code": "SU",
+            "message": "OK",
+            "data": {"results": results}
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail={"code": "ERR_INTERNAL", "message": str(e)})
