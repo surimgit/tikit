@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+    
+    // [설정] 트리거: 'develop' 브랜치에 푸시될 때만 실행
+    triggers {
+        gitlab(triggerOnPush: true, triggerOnMergeRequest: true, branchFilterType: 'NameBasedFilter', includeBranchesSpec: 'be/infra-jenkins-pipeline-S14P11E103-75')
+    }
+    
+    environment {
+        // 도커 컴포즈 경로
+        DOCKER_COMPOSE_DIR = '.' 
+        // 백엔드 프로젝트 폴더명 (git clone 시 생성되는 폴더)
+        BACKEND_DIR = 'tikit-backend' 
+        
+        // ★ 중요: docker-compose.dev.yml에 정의된 '개발용' 서비스 이름
+        // (예: backend-dev)
+        DEV_SERVICE_NAME = 'backend-dev' 
+    }
+
+    stages {
+        // [Step 1] 소스 코드 가져오기
+        stage('Checkout') {
+            steps {
+                echo '=== 1. Checkout (Develop Branch) ==='
+                checkout scm
+            }
+        }
+
+        // [Step 2] 백엔드 빌드
+        stage('Build Backend') {
+            steps {
+                echo '=== 2. Build Spring Boot (Dev) ==='
+                dir("${BACKEND_DIR}") {
+                    sh 'chmod +x gradlew'
+                    // 테스트는 생략하여 배포 속도 향상 (-x test)
+                    sh './gradlew clean build'
+                }
+            }
+        }
+
+        // [Step 3] 개발 서버만 교체 (무중단 아님, 개발용은 잠시 끊겨도 됨)
+        stage('Deploy to Dev') {
+            steps {
+                echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
+                dir("${DOCKER_COMPOSE_DIR}") {
+                    // 개발용 컨테이너만 다시 빌드하고 재시작
+                    sh "docker compose up -d --build --force-recreate ${DEV_SERVICE_NAME}"
+                }
+            }
+        }
+        
+        // [Step 4] 청소
+        stage('Cleanup') {
+            steps {
+                sh 'docker image prune -f'
+            }
+        }
+    }
+}
