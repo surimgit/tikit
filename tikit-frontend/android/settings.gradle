@@ -8,13 +8,6 @@ pluginManagement {
   if(reactNativeMinor == 74 && reactNativePatch <= 3){
     includeBuild("react-settings-plugin")
   }
-
-  repositories {
-    google()
-    mavenCentral()
-    gradlePluginPortal()
-    maven { url "https://repo.gradle.org/gradle/libs-releases" }
-  }
 }
 
 plugins { id("com.facebook.react.settings") }
@@ -51,7 +44,7 @@ if (getRNMinorVersion() >= 75) {
   }
 }
 
-rootProject.name = 'Smart Business Card Exchange'
+rootProject.name = 'SmartBusinessCardExchange'
 
 dependencyResolutionManagement {
   versionCatalogs {

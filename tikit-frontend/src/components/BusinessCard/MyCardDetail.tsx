@@ -21,9 +21,9 @@ export function MyCardDetail({
   onViewTimeline,
   onSetMainCard,
 }: MyCardDetailProps) {
-  const design = getCardDesign(card.designType || 'blue');
-  const sharedCount = card.sharedWith?.filter(s => !s.deletedAt).length || 0;
-  const historyCount = card.history?.length || 0;
+  const design = getCardDesign(card?.designType || 'blue');
+  const sharedCount = card?.sharedWith?.filter(s => !s.deletedAt).length || 0;
+  const historyCount = card?.history?.length || 0;
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: design.bg }]}>
@@ -37,9 +37,9 @@ export function MyCardDetail({
         </View>
 
         <View style={styles.cardSection}>
-          <Text style={styles.name}>{card.name}</Text>
-          <Text style={styles.position}>{card.position}</Text>
-          <Text style={styles.company}>{card.company}</Text>
+          <Text style={styles.name}>{card?.name}</Text>
+          <Text style={styles.position}>{card?.position}</Text>
+          <Text style={styles.company}>{card?.company}</Text>
         </View>
 
         <View style={styles.actions}>
@@ -61,8 +61,8 @@ export function MyCardDetail({
             style={[styles.actionButton, { marginHorizontal: 20, marginBottom: 20 }]}
             onPress={onSetMainCard}
           >
-            <Text style={styles.actionIcon}>{card.isMainCard ? '⭐' : '☆'}</Text>
-            <Text style={styles.actionText}>{card.isMainCard ? '메인 명함 (설정됨)' : '메인 명함으로 설정'}</Text>
+            <Text style={styles.actionIcon}>{card?.isMainCard ? '⭐' : '☆'}</Text>
+            <Text style={styles.actionText}>{card?.isMainCard ? '메인 명함 (설정됨)' : '메인 명함으로 설정'}</Text>
           </TouchableOpacity>
         )}
       </ScrollView>

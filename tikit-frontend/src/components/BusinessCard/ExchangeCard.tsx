@@ -25,7 +25,7 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
     designType: 'blue' as const,
   };
 
-  const cardDesign = getCardDesign(currentCard.designType || 'blue');
+  const cardDesign = getCardDesign(currentCard?.designType || 'blue');
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
