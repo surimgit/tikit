@@ -4,7 +4,7 @@ from app.api.v1 import cards, search
 
 app = FastAPI(title="Business Card AI API")
 
-# 전역 예외 처리기: 모든 서버 내부 오류를 JSON 형식으로 반환함
+# 전역 예외 처리기: 모든 서버 내부 오류를 JSON 형식으로 반환
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
