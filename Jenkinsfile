@@ -41,8 +41,18 @@ pipeline {
             steps {
                 echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
                 dir("${DOCKER_COMPOSE_DIR}") {
-                    // 개발용 컨테이너만 다시 빌드하고 재시작
-                    sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"                }
+                    // [보안 핵심] 젠킨스 금고(Credentials)에서 파일을 꺼내와서 '.env'로 저장
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'ENV_FILE')]) {
+                        // 1. 금고에서 꺼낸 파일을 작업 공간에 .env로 복사
+                        sh 'cp $ENV_FILE .env'
+                        
+                        // 2. 이제 .env가 있으니 도커 컴포즈 실행 가능
+                        sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
+                        
+                        // (옵션) 3. 보안을 위해 배포 후 .env 삭제 (선택 사항, withCredentials가 끝나면 알아서 처리하긴 함)
+                        sh 'rm -f .env'
+                    }
+                }
             }
         }
         

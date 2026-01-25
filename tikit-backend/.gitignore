@@ -33,10 +33,5 @@ out/
 /nbdist/
 /.nb-gradle/
 
-### APPLICTIONYML ###
-src/main/resources/application.yml
-src/main/resources/application-*.yml
-**/application.yml
-**/application-*.yml
 ### VS Code ###
 .vscode/
