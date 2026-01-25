@@ -120,23 +120,37 @@ export const useKakaoAuth = () => {
   // 기본 카카오 로그인 (에뮬레이터 대비: 카카오계정 로그인 사용)
   const handleLogin = async () => {
     try {
+      console.log('[카카오로그인] 시작');
       setIsLoading(true);
 
-      // 1. 카카오 로그인
-      const token = await kakaoLogin({
+      console.log('[카카오로그인] kakaoLogin 함수 호출 전');
+      
+      // 타임아웃 설정
+      const loginPromise = kakaoLogin({
         useKakaoAccountLogin: true,
         prompts: ['SelectAccount'],
       });
+      
+      console.log('[카카오로그인] loginPromise 생성됨:', loginPromise);
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('카카오 로그인 타임아웃 (30초)')), 30000)
+      );
+      
+      const token = await Promise.race([loginPromise, timeoutPromise]) as any;
 
-      console.log('카카오 로그인 성공, 토큰:', token.accessToken);
+      console.log('[카카오로그인] 성공, token 객체:', typeof token, Object.keys(token || {}));
+      console.log('[카카오로그인] accessToken:', token?.accessToken ? '있음' : '없음');
+      console.log('[카카오로그인] refreshToken:', token?.refreshToken ? '있음' : '없음');
 
       // 2. 백엔드로 토큰 전송
+      console.log('[카카오로그인] 백엔드 전송 시작');
       const backendResponse = await sendTokenToBackend(
         token.accessToken,
         token.refreshToken
       );
 
-      console.log('백엔드 응답:', backendResponse);
+      console.log('[카카오로그인] 백엔드 응답:', backendResponse);
 
       // 백엔드 응답이 data 객체로 감싸져 있는 경우 처리
       const responseData = backendResponse.data || backendResponse;
@@ -148,15 +162,17 @@ export const useKakaoAuth = () => {
 
       if (responseData.accessToken) {
         try {
+          console.log('[카카오로그인] 사용자 정보 조회 시작');
           resolvedUserInfo = await loadMyInfo(responseData.accessToken);
+          console.log('[카카오로그인] 사용자 정보 조회 성공:', resolvedUserInfo);
         } catch (err) {
-          console.error('내 정보 조회 실패 (handleLogin):', err);
+          console.error('[카카오로그인] 내 정보 조회 실패:', err);
           Alert.alert('경고', '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.');
         }
       }
 
       if (!resolvedUserInfo) {
-        console.log('loadMyInfo 실패, fallback 데이터 사용:', responseData);
+        console.log('[카카오로그인] loadMyInfo 실패, fallback 데이터 사용:', responseData);
         const userData = responseData.user || responseData;
         resolvedUserInfo = {
           id: userData.userId?.toString() || responseData.id || responseData.userId || '',
@@ -179,7 +195,9 @@ export const useKakaoAuth = () => {
       );
       return true;
     } catch (error: any) {
-      console.error('카카오 로그인 실패:', error);
+      console.error('[카카오로그인] 실패:', error);
+      console.error('[카카오로그인] 에러 스택:', error.stack);
+      console.error('[카카오로그인] 에러 메시지:', error.message);
       Alert.alert('로그인 실패', error.message || '로그인 중 오류가 발생했습니다.', [{ text: '확인' }]);
       return false;
     } finally {
