@@ -1,17 +1,17 @@
 {
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "Open SSH Tunnel to EC2",
-            "type": "shell",
-            "command": "ssh -i \"C:/surim/I14E103T.pem\" -N -L 3307:127.0.0.1:3307 -L 6379:127.0.0.1:6379 ubuntu@i14e103.p.ssafy.io",
-            "isBackground": true,
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "silent",
-                "panel": "new",
-                "group": "infra"
-            }
-        }
-    ]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Open SSH Tunnel to EC2",
+      "type": "shell",
+      "command": "ssh -i \"C:/SSAFY/I14E103T.pem\" -N -L 3307:127.0.0.1:3307 -L 6379:127.0.0.1:6379 ubuntu@i14e103.p.ssafy.io",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "new",
+        "group": "infra"
+      }
+    }
+  ]
 }
