@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { BusinessCard } from '@/types';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
@@ -9,15 +9,16 @@ const styles = createCardFormStyles;
 interface CreateCardProps {
   onSave: (card: Partial<BusinessCard>) => void;
   onBack: () => void;
+  userInfo?: any; // 사용자 정보 (선택사항)
 }
 
-export function CreateCard({ onSave, onBack }: CreateCardProps) {
-  // 명함 정보 입력필드 (빈 상태로 시작)
-  const [name, setName] = useState('');
+export function CreateCard({ onSave, onBack, userInfo }: CreateCardProps) {
+  // 명함 정보 입력필드 (사용자 정보로 초기화)
+  const [name, setName] = useState(userInfo?.name || userInfo?.nickname || '');
   const [company, setCompany] = useState('');
   const [position, setPosition] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState(userInfo?.email || '');
+  const [phone, setPhone] = useState(userInfo?.phoneNumber || '');
   const [designType, setDesignType] = useState<CardDesignType>('blue');
 
   const handleSave = () => {

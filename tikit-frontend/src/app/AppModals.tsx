@@ -131,6 +131,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <Modal visible={modal.type === 'CREATE_FORM'} animationType="slide" transparent={false}>
         {screen.selectedMyCard === null && (
           <CreateCard
+            userInfo={userInfo}
             onSave={onCreateCard}
             onBack={() => {
               dispatch({ type: 'CLEAR_EDIT_INDEX' });
