@@ -38,3 +38,7 @@ src/main/resources/application-local.yml
 
 ### VS Code ###
 .vscode/
+
+### Firebase ###
+**/firebase-key.json
+*.json

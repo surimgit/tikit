@@ -50,3 +50,7 @@ springdoc:
     operations-sorter: method
   api-docs:
     path: /api-docs
+
+# classpath: src/main/resources 
+firebase:
+  credentials-path: "classpath:firebase-key.json"
