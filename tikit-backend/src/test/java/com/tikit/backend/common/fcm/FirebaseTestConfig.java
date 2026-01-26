@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Profile;
 
 /**
  * 테스트 환경용 가짜 Firebase 설정
- * 실제 Firebase 연결을 시도하지 않는다
+ * 실제 Firebase 연결을 시도하지 않음
  */
 @Profile("test")
 @Configuration
