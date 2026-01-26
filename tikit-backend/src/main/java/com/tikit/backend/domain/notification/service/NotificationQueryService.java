@@ -97,6 +97,7 @@ public class NotificationQueryService {
 
         String targetType = null;
         Long targetId = null;
+        String targetKey = null;
 
         String relatedUrl = entity.getRelatedUrl();
         if (relatedUrl != null && !relatedUrl.isBlank()) {
@@ -110,15 +111,14 @@ public class NotificationQueryService {
                     targetId = Long.parseLong(idPart);
                 } else {
                     // 규칙 위반 데이터는 안전하게 null 처리
-                    targetType = null;
+                    targetKey = idPart;
                 }
             }
         }
 
         String createdAt = entity.getCreatedAt() == null
                 ? null
-                :
-                entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
+                : entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
 
         return new NotificationItem(
                 entity.getNotificationId(),
@@ -128,7 +128,8 @@ public class NotificationQueryService {
                 entity.isRead(),
                 createdAt,
                 targetType,
-                targetId
+                targetId,
+                targetKey
         );
     }
 
