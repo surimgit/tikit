@@ -3,7 +3,7 @@ pipeline {
     
     // [설정] 트리거: 'develop' 브랜치에 푸시될 때만 실행
     triggers {
-        gitlab(triggerOnPush: true, triggerOnMergeRequest: true, branchFilterType: 'NameBasedFilter', includeBranchesSpec: 'be/infra-jenkins-pipeline-S14P11E103-75')
+        gitlab(triggerOnPush: true, triggerOnMergeRequest: true, branchFilterType: 'NameBasedFilter', includeBranchesSpec: 'develop')
     }
     
     environment {
