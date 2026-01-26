@@ -8,7 +8,8 @@ interface NotificationCenterProps {
   onClose: () => void;
   onNotificationClick: (notification: Notification) => void;
   onMarkAsRead: (id: string) => void;
-  onMarkAllAsRead: () => void;
+  onMarkAllAsRead: () => void | Promise<void>;
+  onDeleteAll?: () => void | Promise<void>;
 }
 
 export function NotificationCenter({
@@ -17,6 +18,7 @@ export function NotificationCenter({
   onNotificationClick,
   onMarkAsRead,
   onMarkAllAsRead,
+  onDeleteAll,
 }: NotificationCenterProps) {
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
@@ -31,11 +33,18 @@ export function NotificationCenter({
             <Text style={[styles.title, { color: '#FFFFFF' }]}>
               알림 {unreadCount > 0 && `(${unreadCount})`}
             </Text>
-            {unreadCount > 0 && (
-              <TouchableOpacity onPress={onMarkAllAsRead}>
-                <Text style={styles.markAllText}>모두 읽음</Text>
-              </TouchableOpacity>
-            )}
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              {unreadCount > 0 && (
+                <TouchableOpacity onPress={onMarkAllAsRead}>
+                  <Text style={styles.markAllText}>모두 읽음</Text>
+                </TouchableOpacity>
+              )}
+              {onDeleteAll && (
+                <TouchableOpacity onPress={onDeleteAll}>
+                  <Text style={[styles.markAllText, { color: '#EF4444' }]}>전체 삭제</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
 
           <ScrollView style={styles.list}>
