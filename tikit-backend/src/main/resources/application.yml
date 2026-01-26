@@ -2,15 +2,15 @@ spring:
   application:
     name: tikit-backend
 
-  # 기본 프로파일 설정 (로컬 개발 환경)
+  # Base Profile (Default: local)
   profiles:
     active: local
 
-  # 앱 버전 관리
+  # App Version
   app:
     version: 1.0.0
 
-  # AWS 설정 (S3 이미지 업로드 등)
+  # AWS Config (S3, etc)
   cloud:
     aws:
       region:
@@ -21,19 +21,19 @@ spring:
       s3:
         bucket: ${S3_BUCKET:tikit-bucket}
 
-  # 파일 업로드 제한
+  # File Upload Limits
   servlet:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
 
-# 보안 설정 (JWT) - 팀원 설정 통합
+# Security (JWT)
 jwt:
   secret: ${JWT_SECRET:default-jwt-secret-key-please-change-in-production}
   access-minutes: ${JWT_ACCESS_MINUTES:30}
   refresh-days: ${JWT_REFRESH_DAYS:14}
 
-# OAuth 설정 (Kakao) - 팀원 설정 통합
+# OAuth (Kakao)
 kakao:
   oidc:
     userinfo-url: https://kapi.kakao.com/v1/oidc/userinfo
@@ -42,7 +42,7 @@ kakao:
     audience: ${KAKAO_CLIENT_ID:default-kakao-client-id}
   userinfo-url: https://kapi.kakao.com/v2/user/me
 
-# 8. API 문서화 (Swagger)
+# 8. API Documentation (Swagger)
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
