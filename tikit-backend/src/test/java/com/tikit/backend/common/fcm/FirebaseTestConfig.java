@@ -15,6 +15,6 @@ public class FirebaseTestConfig {
 
     @PostConstruct
     public void init() {
-        // 테스트 환경에서는 아무것도 하지 않음 (가짜 설정)
+        // 테스트 환경에서는 아무것도 하지 않음 (가짜)
     }
 }
