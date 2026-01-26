@@ -7,10 +7,11 @@ import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ResourceLoader;
 
 import javax.annotation.PostConstruct;
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * Firebase Admin SDK 초기화 설정
@@ -20,6 +21,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class FirebaseConfig {
     private final FirebaseProperties firebaseProperties;
+    private final ResourceLoader resourceLoader;
 
     /**
      * 애플리케이션 시작 시 FirebaseApp을 초기화한다.
@@ -30,7 +32,7 @@ public class FirebaseConfig {
         if(credentialsPath==null || credentialsPath.isBlank()){
             throw new ApiException(ErrorCode.ERR_INTERNAL,"firebase.credentialsPath","required");
         }
-        try(FileInputStream serviceAccount = new FileInputStream(credentialsPath)){
+        try(InputStream serviceAccount = resourceLoader.getResource(credentialsPath).getInputStream()){
             FirebaseOptions options = FirebaseOptions.builder()
                     .setCredentials(GoogleCredentials.fromStream(serviceAccount))
                     .build();
