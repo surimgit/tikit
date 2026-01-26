@@ -80,4 +80,5 @@ services:
 networks:
   tikit-network-dev:
     driver: bridge
+    external: true
     name: tikit-network-dev
