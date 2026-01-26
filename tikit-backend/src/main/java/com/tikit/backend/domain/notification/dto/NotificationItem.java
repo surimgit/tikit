@@ -34,6 +34,9 @@ public record NotificationItem(
         String targetType,
 
         @Schema(description = "이동 대상 ID", example = "1001")
-        Long targetId
+        Long targetId,
+
+        @Schema(description = "이동 대상 키(문자열)", example = "req_k8F3sL2pQ9xT1aB7cD0e")
+        String targetKey
 ) {
 }
