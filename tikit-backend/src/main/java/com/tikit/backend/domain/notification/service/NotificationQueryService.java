@@ -33,6 +33,11 @@ public class NotificationQueryService {
 
     /**
      * 알림 목록 조회
+     * @param userId     로그인 사용자 ID
+     * @param onlyUnread true면 미읽음만 조회
+     * @param page       페이지(0부터)
+     * @param size       페이지 크기(최대 50)
+     * @return 알림 목록 응답
      * */
     @Transactional
     public NotificationListResponse list(
