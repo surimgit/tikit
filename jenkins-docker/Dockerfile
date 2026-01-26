@@ -9,7 +9,8 @@ USER root
 RUN apt-get update && \
     apt-get install -y wget unzip docker.io && \
     rm -rf /var/lib/apt/lists/*
-
+RUN curl -L "https://github.com/docker/compose/releases/download/v2.29.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose && \
+    chmod +x /usr/local/bin/docker-compose
 # 4. 안드로이드 SDK 환경 변수 설정
 ENV ANDROID_HOME /opt/android-sdk-linux
 ENV PATH ${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools

@@ -35,8 +35,12 @@ out/
 /nbdist/
 /.nb-gradle/
 
-### APPLICTIONYML ###
-src/main/resources/application.yml
-**/application.yml
+### Local Development ###
+src/main/resources/application-local.yml
+
 ### VS Code ###
 .vscode/
+
+### Firebase ###
+**/firebase-key.json
+*.json
