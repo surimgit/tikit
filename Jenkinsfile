@@ -3,7 +3,7 @@ pipeline {
     
     // [설정] 트리거: 'develop' 브랜치에 푸시될 때만 실행
     triggers {
-        gitlab(triggerOnPush: true, triggerOnMergeRequest: true, branchFilterType: 'NameBasedFilter', includeBranchesSpec: 'be/infra-jenkins-pipeline-S14P11E103-75')
+        gitlab(triggerOnPush: true, triggerOnMergeRequest: true, branchFilterType: 'NameBasedFilter', includeBranchesSpec: 'develop')
     }
     
     environment {
@@ -59,10 +59,8 @@ pipeline {
                             try {
                                 sh 'cp $ENV_FILE .env'
                                 
-                                // [수정] down 대신 '이름으로 강제 삭제'를 먼저 수행합니다.
-                                // "|| true"는 "지울 게 없어서 에러가 나도 그냥 넘어가라"는 뜻입니다. (매우 중요 ⭐)
-                                sh "docker rm -f tikit-backend-dev || true"                                
-
+                                // docker-compose의 --force-recreate 옵션을 사용하여 컨테이너를 재생성합니다.
+                                // 기존 컨테이너를 안전하게 중지하고 새 이미지로 교체합니다.
                                 sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
                             } finally {
                                 sh 'rm -f .env'
