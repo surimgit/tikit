@@ -34,7 +34,7 @@ logging:
 # --- [Security & Mock Configs for CI] ---
 # 누락된 설정값을 채우되, 실제 키 대신 안전한 가짜 값(Dummy)을 사용합니다.
 
-# 1. AWS S3 (가짜 설정)
+# 1. AWS S3 (테스트용)
 cloud:
   aws:
     credentials:
