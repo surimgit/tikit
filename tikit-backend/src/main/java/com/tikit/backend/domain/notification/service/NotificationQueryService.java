@@ -2,6 +2,7 @@ package com.tikit.backend.domain.notification.service;
 
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.domain.notification.dto.NotificationDetailResponse;
 import com.tikit.backend.domain.notification.dto.NotificationItem;
 import com.tikit.backend.domain.notification.dto.NotificationListResponse;
 import com.tikit.backend.domain.notification.entity.NotificationEntity;
@@ -72,6 +73,20 @@ public class NotificationQueryService {
 
     }
     /**
+     * 알림 상세 조회
+     */
+    @Transactional(readOnly = true)
+    public com.tikit.backend.domain.notification.dto.NotificationDetailResponse detail(long userId, long
+            notificationId) {
+        NotificationEntity entity = notificationRepository
+                .findByNotificationIdAndUser_UserId(notificationId, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        return toDetail(entity);
+    }
+
+
+    /**
      * 알림 엔티티 -> 알림 아이템 DTO 변환.
      */
     private NotificationItem toItem(NotificationEntity entity) {
@@ -114,6 +129,48 @@ public class NotificationQueryService {
                 createdAt,
                 targetType,
                 targetId
+        );
+    }
+
+    /**
+     * 알림 엔티티 -> 상세 응답 DTO 변환
+     * */
+    private NotificationDetailResponse toDetail(NotificationEntity entity){
+        if(entity == null){
+            throw new ApiException(ErrorCode.ERR_INTERNAL,"notification","null_entity");
+        }
+        String targetType = null;
+        Long targetId = null;
+
+        String relatedUrl = entity.getRelatedUrl();
+
+        if(relatedUrl != null && !relatedUrl.isBlank()){
+            int idx = relatedUrl.indexOf(':');
+            if(idx > 0 && idx < relatedUrl.length() - 1){
+                targetType = relatedUrl.substring(0,idx).trim();
+                String idPart = relatedUrl.substring(idx+1).trim();
+                if(!idPart.isBlank() && idPart.matches("^\\\\d+$")){
+                    targetId = Long.parseLong(idPart);
+                }else{
+                    targetType = null;
+                }
+            }
+        }
+
+        String createdAt = entity.getCreatedAt() == null
+                ? null
+                : entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
+        return new NotificationDetailResponse(
+                entity.getNotificationId(),
+                entity.getNotiType().name(),
+                entity.getTitle(),
+                entity.getMessage(),
+                entity.isRead(),
+                createdAt,
+                null,
+                targetType,
+                targetId,
+                null
         );
     }
 }
