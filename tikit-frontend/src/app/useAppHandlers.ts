@@ -71,21 +71,16 @@ export function useAppHandlers(input: HandlersInput) {
       } else {
         // 토큰이 있으면 서버 반영
         if (state.screen.editingMyCardIndex !== null) {
+          // 부분 수정: PATCH 사용 (updatedSeq는 서버에서 증가)
           const existing = cardsArray[state.screen.editingMyCardIndex];
-          const id = (existing as any)?.id as string | undefined;
-          const payload = toBackendCard(cardData);
-          // 업데이트는 새로운 카드 생성을 통해 처리
-          const created = await createMyCard(accessToken, payload as any);
-          // 이전 카드는 히스토리로만 남기고 목록에서는 제거
-          if (id) {
-            try {
-              await deleteMyCard(accessToken, id);
-            } catch (delErr) {
-              console.warn('이전 카드 제거 실패(히스토리 보존 필요 시 무시 가능):', delErr);
-            }
+          const id = (existing as any)?.id ?? (existing as any)?.cardId;
+          if (!id) {
+            throw new Error('명함 ID를 찾을 수 없습니다.');
           }
+          const payload = toBackendCard(cardData);
+          const updated = await updateMyCard(accessToken, String(id), payload as any);
           const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = created;
+          updatedCards[state.screen.editingMyCardIndex] = updated;
           setMyCards(updatedCards);
         } else {
           const payload = toBackendCard(cardData);
