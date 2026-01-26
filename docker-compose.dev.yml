@@ -80,3 +80,4 @@ services:
 networks:
   tikit-network-dev:
     driver: bridge
+    name: tikit-network-dev
