@@ -63,7 +63,7 @@ pipeline {
                                 // "|| true"는 "지울 게 없어서 에러가 나도 그냥 넘어가라"는 뜻입니다. (매우 중요 ⭐)
                                 sh "docker rm -f tikit-backend-dev || true"                                
 
-                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
+                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --no-deps ${DEV_SERVICE_NAME}"
                             } finally {
                                 sh 'rm -f .env'
                             }
