@@ -79,4 +79,5 @@ services:
 # 배포용 네트워크(tikit-network)와 섞이지 않도록 별도 생성
 networks:
   tikit-network-dev:
+    name: tikit-network-dev
     driver: bridge
