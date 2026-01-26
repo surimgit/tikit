@@ -34,7 +34,7 @@ pipeline {
                 echo '=== 2. Build Spring Boot (Dev) ==='
                 dir("${BACKEND_DIR}") {
                     // [추가] 젠킨스 금고에서 'firebase-key' 꺼내오기
-                    withCredentials([file(credentialsId: 'tikit-firebase-key', variable: 'FIREBASE_KEY')]) {
+                    withCredentials([file(credentialsId: 'firebase-key', variable: 'FIREBASE_KEY')]) {
                         script {
                             // 1. 빌드하기 전에, 리소스 폴더로 키 파일을 복사해 넣습니다.
                             // (src/main/resources/firebase-key.json 위치로)
