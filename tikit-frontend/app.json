@@ -49,15 +49,6 @@
           }
         }
       ],
-      [
-        "@react-native-firebase/app",
-        {
-          "android": {
-            "googleServicesFile": "./android/app/google-services.json"
-          }
-        }
-      ],
-      "@react-native-firebase/messaging",
       "expo-build-properties"
     ],
     "extra": {
