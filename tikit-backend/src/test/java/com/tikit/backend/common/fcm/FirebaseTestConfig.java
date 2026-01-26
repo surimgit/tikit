@@ -15,6 +15,6 @@ public class FirebaseTestConfig {
 
     @PostConstruct
     public void init() {
-        // 테스트 환경에서는 아무것도 하지 않음
+        // 테스트 환경에서는 Firebase 초기화를 건너뜁니다.
     }
 }
