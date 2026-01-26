@@ -3,7 +3,12 @@ package com.tikit.backend.domain.notification.controller;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.common.api.ErrorResponse;
+import com.tikit.backend.domain.notification.dto.NotificationDeleteAllResponse;
 import com.tikit.backend.domain.notification.dto.NotificationListResponse;
+import com.tikit.backend.domain.notification.dto.NotificationReadAllRequest;
+import com.tikit.backend.domain.notification.dto.NotificationReadAllResponse;
+import com.tikit.backend.domain.notification.service.NotificationCommandService;
 import com.tikit.backend.domain.notification.service.NotificationQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -15,11 +20,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.ErrorResponse;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.OffsetDateTime;
 
 /**
  * 알림 조회 API Controller
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/notifications")
 public class NotificationController {
     private final NotificationQueryService notificationQueryService;
+    private final NotificationCommandService notificationCommandService;
 
     /**
      * 알림 목록 조회
@@ -90,6 +94,95 @@ public class NotificationController {
         NotificationListResponse response = notificationQueryService.list(userId, onlyUnread, page, size);
         return ApiResponse.ok(response);
     }
+
+
+    /**
+     * 알림 모두 읽음 처리.
+     */
+    @Operation(
+            summary = "알림 모두 읽음 처리",
+            description = "upToOccurredAt(포함)까지 발생한 알림을 읽음 처리한다. 값이 없으면 전체 처리.",
+            operationId = "NOTI-02",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation
+                            = NotificationReadAllResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청값 검증 실패",
+                    content = @Content(schema = @Schema(implementation
+                            = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation
+                            = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "500", description = "서버 오류",
+                    content = @Content(schema = @Schema(implementation
+                            = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/read-all")
+    public ApiResponse<NotificationReadAllResponse> readAll(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody(required = false) NotificationReadAllRequest
+                    request
+    ) {
+        long userId = parseUserId(jwt);
+        OffsetDateTime upTo = (request == null) ? null :
+                request.upToOccurredAt();
+        NotificationReadAllResponse response = notificationCommandService.readAll(userId, upTo);
+        return ApiResponse.ok(response);
+    }
+
+
+    /**
+     * 알림 전체 삭제.
+     */
+    @Operation(
+            summary = "알림 전체 삭제",
+            description = "upToOccurredAt(포함)까지 발생한 알림만 삭제한다. 값이 없으면 전체 삭제.",
+            operationId = "NOTI-03",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation =
+                            NotificationDeleteAllResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청값 검증 실패",
+                    content = @Content(schema = @Schema(implementation =
+                            ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation =
+                            ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "500", description = "서버 오류",
+                    content = @Content(schema = @Schema(implementation =
+                            ErrorResponse.class))
+            )
+    })
+    @DeleteMapping
+    public ApiResponse<NotificationDeleteAllResponse> deleteAll(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) OffsetDateTime upToOccurredAt
+    ) {
+        long userId = parseUserId(jwt);
+        NotificationDeleteAllResponse response =
+                notificationCommandService.deleteAll(userId, upToOccurredAt);
+        return ApiResponse.ok(response);
+    }
+
     /**
      * JWT sub를 userId로 파싱한다.
      */
