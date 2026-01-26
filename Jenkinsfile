@@ -61,8 +61,7 @@ pipeline {
                                 
                                 // docker-compose의 --force-recreate 옵션을 사용하여 컨테이너를 재생성합니다.
                                 // 기존 컨테이너를 안전하게 중지하고 새 이미지로 교체합니다.
-                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
-                            } finally {
+                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"                            } finally {
                                 sh 'rm -f .env'
                             }
                         }
