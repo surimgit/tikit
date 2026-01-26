@@ -35,6 +35,7 @@ interface AppModalsProps {
   onMarkAllAsRead: () => void;
   onRefreshMyInfo: () => Promise<void>;
   onDeleteMyCard: (index: number) => void;
+  onDeleteAllNotifications?: () => void | Promise<void>;
 }
 
 export const AppModals: React.FC<AppModalsProps> = ({
@@ -52,6 +53,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
   onNotificationClick,
   onMarkAsRead,
   onMarkAllAsRead,
+  onDeleteAllNotifications,
   onRefreshMyInfo,
   onDeleteMyCard,
 }) => {
@@ -241,6 +243,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
           onNotificationClick={onNotificationClick}
           onMarkAsRead={onMarkAsRead}
           onMarkAllAsRead={onMarkAllAsRead}
+          onDeleteAll={onDeleteAllNotifications}
         />
       </Modal>
 

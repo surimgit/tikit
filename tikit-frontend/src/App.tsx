@@ -28,22 +28,7 @@ export default function App() {
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn } = useKakaoAuth();
   const { myCards, setMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
-  const { notifications, markAsRead, markAllAsRead, unreadCount } = useNotifications([
-    {
-      id: '1',
-      type: 'card_updated',
-      title: '강다혜님이 명함을 수정했습니다',
-      message: '직책과 이메일 정보가 변경되었습니다.',
-      cardId: '1',
-      cardName: '김민수',
-      timestamp: new Date(Date.now() - 1000 * 60 * 5),
-      isRead: false,
-      changeDetails: [
-        { field: '직책', oldValue: 'Software Engineer', newValue: 'Senior Software Engineer' },
-        { field: '이메일', oldValue: 'minsu.kim@techcorp.kr', newValue: 'minsu.kim@techcorp.co.kr' }
-      ]
-    },
-  ]);
+  const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotifications(undefined, { isLoggedIn, accessToken });
 
   // Handlers
   const { handleScanComplete, handleCreateCard, handleViewChange, handleUpdateCard, handleNotificationClick, handleLoginSuccess, handleRefreshMyInfo, handleDeleteCard, handleRestoreCard, handlePermanentDelete, handleDeleteMyCard } = useAppHandlers({
@@ -76,7 +61,6 @@ export default function App() {
             onOpenNotifications={() => dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' })}
             onOpenMyInfo={() => dispatch({ type: 'OPEN_MODAL', modal: 'MY_INFO' })}
             onOpenMyCards={() => dispatch({ type: 'NAVIGATE', view: 'mycards' })}
-            onLogin={async (): Promise<void> => { await handleLogin(); }}
             onLogout={async (): Promise<void> => { await handleLogout(); }}
           />
         )}
@@ -124,6 +108,7 @@ export default function App() {
         onNotificationClick={handleNotificationClick}
         onMarkAsRead={markAsRead}
         onMarkAllAsRead={markAllAsRead}
+        onDeleteAllNotifications={deleteAll}
         onRefreshMyInfo={handleRefreshMyInfo}
         onDeleteMyCard={handleDeleteMyCard}
       />
