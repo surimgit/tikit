@@ -1,6 +1,7 @@
 package com.tikit.backend.common.fcm;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Getter
 @Setter
+@RequiredArgsConstructor
 @ConfigurationProperties(prefix = "firebase")
 public class FirebaseProperties {
     /**

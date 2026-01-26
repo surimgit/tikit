@@ -2,11 +2,11 @@ package com.tikit.backend.common.fcm;
 
 
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.messaging.FirebaseMessagingException;
 import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -46,8 +46,10 @@ public class FcmService {
 
         try{
             return FirebaseMessaging.getInstance().send(message);
+        }catch (FirebaseMessagingException e){
+          throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","firebase_failed",e);
         } catch (Exception e){
-            throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","send_failed");
+            throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","send_failed",e);
         }
     }
 }
