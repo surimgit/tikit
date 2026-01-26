@@ -59,9 +59,10 @@ pipeline {
                             try {
                                 sh 'cp $ENV_FILE .env'
                                 
-                                // docker-compose의 --force-recreate 옵션을 사용하여 컨테이너를 재생성합니다.
-                                // 기존 컨테이너를 안전하게 중지하고 새 이미지로 교체합니다.
-                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"                            } finally {
+                                // docker-compose의 --force-recreate 및 --no-deps 옵션을 사용합니다.
+                                // --force-recreate: 컨테이너 강제 재생성
+                                // --no-deps: 연결된 다른 서비스(DB, Redis 등)는 건드리지 않고 오직 이 서비스만 배포 (충돌 방지 핵심)
+                                sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate --no-deps ${DEV_SERVICE_NAME}"                            } finally {
                                 sh 'rm -f .env'
                             }
                         }
