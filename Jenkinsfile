@@ -42,7 +42,7 @@ pipeline {
                             
                             // 2. 이제 파일이 있으니 빌드가 성공합니다.
                             sh 'chmod +x gradlew'
-                            sh './gradlew clean build -x test'
+                            sh './gradlew clean build'
                         }
                     }
                 }
@@ -63,7 +63,6 @@ pipeline {
                                 // "|| true"는 "지울 게 없어서 에러가 나도 그냥 넘어가라"는 뜻입니다. (매우 중요 ⭐)
                                 sh "docker rm -f tikit-backend-dev || true"                                
 
-                                // 이제 깨끗하니까 올립니다.
                                 sh "docker-compose -f ${DEV_COMPOSE_FILE} up -d --build --force-recreate ${DEV_SERVICE_NAME}"
                             } finally {
                                 sh 'rm -f .env'
