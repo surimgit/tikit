@@ -11,8 +11,8 @@ services:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       # 일반 사용자 생성 (초기화 시 자동 생성됨)
-      MYSQL_USER: ${DB_USERNAME}     
-      MYSQL_PASSWORD: ${DB_PASSWORD} 
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
       TZ: Asia/Seoul
     volumes:
       - ./data/mysql:/var/lib/mysql
@@ -35,21 +35,21 @@ services:
     env_file:
       - ./.env
     environment:
-    # 배포용 yml 파일 읽어오게 프로파일 활성화
-    - SPRING_PROFILES_ACTIVE=prod  # [추가] 운영 환경 프로파일 활성화
-    # 1. DB 접속 정보 (생략해도 .env에서 읽긴함)
-    - DB_HOST=${DB_HOST}       # 배포용 DB 컨테이너 이름
-    - DB_NAME=${DB_NAME}       # 배포용 스키마 이름
+      # 배포용 yml 파일 읽어오게 프로파일 활성화
+      - SPRING_PROFILES_ACTIVE=prod # [추가] 운영 환경 프로파일 활성화
+      # 1. DB 접속 정보 (생략해도 .env에서 읽긴함)
+      - DB_HOST=${DB_HOST} # 배포용 DB 컨테이너 이름
+      - DB_NAME=${DB_NAME} # 배포용 스키마 이름
 
-    # 2. 계정 정보 (Root 대신 일반 유저  사용)
-    - DB_USERNAME=${DB_USERNAME}  
-    - DB_PASSWORD=${DB_PASSWORD}  
-    
-    # 3. Redis 접속 정보
-    # .env의 tikit-redis
-    # .env의 6379
-    - REDIS_HOST=${REDIS_HOST}  
-    - REDIS_PORT=${REDIS_PORT} 
+      # 2. 계정 정보 (Root 대신 일반 유저  사용)
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+
+      # 3. Redis 접속 정보
+      # .env의 tikit-redis
+      # .env의 6379
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
     depends_on:
       - mysql
       - redis
@@ -79,7 +79,6 @@ services:
     user: root
     ports:
       - "8080:8080"
-      - "8090:50000"
     volumes:
       - ./jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
