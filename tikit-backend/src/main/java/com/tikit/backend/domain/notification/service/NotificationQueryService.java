@@ -1,0 +1,114 @@
+package com.tikit.backend.domain.notification.service;
+
+import com.tikit.backend.common.api.ApiException;
+import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.domain.notification.dto.NotificationItem;
+import com.tikit.backend.domain.notification.dto.NotificationListResponse;
+import com.tikit.backend.domain.notification.entity.NotificationEntity;
+import com.tikit.backend.domain.notification.repository.NotificationRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.ZoneOffset;
+import java.util.List;
+
+/**
+ * 알림 조회용 서비스
+ *
+ * <p>알림 조회 전용 로직을 분리하여 유지보수성 상승</p>
+ * */
+@Service
+@RequiredArgsConstructor
+public class NotificationQueryService {
+
+    private final NotificationRepository notificationRepository;
+
+    private static final int DEFAULT_PAGE = 0;
+    private static final int DEFAULT_SIZE = 20;
+    private static final int MAX_SIZE = 50;
+
+    /**
+     * 알림 목록 조회
+     * */
+    @Transactional
+    public NotificationListResponse list(
+            long userId, Boolean onlyUnread, Integer page, Integer size
+    ){
+        int safePage = page == null ? DEFAULT_PAGE : Math.max(page,0);
+        int safeSize = size == null ? DEFAULT_SIZE : Math.min(Math.max(size,1), MAX_SIZE);
+
+        PageRequest pageable = PageRequest.of(
+                safePage,
+                safeSize,
+                Sort.by(Sort.Direction.DESC, "createdAt","notificationId")
+        );
+
+        Page<NotificationEntity> result = Boolean.TRUE.equals(onlyUnread)
+                ?notificationRepository.findByUser_UserIdAndReadFalse(userId, pageable)
+                :notificationRepository.findByUser_UserId(userId, pageable);
+
+        int unreadCount = notificationRepository.countByUser_UserIdAndReadFalse(userId);
+
+        List<NotificationItem> items = result.getContent().stream()
+                .map(this::toItem)
+                .toList();
+        return new NotificationListResponse(
+                items,
+                unreadCount,
+                safePage,
+                safeSize,
+                result.getTotalElements(),
+                result.getTotalPages()
+        );
+
+    }
+    /**
+     * 알림 엔티티 -> 알림 아이템 DTO 변환.
+     */
+    private NotificationItem toItem(NotificationEntity entity) {
+        if (entity == null) {
+            throw new ApiException(ErrorCode.ERR_INTERNAL,
+                    "notification", "null_entity");
+        }
+
+        String targetType = null;
+        Long targetId = null;
+
+        String relatedUrl = entity.getRelatedUrl();
+        if (relatedUrl != null && !relatedUrl.isBlank()) {
+            int idx = relatedUrl.indexOf(':');
+            if (idx > 0 && idx < relatedUrl.length() - 1) {
+                targetType = relatedUrl.substring(0, idx).trim();
+                String idPart = relatedUrl.substring(idx + 1).trim();
+
+                // 숫자 ID만 허용
+                if (!idPart.isBlank() && idPart.matches("^\\d+$")) {
+                    targetId = Long.parseLong(idPart);
+                } else {
+                    // 규칙 위반 데이터는 안전하게 null 처리
+                    targetType = null;
+                }
+            }
+        }
+
+        String createdAt = entity.getCreatedAt() == null
+                ? null
+                :
+                entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
+
+        return new NotificationItem(
+                entity.getNotificationId(),
+                entity.getNotiType().name(),
+                entity.getTitle(),
+                entity.getMessage(),
+                entity.isRead(),
+                createdAt,
+                targetType,
+                targetId
+        );
+    }
+}
