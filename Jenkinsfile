@@ -33,11 +33,23 @@ pipeline {
             steps {
                 echo '=== 2. Build Spring Boot (Dev) ==='
                 dir("${BACKEND_DIR}") {
-                    sh 'chmod +x gradlew'
-                    sh './gradlew clean build -x test'                }
+                    // [추가] 젠킨스 금고에서 'firebase-key' 꺼내오기
+                    withCredentials([file(credentialsId: 'tikit-firebase-key', variable: 'FIREBASE_KEY')]) {
+                        script {
+                            // 1. 빌드하기 전에, 리소스 폴더로 키 파일을 복사해 넣습니다.
+                            // (src/main/resources/firebase-key.json 위치로)
+                            sh 'cp $FIREBASE_KEY src/main/resources/firebase-key.json'
+                            
+                            // 2. 이제 파일이 있으니 빌드가 성공합니다.
+                            sh 'chmod +x gradlew'
+                            sh './gradlew clean build -x test'
+                        }
+                    }
+                }
             }
         }
 
+        // [Step 3] 백엔드 배포
         stage('Deploy to Dev') {
             steps {
                 echo "=== 3. Deploy to Service: ${DEV_SERVICE_NAME} ==="
