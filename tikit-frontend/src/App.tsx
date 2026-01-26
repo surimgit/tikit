@@ -53,9 +53,15 @@ export default function App() {
   // Sync login state
   useEffect(() => {
     if (isLoggedIn && !state.screen.hasStarted) {
+      console.log('🚀 START_APP 디스패치');
       dispatch({ type: 'START_APP' });
     }
   }, [isLoggedIn, state.screen.hasStarted]);
+
+  // 디버그: myCards 업데이트 감시
+  useEffect(() => {
+    console.log('📋 App.tsx myCards 업데이트됨:', JSON.stringify(myCards, null, 2));
+  }, [myCards]);
 
   return (
     <View style={styles.container}>
@@ -107,6 +113,7 @@ export default function App() {
         state={state}
         dispatch={dispatch}
         myCards={myCards}
+        setMyCards={setMyCards}
         notifications={notifications}
         userInfo={userInfo}
         accessToken={accessToken}
@@ -118,6 +125,7 @@ export default function App() {
         onMarkAsRead={markAsRead}
         onMarkAllAsRead={markAllAsRead}
         onRefreshMyInfo={handleRefreshMyInfo}
+        onDeleteMyCard={handleDeleteMyCard}
       />
     </View>
   );

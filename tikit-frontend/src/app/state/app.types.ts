@@ -6,6 +6,7 @@ export type ModalType =
   | 'CONTACT_SCANNER'
   | 'CREATE_MODAL'
   | 'CREATE_FORM'
+  | 'EDIT_FORM'
   | 'NOTIFICATIONS'
   | 'MY_INFO'
   | 'MYCARD_DETAIL'

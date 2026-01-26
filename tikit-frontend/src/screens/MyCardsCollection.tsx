@@ -19,6 +19,7 @@ export function MyCardsCollection({
   onDeleteCard,
   onViewCard,
 }: MyCardsCollectionProps) {
+  console.log('🎴 MyCardsCollection 렌더링됨, myCards:', JSON.stringify(myCards, null, 2));
 
   return (
     <View style={[styles.container, { backgroundColor: '#111827' }]}>
