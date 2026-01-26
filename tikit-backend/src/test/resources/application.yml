@@ -1,0 +1,26 @@
+spring:
+  config:
+    activate:
+      on-profile: test # 이 설정은 'test' 프로파일일 때만 작동함
+  
+  datasource:
+    # [핵심] 메모리(RAM)에 'testdb'라는 가짜 DB를 만듦 + MySQL 문법 호환 모드
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+
+  jpa:
+    hibernate:
+      # 테스트 시작할 때 테이블 만들고(Create), 끝나면 다 지워라(Drop) -> 항상 깨끗함!
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+        # H2지만 MySQL인 척해라 (방언 설정)
+        dialect: org.hibernate.dialect.H2Dialect
+
+# 테스트 쿼리 로그가 너무 길면 'error'로 줄이셔도 됩니다.
+logging:
+  level:
+    org.hibernate.SQL: info
