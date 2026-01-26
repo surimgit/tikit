@@ -51,4 +51,16 @@ public class ApiException extends RuntimeException{
         this.errorCode = errorCode;
         this.errors = errors;
     }
+
+    public ApiException(ErrorCode errorCode, String message, Throwable cause) {
+        super(message, cause);
+        this.errorCode = errorCode;
+        this.errors = null;
+    }
+
+    public ApiException(ErrorCode errorCode, String field, String reason, Throwable cause){
+        super(errorCode.defaultMessage(),cause);
+        this.errorCode = errorCode;
+        this.errors = List.of(new ErrorResponse.FieldError(field, reason));
+    }
 }
