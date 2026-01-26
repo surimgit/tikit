@@ -1,0 +1,189 @@
+import React from 'react';
+import { BusinessCard, ViewType, Notification } from '@/types/index';
+import { AppState } from './state/app.types';
+
+// 화면 컴포넌트들
+import { MainLanding } from '@/screens/MainLanding';
+import { CardDetail } from '@/screens/CardDetail';
+import { NotificationFeed } from '@/screens/NotificationFeed';
+import MapView from '@/screens/MapView';
+import { MyCardsCollection } from '@/screens/MyCardsCollection';
+import { ChatPage } from '@/screens/ChatPage';
+import { BiometricTest } from '@/screens/BiometricTest';
+import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
+import { SignupScreen } from '@/screens/SignupScreen';
+import { MyInfoScreen } from '@/screens/MyInfoScreen';
+import { FindIdScreen } from '@/screens/FindIdScreen';
+
+// 컴포넌트들
+import ExchangeFlow from '@/components/ExchangeFlow';
+import { ContactsList } from '@/components/ContactsList';
+
+interface AppScreenProps {
+  state: AppState;
+  dispatch: React.Dispatch<any>;
+  isLoggedIn: boolean;
+  cards: BusinessCard[];
+  myCards: Partial<BusinessCard>[];
+  notifications: Notification[];
+  // Handlers
+  handleLogin: () => Promise<boolean>;
+  handleNormalLogin: (email: string, password: string) => Promise<boolean>;
+  handleSimpleLogin: () => Promise<boolean>;
+  onScanComplete: (card: Partial<BusinessCard>) => void;
+  onNewCardExchanged: (card: BusinessCard) => void;
+  onDeleteCard: (cardId: string) => void;
+  onRestoreCard: (cardId: string) => void;
+  onPermanentDelete: (cardId: string) => void;
+  onDeleteMyCard: (index: number) => void;
+  onUpdateCard: (card: BusinessCard) => void;
+  onNotificationClick: (notification: Notification) => void;
+  onMarkAsRead: (id: string) => void;
+  onMarkAllAsRead: () => void;
+  onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
+}
+
+export const AppScreen: React.FC<AppScreenProps> = ({
+  state,
+  dispatch,
+  isLoggedIn,
+  cards,
+  myCards,
+  notifications,
+  handleLogin,
+  handleNormalLogin,
+  handleSimpleLogin,
+  onScanComplete,
+  onNewCardExchanged,
+  onDeleteCard,
+  onRestoreCard,
+  onPermanentDelete,
+  onDeleteMyCard,
+  onUpdateCard,
+  onNotificationClick,
+  onMarkAsRead,
+  onMarkAllAsRead,
+  onLoginSuccess,
+}) => {
+  const { screen, modal } = state;
+
+  // 선택된 명함 상세보기
+  if (screen.selectedCard) {
+    return (
+      <CardDetail
+        card={screen.selectedCard}
+        onBack={() => dispatch({ type: 'SELECT_CARD', card: null })}
+        onUpdate={onUpdateCard}
+      />
+    );
+  }
+
+  // 로그인 전 랜딩 화면들
+  if (!screen.hasStarted) {
+    if (modal.type === 'PASSWORD_RESET') {
+      return (
+        <PasswordResetScreen 
+          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+        />
+      );
+    }
+    if (modal.type === 'FIND_ID') {
+      return (
+        <FindIdScreen
+          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+        />
+      );
+    }
+    if (modal.type === 'SIGNUP') {
+      return (
+        <SignupScreen 
+          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+          onSignupSuccess={onLoginSuccess}
+        />
+      );
+    }
+    return (
+      <MainLanding 
+        onStart={() => dispatch({ type: 'START_APP' })}
+        onLogin={handleLogin}
+        onNormalLogin={async (email, password) => {
+          const success = await handleNormalLogin(email, password);
+          if (success) {
+            dispatch({ type: 'START_APP' });
+          }
+        }}
+        onSimpleLogin={handleSimpleLogin}
+        onPasswordReset={() => dispatch({ type: 'OPEN_MODAL', modal: 'PASSWORD_RESET' })}
+        onFindId={() => dispatch({ type: 'OPEN_MODAL', modal: 'FIND_ID' })}
+        onSignup={() => dispatch({ type: 'OPEN_MODAL', modal: 'SIGNUP' })}
+      />
+    );
+  }
+
+  // 로그인 후 메인 화면들
+  switch (screen.currentView) {
+    case 'exchange':
+      return (
+        <ExchangeFlow
+          myCards={myCards}
+          onOpenScanner={() => dispatch({ type: 'OPEN_MODAL', modal: 'SCANNER' })}
+          onNewCardExchanged={onNewCardExchanged}
+          setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
+          setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
+          onSelectMyCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+        />
+      );
+
+    case 'contacts':
+      return (
+        <ContactsList
+          cards={cards}
+          onSelectCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
+          onDeleteCard={onDeleteCard}
+          onRestoreCard={onRestoreCard}
+          onPermanentDelete={onPermanentDelete}
+          onOpenMap={() => dispatch({ type: 'NAVIGATE', view: 'map' })}
+          onScanCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CONTACT_SCANNER' })}
+        />
+      );
+
+    case 'mycards':
+      return (
+        <MyCardsCollection
+          myCards={myCards}
+          onAddCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
+          onEditCard={() => {}}
+          onDeleteCard={onDeleteMyCard}
+          onViewCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+        />
+      );
+
+    case 'map':
+      return (
+        <MapView
+          cards={cards}
+          onCardPress={(card) => dispatch({ type: 'SELECT_CARD', card })}
+        />
+      );
+
+    case 'notifications':
+      return (
+        <NotificationFeed
+          notifications={notifications}
+          onClose={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
+          onNotificationClick={onNotificationClick}
+          onMarkAsRead={onMarkAsRead}
+          onMarkAllAsRead={onMarkAllAsRead}
+        />
+      );
+
+    case 'chat':
+      return <ChatPage />;
+
+    case 'biometric':
+      return <BiometricTest />;
+
+    default:
+      return null;
+  }
+};

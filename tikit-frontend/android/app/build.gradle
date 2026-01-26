@@ -171,6 +171,9 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
+    // Add Kakao SDK to app compile classpath for MainApplication init
+    implementation "com.kakao.sdk:v2-common:2.20.1"
+
     def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
     def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";
     def isWebpAnimatedEnabled = (findProperty('expo.webp.animated') ?: "") == "true";
@@ -194,9 +197,6 @@ dependencies {
     } else {
         implementation jscFlavor
     }
-
-    // Kakao SDK
-    implementation 'com.kakao.sdk:v2-all:2.20.3'
 }
 
 if (rnVersion < versionToNumber(0, 75, 0)) {
