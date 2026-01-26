@@ -184,6 +184,39 @@ public class NotificationController {
     }
 
     /**
+     * 알림 상세 조회.
+     */
+    @Operation(
+            summary = "알림 상세 조회",
+            description = "알림 ID로 알림 상세 정보를 조회한다.",
+            operationId = "NOTI-04",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation =
+                            com.tikit.backend.domain.notification.dto.NotificationDetailResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "대상 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @GetMapping("/{notificationId}")
+    public ApiResponse<com.tikit.backend.domain.notification.dto.NotificationDetailResponse> detail(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long notificationId
+    ) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(notificationQueryService.detail(userId, notificationId));
+    }
+
+    /**
      * JWT sub를 userId로 파싱한다.
      */
     private long parseUserId(Jwt jwt) {
