@@ -129,13 +129,15 @@ export const AppModals: React.FC<AppModalsProps> = ({
 
       {/* 명함 생성 폼 */}
       <Modal visible={modal.type === 'CREATE_FORM'} animationType="slide" transparent={false}>
-        <CreateCard
-          onSave={onCreateCard}
-          onBack={() => {
-            dispatch({ type: 'CLEAR_EDIT_INDEX' });
-            dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' });
-          }}
-        />
+        {screen.selectedMyCard === null && (
+          <CreateCard
+            onSave={onCreateCard}
+            onBack={() => {
+              dispatch({ type: 'CLEAR_EDIT_INDEX' });
+              dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' });
+            }}
+          />
+        )}
       </Modal>
 
       {/* 명함 수정 폼 */}
@@ -153,8 +155,8 @@ export const AppModals: React.FC<AppModalsProps> = ({
       </Modal>
 
       {/* 내 명함 상세 */}
-      {screen.selectedMyCard && (
-        <Modal visible={modal.type === 'MYCARD_DETAIL'} animationType="slide" transparent={false}>
+      <Modal visible={screen.selectedMyCard !== null && modal.type === 'MYCARD_DETAIL'} animationType="slide" transparent={false}>
+        {screen.selectedMyCard && (
           <MyCardDetail
             card={screen.selectedMyCard.card}
             onBack={() => dispatch({ type: 'DESELECT_MY_CARD' })}
@@ -192,48 +194,33 @@ export const AppModals: React.FC<AppModalsProps> = ({
               }
             }}
           />
-        </Modal>
-      )}
+        )}
+      </Modal>
 
       {/* 명함 공유 대상 목록 */}
-      {screen.selectedMyCard && (
-        <Modal visible={modal.type === 'SHARED_WITH'} animationType="slide" transparent={false}>
-          <View style={{ flex: 1, backgroundColor: '#111827' }}>
-            <SharedWithList
-              cardName={screen.selectedMyCard.card?.name || ''}
-              sharedWith={screen.selectedMyCard.card?.sharedWith || []}
-              onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
-              onRemoveUser={() => {}}
-              onRestoreUser={() => {}}
-              onPermanentDelete={() => {}}
-            />
-          </View>
-        </Modal>
-      )}
+      <Modal visible={screen.selectedMyCard !== null && modal.type === 'SHARED_WITH'} animationType="slide" transparent={false}>
+        {screen.selectedMyCard && (
+          <SharedWithList
+            cardName={screen.selectedMyCard.card?.name || ''}
+            sharedWith={screen.selectedMyCard.card?.sharedWith || []}
+            onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
+            onRemoveUser={() => {}}
+            onRestoreUser={() => {}}
+            onPermanentDelete={() => {}}
+          />
+        )}
+      </Modal>
 
       {/* 변경 이력 타임라인 */}
-      {screen.selectedMyCard && (
-        <Modal visible={modal.type === 'TIMELINE'} animationType="slide" transparent={false}>
+      <Modal visible={screen.selectedMyCard !== null && modal.type === 'TIMELINE'} animationType="slide" transparent={false}>
+        {screen.selectedMyCard && (
           <CardTimeline
             cardName={screen.selectedMyCard.card?.name || ''}
             history={(timelineHistory as any) || []}
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
           />
-        </Modal>
-      )}
-
-      {/* 명함 히스토리 */}
-      {screen.selectedMyCard && (
-        <Modal visible={modal.type === 'TIMELINE'} animationType="slide" transparent={false}>
-          <View style={{ flex: 1, backgroundColor: '#111827' }}>
-            <CardTimeline
-              cardName={screen.selectedMyCard.card?.name || ''}
-              history={screen.selectedMyCard.card?.history || []}
-              onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
-            />
-          </View>
-        </Modal>
-      )}
+        )}
+      </Modal>
 
       {/* 알림센터 */}
       <Modal visible={modal.type === 'NOTIFICATIONS'} animationType="slide" transparent={true}>
