@@ -32,7 +32,7 @@ public class NotificationEntity {
     @Column(name = "title", nullable = false, length = 100)
     private String title;
 
-    @Column(name = "title", nullable = false, length = 255)
+    @Column(name = "message", nullable = false, length = 255)
     private String message;
 
     @Column(name = "related_url")
