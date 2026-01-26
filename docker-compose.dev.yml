@@ -61,14 +61,17 @@ services:
     restart: always
 
   # [개발용 Nginx]
-  # 포트: 8000 사용 (전체 허용)
+  # 포트: 8000(HTTP), 8443(HTTPS)
   nginx-dev:
     image: nginx:latest
     container_name: tikit-nginx-dev
     ports:
       - "8000:80"
+      - "8443:443"
     volumes:
       - ./nginx/conf.d-dev:/etc/nginx/conf.d
+      - /etc/letsencrypt:/etc/letsencrypt
+      - /var/lib/letsencrypt:/var/lib/letsencrypt
     depends_on:
       - backend-dev
     networks:
