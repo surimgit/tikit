@@ -61,4 +61,12 @@ public interface NotificationRepository extends JpaRepository<NotificationEntity
             @Param("userId") Long userId,
             @Param("upTo") LocalDateTime upTo
     );
+
+    /**
+     * 사용자별 알림 상세 조회.
+     */
+    java.util.Optional<NotificationEntity> findByNotificationIdAndUser_UserId(
+            Long notificationId,
+            Long userId
+    );
 }
