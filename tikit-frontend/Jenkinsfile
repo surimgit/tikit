@@ -32,7 +32,7 @@ pipeline {
                     sh "echo 'sdk.dir=$ANDROID_HOME' > local.properties"
 
                     withCredentials([
-                        file(credentialsId: 'android-keystore-file', variable: 'KEYSTORE_FILE'),
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_FILE'),
                         string(credentialsId: 'android-keystore-pass', variable: 'KEYSTORE_PASS')
                     ]) {
                         sh 'cp $KEYSTORE_FILE app/my-upload-key.keystore'
