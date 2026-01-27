@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLogin } from '@/auth/login';
 import { fetchMyInfo as fetchMyInfoApi } from '@/auth/me';
+import { logout as logoutApi } from '@/auth/logout';
 import { FCMTokenPayload, registerFCMToken } from '@/auth/fcmToken';
 import { API_BASE_URL } from '@/config/api';
 
@@ -365,7 +366,12 @@ export const useKakaoAuth = () => {
     try {
       setIsLoading(true);
 
-      // 카카오 로그인인 경우에만 카카오 SDK 로그아웃 호출
+      // 1. 서버에 로그아웃 요청 (refresh 토큰 폐기)
+      if (accessToken) {
+        await logoutApi(accessToken);
+      }
+
+      // 2. 카카오 로그인인 경우에만 카카오 SDK 로그아웃 호출
       if (loginType === 'kakao') {
         await kakaoLogout();
         console.log('카카오 로그아웃 완료');
@@ -373,6 +379,7 @@ export const useKakaoAuth = () => {
         console.log('일반 로그아웃 완료');
       }
 
+      // 3. 로컬 상태 초기화
       setUserInfo(null);
       setIsLoggedIn(false);
       setLoginType(null);

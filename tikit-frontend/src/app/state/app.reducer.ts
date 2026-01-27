@@ -114,6 +114,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         isScanning: action.value,
       };
 
+    case 'RESET_APP':
+      // 로그아웃 시 앱 상태를 완전히 초기화하여 MainLanding으로 돌아가게 함
+      return initialState;
+
     default:
       return state;
   }

@@ -56,4 +56,5 @@ export type AppAction =
   | { type: 'SET_REFRESHING'; value: boolean }
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
-  | { type: 'SET_SCANNING'; value: boolean };
+  | { type: 'SET_SCANNING'; value: boolean }
+  | { type: 'RESET_APP' };

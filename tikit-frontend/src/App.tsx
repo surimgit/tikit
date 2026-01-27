@@ -17,6 +17,8 @@ import { BottomNav } from '@/components/BottomNav';
 import { useKakaoAuth } from '@/hooks/useKakaoAuth';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useMyCards } from '@/hooks/useMyCards';
+import { useLoginHandler } from '@/hooks/useLoginHandler';
+import { useLogoutHandler } from '@/hooks/useLogoutHandler';
 import { appStyles } from '@/styles/app.styles';
 
 const styles = appStyles;
@@ -36,17 +38,10 @@ export default function App() {
   });
 
   // Sync login state
-  useEffect(() => {
-    if (isLoggedIn && !state.screen.hasStarted) {
-      console.log('🚀 START_APP 디스패치');
-      dispatch({ type: 'START_APP' });
-    }
-  }, [isLoggedIn, state.screen.hasStarted]);
+  useLoginHandler({ isLoggedIn, state, dispatch });
 
-  // 디버그: myCards 업데이트 감시
-  useEffect(() => {
-    console.log('📋 App.tsx myCards 업데이트됨:', JSON.stringify(myCards, null, 2));
-  }, [myCards]);
+  // Sync logout state
+  useLogoutHandler({ isLoggedIn, state, dispatch });
 
   return (
     <View style={styles.container}>
