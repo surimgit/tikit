@@ -55,7 +55,7 @@ public class TokenService {
     @Transactional
     public TokenPair issue(User user) {
         if (user == null || user.getUserId() == null || user.getLoginId() == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "TOKEN_ISSUE_INVALID_USER");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
         }
 
         // rotate: 기존 refresh 제거
@@ -84,17 +84,17 @@ public class TokenService {
         }
 
         RefreshTokenStore.StoredRefreshToken rt = refreshTokenStore.findByToken(refreshToken)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "INVALID_REFRESH"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "invalid"));
 
         if (rt.revoked()) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "REVOKED_REFRESH");
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "revoked");
         }
         if (rt.expiredAt().isBefore(LocalDateTime.now())) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "EXPIRED_REFRESH");
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "expired");
         }
 
         User user = userRepository.findById(rt.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "REFRESH_USER_NOT_FOUND"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "user", "not_found"));
 
         refreshTokenStore.deleteByUserId(user.getUserId());
         return issue(user);
@@ -108,7 +108,7 @@ public class TokenService {
     @Transactional
     public void logout(Long userId) {
         if (userId == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "LOGOUT_INVALID_USER");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
         }
         refreshTokenStore.deleteByUserId(userId);
     }

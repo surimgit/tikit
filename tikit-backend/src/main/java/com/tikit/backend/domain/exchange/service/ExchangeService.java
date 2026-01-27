@@ -330,7 +330,7 @@ public class ExchangeService {
             return objectMapper.readValue(json,
                     objectMapper.getTypeFactory().constructCollectionType(List.class, Long.class));
         } catch (Exception e) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "pendingCardIds", "PendingIdPlus_failed");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "pendingCardIds", "deserialize_failed");
         }
     }
 
