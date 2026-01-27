@@ -1,0 +1,75 @@
+pipeline {
+    agent any
+
+    environment {
+        ANDROID_HOME = "/opt/android-sdk-linux"
+        PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // SCM에서 가져오기로 설정하면 이 단계는 자동으로 처리되지만,
+                // 명시적으로 적어두는 것이 안전합니다.
+                git branch: 'be/feat-jenkins-front-S14P11E103-264', credentialsId: 'gitlab-token', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+            }
+        }
+
+        stage('Install & Prebuild') {
+            steps {
+                echo '=== 2. 의존성 설치 및 Android 폴더 생성 ==='
+                dir('tikit-frontend') {
+                    sh 'npm install --legacy-peer-deps'
+                    sh 'npx expo prebuild --platform android --no-interactive'
+                }
+            }
+        }
+
+        stage('Inject Keystore') {
+            steps {
+                echo '=== 3. 키스토어 주입 ==='
+                dir('tikit-frontend/android') {
+                    sh "echo 'sdk.dir=$ANDROID_HOME' > local.properties"
+
+                    withCredentials([
+                        file(credentialsId: 'android-keystore-file', variable: 'KEYSTORE_FILE'),
+                        string(credentialsId: 'android-keystore-pass', variable: 'KEYSTORE_PASS')
+                    ]) {
+                        sh 'cp $KEYSTORE_FILE app/my-upload-key.keystore'
+                        sh """
+                            echo 'MYAPP_UPLOAD_STORE_FILE=my-upload-key.keystore' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_ALIAS=my-key-alias' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Build APK') {
+            steps {
+                echo '=== 4. APK 빌드 ==='
+                dir('tikit-frontend/android') {
+                    sh 'chmod +x gradlew'
+                    sh './gradlew assembleRelease'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                archiveArtifacts artifacts: 'tikit-frontend/android/app/build/outputs/apk/release/*.apk', fingerprint: true
+            }
+        }
+    }
+    
+    post {
+        success {
+            mattermostSend (color: 'good', message: "📱 프론트 빌드 성공!")
+        }
+        failure {
+            mattermostSend (color: 'danger', message: "❌ 프론트 빌드 실패: 로그 확인 필요")
+        }
+    }
+}
