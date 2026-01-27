@@ -10,16 +10,17 @@ interface CreateCardProps {
   onSave: (card: Partial<BusinessCard>) => void;
   onBack: () => void;
   userInfo?: any; // 사용자 정보 (선택사항)
+  initialData?: Partial<BusinessCard>; // 스캔 결과 등 초기 데이터
 }
 
-export function CreateCard({ onSave, onBack, userInfo }: CreateCardProps) {
-  // 명함 정보 입력필드 (사용자 정보로 초기화)
-  const [name, setName] = useState(userInfo?.name || userInfo?.nickname || '');
-  const [company, setCompany] = useState('');
-  const [position, setPosition] = useState('');
-  const [email, setEmail] = useState(userInfo?.email || '');
-  const [phone, setPhone] = useState(userInfo?.phoneNumber || '');
-  const [designType, setDesignType] = useState<CardDesignType>('blue');
+export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCardProps) {
+  // 명함 정보 입력필드 (initialData > userInfo 우선순위로 초기화)
+  const [name, setName] = useState(initialData?.name || userInfo?.name || userInfo?.nickname || '');
+  const [company, setCompany] = useState(initialData?.company || '');
+  const [position, setPosition] = useState(initialData?.position || '');
+  const [email, setEmail] = useState(initialData?.email || userInfo?.email || '');
+  const [phone, setPhone] = useState(initialData?.phone || userInfo?.phoneNumber || '');
+  const [designType, setDesignType] = useState<CardDesignType>((initialData?.designType as CardDesignType) || 'blue');
 
   const handleSave = () => {
     if (!name) {
