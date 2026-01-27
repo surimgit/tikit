@@ -8,6 +8,7 @@ interface MyCardDetailProps {
   card: Partial<BusinessCard>;
   onBack: () => void;
   onEdit: () => void;
+  onDelete: () => void;
   onViewSharedWith: () => void;
   onViewTimeline: () => void;
   onSetMainCard?: () => void;
@@ -17,6 +18,7 @@ export function MyCardDetail({
   card,
   onBack,
   onEdit,
+  onDelete,
   onViewSharedWith,
   onViewTimeline,
   onSetMainCard,
@@ -31,9 +33,14 @@ export function MyCardDetail({
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>←</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onEdit} style={styles.editButton}>
-            <Text style={styles.editText}>수정</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity onPress={onEdit} style={styles.editButton}>
+              <Text style={styles.editText}>수정</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onDelete} style={[styles.editButton, { backgroundColor: '#EF4444' }]}>
+              <Text style={styles.editText}>삭제</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.cardSection}>

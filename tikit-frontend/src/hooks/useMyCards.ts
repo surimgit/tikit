@@ -24,7 +24,11 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
 
   // 내 명함 목록 조회
   const loadMyCards = async (accessToken: string) => {
-    if (!accessToken) return;
+    console.log('📥 loadMyCards 호출됨');
+    if (!accessToken) {
+      console.log('❌ accessToken이 없습니다');
+      return;
+    }
     if (!API_BASE_URL) {
       console.warn('EXPO_PUBLIC_API_BASE가 설정되지 않아 더미 데이터를 사용합니다.');
       return;
@@ -46,7 +50,22 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
       }
 
       const data = await response.json();
-      const cardsArray = Array.isArray(data) ? data : data.cards || data.data || [];
+      console.log('📊 API 응답:', JSON.stringify(data, null, 2));
+      
+      // 백엔드 응답 구조: {code, data: {cards: [...]}}
+      let cardsArray: any[] = [];
+      if (Array.isArray(data)) {
+        cardsArray = data;
+      } else if (data?.data?.cards && Array.isArray(data.data.cards)) {
+        // ✅ data.data.cards 추출
+        cardsArray = data.data.cards;
+      } else if (data?.cards && Array.isArray(data.cards)) {
+        cardsArray = data.cards;
+      } else if (Array.isArray(data?.data)) {
+        cardsArray = data.data;
+      }
+      
+      console.log('🎫 파싱된 명함 배열:', JSON.stringify(cardsArray, null, 2));
       setMyCards(cardsArray);
       console.log('내 명함 조회 성공:', cardsArray);
     } catch (error: any) {
@@ -102,7 +121,9 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
 
   // 로그인 상태 및 accessToken 변경 시 내 명함 로드
   useEffect(() => {
+    console.log('🔐 useMyCards useEffect:', { isLoggedIn, hasToken: !!accessToken });
     if (isLoggedIn && accessToken) {
+      console.log('📱 내 명함 로드 시작...');
       loadMyCards(accessToken);
     }
   }, [isLoggedIn, accessToken]);
