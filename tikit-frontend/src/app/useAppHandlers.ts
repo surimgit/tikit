@@ -42,18 +42,34 @@ export function useAppHandlers(input: HandlersInput) {
     };
   }, []);
 
-  const handleScanComplete = useCallback((scannedCard: Partial<BusinessCard>) => {
-    const newCard: BusinessCard = {
-      ...scannedCard,
-      id: Date.now().toString(),
-      exchangedAt: new Date(),
-      location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
-    } as BusinessCard;
-    setCards([newCard, ...cards]);
-    dispatch({ type: 'CLOSE_MODAL' });
-    dispatch({ type: 'SELECT_CARD', card: newCard });
-    dispatch({ type: 'NAVIGATE', view: 'contacts' });
-    Alert.alert('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
+  const handleScanComplete = useCallback((scannedCard: Partial<BusinessCard>, source?: string) => {
+    // NEW: purpose 기반으로 처리 (source는 하위호환용)
+    const purpose = source === 'add_card' ? 'ADD_CARD' : 'EXCHANGE';
+    
+    if (purpose === 'ADD_CARD') {
+      // ADD_CARD: SCANNER 닫고 CREATE_FORM에 draftCard 전달
+      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+      setTimeout(() => {
+        dispatch({ 
+          type: 'OPEN_MODAL', 
+          modal: 'CREATE_FORM',
+          payload: { draftCard: scannedCard }
+        });
+      }, 100);
+    } else {
+      // EXCHANGE: 스캔 결과를 보관함에 직접 추가
+      const newCard: BusinessCard = {
+        ...scannedCard,
+        id: Date.now().toString(),
+        exchangedAt: new Date(),
+        location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
+      } as BusinessCard;
+      setCards([newCard, ...cards]);
+      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+      dispatch({ type: 'SELECT_CARD', card: newCard });
+      dispatch({ type: 'NAVIGATE', view: 'contacts' });
+      Alert.alert('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
+    }
   }, [cards, setCards, dispatch]);
 
   const handleCreateCard = useCallback(async (cardData: Partial<BusinessCard>) => {

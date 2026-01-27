@@ -4,9 +4,8 @@ import { BusinessCard, Notification } from '@/types/index';
 import { AppState } from './state/app.types';
 
 // 모달 컴포넌트들
-import { CardScanner } from '@/components/BusinessCard/CardScanner';
+import { ScanModal } from '@/components/ScanModal';
 import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
-import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
 import { CreateCard } from '@/components/BusinessCard/CreateCard';
 import { EditCardForm } from '@/components/BusinessCard/EditCardForm';
 import { NotificationCenter } from '@/components/NotificationCenter';
@@ -27,7 +26,7 @@ interface AppModalsProps {
   accessToken: string | null;
   isRefreshingMyInfo: boolean;
   // Handlers
-  onScanComplete: (card: Partial<BusinessCard>) => void;
+  onScanComplete: (card: Partial<BusinessCard>, source?: string) => void;
   onCreateCard: (card: Partial<BusinessCard>) => void;
   onSetMainCard: (id: string) => void;
   onNotificationClick: (notification: Notification) => void;
@@ -110,32 +109,55 @@ export const AppModals: React.FC<AppModalsProps> = ({
 
   return (
     <>
-      {/* 명함 스캔 모달들 */}
-      <Modal visible={modal.type === 'SCANNER' || modal.type === 'CONTACT_SCANNER'} animationType="slide" transparent={false}>
-        <CardScanner
-          onScanComplete={onScanComplete}
-          onClose={() => dispatch({ type: 'CLOSE_MODAL' })}
-        />
+      {/* ============================================ */}
+      {/* 1. 단일 스캔 모달 (AppModals에서만 관리) */}
+      {/* ============================================ */}
+      <Modal visible={modal.type === 'SCANNER'} animationType="slide" transparent={false}>
+        {modal.type === 'SCANNER' && modal.payload?.purpose && (
+          <ScanModal
+            purpose={modal.payload.purpose}
+            onScanComplete={(card) => {
+              const purpose = modal.payload?.purpose;
+              onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
+            }}
+            onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
+          />
+        )}
       </Modal>
 
-      {/* 명함 생성 방법 선택 */}
-      <Modal visible={modal.type === 'CREATE_MODAL'} animationType="slide" transparent={true}>
+      {/* ============================================ */}
+      {/* 2. 명함 생성 방법 선택 (스캔/수동) */}
+      {/* ============================================ */}
+      <Modal visible={modal.type === 'CREATE_MODAL'} animationType="slide" transparent={false}>
         <CreateCardModal
-          onSelectScan={() => dispatch({ type: 'OPEN_MODAL', modal: 'CONTACT_SCANNER' })}
-          onSelectManual={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_FORM' })}
+          onSelectScan={() => {
+            dispatch({ type: 'CLOSE_MODAL' });
+            setTimeout(() => {
+              dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'ADD_CARD' });
+            }, 100);
+          }}
+          onSelectManual={() => {
+            dispatch({ type: 'CLOSE_MODAL' });
+            setTimeout(() => {
+              dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_FORM' });
+            }, 100);
+          }}
           onClose={() => dispatch({ type: 'CLOSE_MODAL' })}
         />
       </Modal>
 
-      {/* 명함 생성 폼 */}
+      {/* ============================================ */}
+      {/* 3. 명함 생성 폼 */}
+      {/* ============================================ */}
       <Modal visible={modal.type === 'CREATE_FORM'} animationType="slide" transparent={false}>
         {screen.selectedMyCard === null && (
           <CreateCard
             userInfo={userInfo}
+            initialData={modal.payload?.draftCard}
             onSave={onCreateCard}
             onBack={() => {
               dispatch({ type: 'CLEAR_EDIT_INDEX' });
-              dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' });
+              dispatch({ type: 'CLOSE_MODAL' });
             }}
           />
         )}

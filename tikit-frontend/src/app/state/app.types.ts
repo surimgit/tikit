@@ -3,7 +3,6 @@ import { BusinessCard, ViewType } from '@/types/index';
 export type ModalType = 
   | 'NONE'
   | 'SCANNER'
-  | 'CONTACT_SCANNER'
   | 'CREATE_MODAL'
   | 'CREATE_FORM'
   | 'EDIT_FORM'
@@ -16,6 +15,13 @@ export type ModalType =
   | 'FIND_ID'
   | 'SIGNUP';
 
+export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
+
+export interface ScanModalPayload {
+  purpose: ScanPurpose;
+  extraData?: Record<string, any>;
+}
+
 export interface ScreenState {
   hasStarted: boolean;
   currentView: ViewType;
@@ -27,12 +33,14 @@ export interface ScreenState {
 export interface ModalState {
   type: ModalType;
   payload?: Record<string, any>;
+  openedAt?: number; // 중복 오픈 방지
 }
 
 export interface AppState {
   screen: ScreenState;
   modal: ModalState;
   isRefreshingMyInfo: boolean;
+  isScanning?: boolean; // 스캔 진행 중 플래그
 }
 
 export type AppAction =
@@ -45,4 +53,7 @@ export type AppAction =
   | { type: 'CLEAR_EDIT_INDEX' }
   | { type: 'OPEN_MODAL'; modal: ModalType; payload?: Record<string, any> }
   | { type: 'CLOSE_MODAL' }
-  | { type: 'SET_REFRESHING'; value: boolean };
+  | { type: 'SET_REFRESHING'; value: boolean }
+  | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
+  | { type: 'CLOSE_SCAN_MODAL' }
+  | { type: 'SET_SCANNING'; value: boolean };
