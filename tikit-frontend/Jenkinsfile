@@ -17,9 +17,19 @@ pipeline {
 
         stage('Install & Prebuild') {
             steps {
-                echo '=== 2. 의존성 설치 및 Android 폴더 생성 ==='
+                echo '=== 1. 환경변수 주입 및 의존성 설치 ==='
                 dir('tikit-frontend') {
+                    // [수정됨] ID를 'frontend-env'로 지정했습니다.
+                    withCredentials([file(credentialsId: 'frontend-env', variable: 'ENV_FILE')]) {
+                        // 꺼낸 파일을 현재 폴더(tikit-frontend)의 .env로 복사
+                        sh 'cp $ENV_FILE .env'
+                    }
+                    
+                    // 파일 잘 들어갔는지 확인 (내용은 보안상 안 나옴)
+                    sh 'ls -al .env'
+
                     sh 'npm install --legacy-peer-deps'
+                    // 따옴표 하나!
                     sh 'npx expo prebuild --platform android'
                 }
             }
