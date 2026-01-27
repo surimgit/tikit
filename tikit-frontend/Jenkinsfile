@@ -20,7 +20,7 @@ pipeline {
                 echo '=== 2. 의존성 설치 및 Android 폴더 생성 ==='
                 dir('tikit-frontend') {
                     sh 'npm install --legacy-peer-deps'
-                    sh 'npx expo prebuild --platform android''
+                    sh 'npx expo prebuild --platform android'
                 }
             }
         }
