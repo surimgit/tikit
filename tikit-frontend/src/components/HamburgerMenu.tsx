@@ -10,7 +10,6 @@ interface Props {
   onOpenNotifications: () => void;
   onOpenMyInfo: () => void;
   onOpenMyCards: () => void;
-  onLogin: () => void;
   onLogout: () => Promise<void> | void;
 }
 
@@ -23,7 +22,6 @@ export default function HamburgerMenu({
   onOpenNotifications,
   onOpenMyInfo,
   onOpenMyCards,
-  onLogin,
   onLogout,
 }: Props): React.JSX.Element {
   const [open, setOpen] = useState(false);
@@ -86,29 +84,16 @@ export default function HamburgerMenu({
 
           <View style={styles.menuDivider} />
 
-          {isLoggedIn ? (
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={async () => {
-                setOpen(false);
-                await onLogout();
-              }}
-            >
-              <Text style={styles.menuItemIcon}>🚪</Text>
-              <Text style={styles.menuItemText}>로그아웃</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => {
-                setOpen(false);
-                onLogin();
-              }}
-            >
-              <Text style={styles.menuItemIcon}>🔑</Text>
-              <Text style={styles.menuItemText}>로그인</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={async () => {
+              setOpen(false);
+              await onLogout();
+            }}
+          >
+            <Text style={styles.menuItemIcon}>🚪</Text>
+            <Text style={styles.menuItemText}>로그아웃</Text>
+          </TouchableOpacity>
         </View>
       )}
     </>

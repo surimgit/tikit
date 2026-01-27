@@ -10,6 +10,7 @@ export const initialState: AppState = {
   },
   modal: { type: 'NONE' },
   isRefreshingMyInfo: false,
+  isScanning: false,
 };
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -81,6 +82,41 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         isRefreshingMyInfo: action.value,
       };
+
+    case 'OPEN_SCAN_MODAL':
+      // 중복 오픈 방지: 이미 SCANNER가 열려있으면 무시
+      if (state.modal.type === 'SCANNER') {
+        return state;
+      }
+      return {
+        ...state,
+        modal: {
+          type: 'SCANNER',
+          payload: {
+            purpose: action.purpose,
+            ...action.payload,
+          },
+          openedAt: Date.now(),
+        },
+        isScanning: true,
+      };
+
+    case 'CLOSE_SCAN_MODAL':
+      return {
+        ...state,
+        modal: { type: 'NONE' },
+        isScanning: false,
+      };
+
+    case 'SET_SCANNING':
+      return {
+        ...state,
+        isScanning: action.value,
+      };
+
+    case 'RESET_APP':
+      // 로그아웃 시 앱 상태를 완전히 초기화하여 MainLanding으로 돌아가게 함
+      return initialState;
 
     default:
       return state;

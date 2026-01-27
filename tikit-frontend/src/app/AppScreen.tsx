@@ -126,7 +126,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       return (
         <ExchangeFlow
           myCards={myCards}
-          onOpenScanner={() => dispatch({ type: 'OPEN_MODAL', modal: 'SCANNER' })}
+          onOpenScanner={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
           onNewCardExchanged={onNewCardExchanged}
           setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
           setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
@@ -143,7 +143,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           onRestoreCard={onRestoreCard}
           onPermanentDelete={onPermanentDelete}
           onOpenMap={() => dispatch({ type: 'NAVIGATE', view: 'map' })}
-          onScanCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CONTACT_SCANNER' })}
+          onScanCard={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
         />
       );
 

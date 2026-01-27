@@ -3,11 +3,10 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-na
 import { BusinessCard } from '@/types';
 import { CreateCardModal } from './CreateCardModal';
 import { CreateCardForm } from './CreateCardForm';
-import { CardScanner } from './CardScanner';
 import { API_BASE_URL } from '@/config/api';
 import { addMyCardStyles as styles } from '@/styles/addMyCard.styles';
 
-type Mode = 'idle' | 'chooser' | 'manual' | 'scan';
+type Mode = 'idle' | 'chooser' | 'manual';
 
 interface AddMyCardProps {
   accessToken?: string;
@@ -95,15 +94,6 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
     setMode('manual');
   };
 
-  const handleSelectScan = () => {
-    setMode('scan');
-  };
-
-  const handleScanComplete = (card: Partial<BusinessCard>) => {
-    setDraftCard(card);
-    setMode('manual');
-  };
-
   return (
     <View style={styles.container}>
       <View style={styles.card}>
@@ -118,7 +108,7 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
 
       {mode === 'chooser' && (
         <CreateCardModal
-          onSelectScan={handleSelectScan}
+          onSelectScan={handleSelectManual}
           onSelectManual={handleSelectManual}
           onClose={reset}
         />
@@ -130,10 +120,6 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
           onSave={submitCard}
           onBack={reset}
         />
-      )}
-
-      {mode === 'scan' && (
-        <CardScanner onScanComplete={handleScanComplete} onClose={reset} />
       )}
 
       {isSubmitting && (
