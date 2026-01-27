@@ -12,7 +12,8 @@ import { ExchangeComplete } from '@/components/ExchangeComplete';
 
 interface Props {
   myCards: Partial<BusinessCard>[];
-  onOpenScanner: () => void;
+  onOpenScanner: (myCardId?: number) => void;
+  onNavigateNFCExchange: (myCardId?: number) => void;
   onNewCardExchanged: (card: BusinessCard) => void;
   setSelectedCard: (card: BusinessCard) => void;
   setCurrentView: (view: ViewType) => void;
@@ -24,6 +25,7 @@ const styles = appStyles;
 export default function ExchangeFlow({
   myCards,
   onOpenScanner,
+  onNavigateNFCExchange,
   onNewCardExchanged,
   setSelectedCard,
   setCurrentView,
@@ -190,7 +192,7 @@ export default function ExchangeFlow({
           {exchangeSession.status === 'idle' && (
             <ExchangeCard
               cards={myCards}
-              onSwipeUp={handleSwipeUp}
+              onSwipeUp={(myCardId) => onNavigateNFCExchange(myCardId)}
               isReady={false}
               onCardClick={(index) => onSelectMyCard(index)}
               onCardChange={setActiveMyCardIndex}

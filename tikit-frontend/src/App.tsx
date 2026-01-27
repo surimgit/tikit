@@ -33,7 +33,7 @@ export default function App() {
   const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotifications(undefined, { isLoggedIn, accessToken });
 
   // Handlers
-  const { handleScanComplete, handleCreateCard, handleViewChange, handleUpdateCard, handleNotificationClick, handleLoginSuccess, handleRefreshMyInfo, handleDeleteCard, handleRestoreCard, handlePermanentDelete, handleDeleteMyCard } = useAppHandlers({
+  const { handleScanComplete, handleCreateCard, handleViewChange, handleUpdateCard, handleNotificationClick, handleLoginSuccess, handleRefreshMyInfo, handleDeleteCard, handleRestoreCard, handlePermanentDelete, handleDeleteMyCard, handleStartNFCExchange, handleCompleteNFCExchange } = useAppHandlers({
     state, dispatch, cards, setCards, myCards, setMyCards, accessToken, setMainCard, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, handleLogin, handleNormalLogin, handleSimpleLogin, handleLogout, notifications, markAsRead, markAllAsRead,
   });
 
@@ -67,6 +67,7 @@ export default function App() {
           cards={cards}
           myCards={myCards}
           notifications={notifications}
+          accessToken={accessToken}
           handleLogin={handleLogin}
           handleNormalLogin={handleNormalLogin}
           handleSimpleLogin={handleSimpleLogin}
@@ -106,6 +107,7 @@ export default function App() {
         onDeleteAllNotifications={deleteAll}
         onRefreshMyInfo={handleRefreshMyInfo}
         onDeleteMyCard={handleDeleteMyCard}
+        onCompleteNFCExchange={handleCompleteNFCExchange}
       />
     </View>
   );
