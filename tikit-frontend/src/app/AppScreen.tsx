@@ -14,6 +14,7 @@ import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 import { SignupScreen } from '@/screens/SignupScreen';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { FindIdScreen } from '@/screens/FindIdScreen';
+import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
 
 // 컴포넌트들
 import ExchangeFlow from '@/components/ExchangeFlow';
@@ -26,6 +27,7 @@ interface AppScreenProps {
   cards: BusinessCard[];
   myCards: Partial<BusinessCard>[];
   notifications: Notification[];
+  accessToken: string | null;
   // Handlers
   handleLogin: () => Promise<boolean>;
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
@@ -50,6 +52,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   cards,
   myCards,
   notifications,
+  accessToken,
   handleLogin,
   handleNormalLogin,
   handleSimpleLogin,
@@ -126,7 +129,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       return (
         <ExchangeFlow
           myCards={myCards}
-          onOpenScanner={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
+          onOpenScanner={(myCardId) => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })}
+          onNavigateNFCExchange={(myCardId) => dispatch({ type: 'NAVIGATE', view: 'nfc_exchange', payload: { myCardId } })}
           onNewCardExchanged={onNewCardExchanged}
           setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
           setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
@@ -182,6 +186,22 @@ export const AppScreen: React.FC<AppScreenProps> = ({
 
     case 'biometric':
       return <BiometricTest />;
+
+    case 'nfc_exchange':
+      const nfcExchangePayload = state.modal.payload;
+      const myCardId = nfcExchangePayload?.myCardId;
+      return (
+        <NFCExchangeInitiation
+          myCardId={myCardId || (myCards[0] as any)?.id}
+          myCards={myCards}
+          onCancel={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
+          onSuccess={(card) => {
+            onNewCardExchanged(card);
+            dispatch({ type: 'NAVIGATE', view: 'contacts' });
+          }}
+          accessToken={accessToken}
+        />
+      );
 
     default:
       return null;
