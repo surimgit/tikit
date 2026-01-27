@@ -8,7 +8,7 @@ import { CardDetail } from '@/screens/CardDetail';
 import { NotificationFeed } from '@/screens/NotificationFeed';
 import MapView from '@/screens/MapView';
 import { MyCardsCollection } from '@/screens/MyCardsCollection';
-import { ChatPage } from '@/screens/ChatPage';
+import { ChatRoomScreen } from '@/screens/ChatRoomScreen';
 import { BiometricTest } from '@/screens/BiometricTest';
 import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 import { SignupScreen } from '@/screens/SignupScreen';
@@ -178,7 +178,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       );
 
     case 'chat':
-      return <ChatPage />;
+      return <ChatRoomScreen route={{ params: { roomId: 0, partnerName: '채팅' } }} />;
 
     case 'biometric':
       return <BiometricTest />;
