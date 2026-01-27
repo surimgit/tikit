@@ -41,6 +41,10 @@ pipeline {
                             echo 'MYAPP_UPLOAD_KEY_ALIAS=my-key-alias' >> gradle.properties
                             echo 'MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
                             echo 'MYAPP_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+
+                            # 램을 1.5GB로 제한
+                            echo 'org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m' >> gradle.properties
+                            echo 'org.gradle.daemon=false' >> gradle.properties
                         """
                     }
                 }
