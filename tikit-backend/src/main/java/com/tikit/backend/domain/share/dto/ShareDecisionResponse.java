@@ -14,4 +14,12 @@ public record ShareDecisionResponse(
 
         @Schema(description = "내 명함첩 업데이트 ID", example = "42")
         Long walletUpdateId
-) {}
+) {
+        public static ShareDecisionResponse rejected(String requestId) {
+                return new ShareDecisionResponse(requestId, "REJECTED", null);
+        }
+
+        public static ShareDecisionResponse accepted(String requestId, long walletUpdateId) {
+                return new ShareDecisionResponse(requestId, "ACCEPTED", walletUpdateId);
+        }
+}

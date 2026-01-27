@@ -43,7 +43,7 @@ public class NotificationService {
     @Transactional
     public void notifyUser(long userId, NotificationType type, String title, String message, String relatedUrl){
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userID","not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userId", "not_found"));
 
         NotificationEntity saved = notificationRepository.save(
                 NotificationEntity.builder()

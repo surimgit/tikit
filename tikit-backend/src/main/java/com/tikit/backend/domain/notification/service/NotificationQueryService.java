@@ -91,8 +91,7 @@ public class NotificationQueryService {
      */
     private NotificationItem toItem(NotificationEntity entity) {
         if (entity == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL,
-                    "notification", "null_entity");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "notification", "null_entity");
         }
 
         String targetType = null;
