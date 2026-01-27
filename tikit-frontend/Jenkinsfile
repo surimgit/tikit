@@ -1,0 +1,80 @@
+pipeline {
+    agent any
+
+    environment {
+        ANDROID_HOME = "/opt/android-sdk-linux"
+        PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // SCM에서 가져오기로 설정하면 이 단계는 자동으로 처리되지만,
+                // 명시적으로 적어두는 것이 안전합니다.
+                git branch: 'be/feat-jenkins-front-S14P11E103-264', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+            }
+        }
+
+        stage('Install & Prebuild') {
+            steps {
+                echo '=== 1. 환경변수 주입 및 의존성 설치 ==='
+                dir('tikit-frontend') {
+                    // [수정됨] ID를 'frontend-env'로 지정했습니다.
+                    withCredentials([file(credentialsId: 'frontend-env', variable: 'ENV_FILE')]) {
+                        // 꺼낸 파일을 현재 폴더(tikit-frontend)의 .env로 복사
+                        sh 'cp $ENV_FILE .env'
+                    }
+                    
+                    // 파일 잘 들어갔는지 확인 (내용은 보안상 안 나옴)
+                    sh 'ls -al .env'
+
+                    sh 'npm install --legacy-peer-deps'
+                    // 따옴표 하나!
+                    sh 'npx expo prebuild --platform android'
+                }
+            }
+        }
+
+        stage('Inject Keystore') {
+            steps {
+                echo '=== 3. 키스토어 주입 ==='
+                dir('tikit-frontend/android') {
+                    sh "echo 'sdk.dir=$ANDROID_HOME' > local.properties"
+
+                    withCredentials([
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_FILE'),
+                        string(credentialsId: 'android-keystore-pass', variable: 'KEYSTORE_PASS')
+                    ]) {
+                        sh 'cp $KEYSTORE_FILE app/my-upload-key.keystore'
+                        sh """
+                            echo 'MYAPP_UPLOAD_STORE_FILE=my-upload-key.keystore' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_ALIAS=my-key-alias' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+
+                            # 램을 1.5GB로 제한
+                            echo 'org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m' >> gradle.properties
+                            echo 'org.gradle.daemon=false' >> gradle.properties
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Build APK') {
+            steps {
+                echo '=== 4. APK 빌드 ==='
+                dir('tikit-frontend/android') {
+                    sh 'chmod +x gradlew'
+                    sh './gradlew assembleRelease'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                archiveArtifacts artifacts: 'tikit-frontend/android/app/build/outputs/apk/release/*.apk', fingerprint: true
+            }
+        }
+    }
+}
