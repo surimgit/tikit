@@ -80,4 +80,48 @@ pipeline {
             }
         }
     }
+
+    post {
+        success {
+            script {
+                def author = sh(script: "git show -s --pretty=%an", returnStdout: true).trim()
+                def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
+                def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
+
+                def msg = "#### 🚀 Backend 빌드 & 배포 성공!\n" +
+                          "**프로젝트:** ${env.JOB_NAME}\n" +
+                          "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                          "**브랜치:** `${branch}`\n" +
+                          "**작성자:** ${author}\n" +
+                          "**커밋:** ${message}\n" +
+                          "**시간:** ${currentBuild.durationString}\n\n" +
+                          "[🔗 Jenkins 로그 확인](${env.BUILD_URL})"
+                
+                mattermostSend (
+                    color: "#00c853", 
+                    message: msg,
+                    endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy" 
+                )
+            }
+        }
+        failure {
+            script {
+                def author = sh(script: "git show -s --pretty=%an", returnStdout: true).trim()
+                def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
+                
+                def msg = "#### 💣 Backend 빌드 실패...\n" +
+                          "**프로젝트:** ${env.JOB_NAME}\n" +
+                          "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                          "**브랜치:** `${branch}`\n" +
+                          "**작성자:** ${author}\n" +
+                          "[🔗 에러 로그 확인](${env.BUILD_URL}console)"
+                
+                mattermostSend (
+                    color: "#d50000",
+                    message: msg,
+                    endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"
+                )
+            }
+        }
+    }
 }
