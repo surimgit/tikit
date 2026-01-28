@@ -180,14 +180,15 @@ export function NFCExchange({
 		try {
 			console.log('[NFC] Reader Mode activated');
 			
-			// Create a race between NFC read and timeout (3 seconds)
+			// Create a race between NFC read and timeout (1 seconds)
+			// 시간 조정을 하려면 setTimeout의 값을 변경하세요
 			try {
 				await Promise.race([
 					NfcManager.requestTechnology(NfcTech.Ndef, {
 						alertMessage: '휴대폰을 맞대세요 (Reader)',
 					}),
 					new Promise((_, reject) => 
-						setTimeout(() => reject(new Error('Reader mode timeout')), 3000)
+						setTimeout(() => reject(new Error('Reader mode timeout')), 1000)
 					),
 				]);
 			} catch (timeoutErr: any) {
@@ -270,7 +271,7 @@ export function NFCExchange({
 						alertMessage: '휴대폰을 맞대세요 (HCE)',
 					}),
 					new Promise((_, reject) => 
-						setTimeout(() => reject(new Error('HCE mode timeout')), 3000)
+						setTimeout(() => reject(new Error('HCE mode timeout')), 1000)
 					),
 				]);
 			} catch (timeoutErr: any) {

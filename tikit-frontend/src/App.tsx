@@ -16,6 +16,8 @@ import { BottomNav } from '@/components/BottomNav';
 // Hooks
 import { useKakaoAuth } from '@/hooks/useKakaoAuth';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useFCMMessaging } from '@/hooks/useFCMMessaging';
+import { useStompMessaging } from '@/hooks/useStompMessaging';
 import { useMyCards } from '@/hooks/useMyCards';
 import { useLoginHandler } from '@/hooks/useLoginHandler';
 import { useLogoutHandler } from '@/hooks/useLogoutHandler';
@@ -31,6 +33,12 @@ export default function App() {
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn } = useKakaoAuth();
   const { myCards, setMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
   const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotifications(undefined, { isLoggedIn, accessToken });
+  
+  // FCM 메시지 리스너 - 명함 교환 알림 자동 처리
+  useFCMMessaging(cards, setCards, { isLoggedIn, accessToken });
+  
+  // STOMP 메시지 리스너 - WS 실시간 알림 처리 + wallet sync
+  useStompMessaging(setCards, { isLoggedIn, accessToken });
 
   // Handlers
   const { handleScanComplete, handleCreateCard, handleViewChange, handleUpdateCard, handleNotificationClick, handleLoginSuccess, handleRefreshMyInfo, handleDeleteCard, handleRestoreCard, handlePermanentDelete, handleDeleteMyCard } = useAppHandlers({
