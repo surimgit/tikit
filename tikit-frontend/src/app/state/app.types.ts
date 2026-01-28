@@ -41,6 +41,12 @@ export interface AppState {
   modal: ModalState;
   isRefreshingMyInfo: boolean;
   isScanning?: boolean; // 스캔 진행 중 플래그
+  user?: {
+    id?: number;
+    email?: string;
+    name?: string;
+  };
+  accessToken?: string;
 }
 
 export type AppAction =
