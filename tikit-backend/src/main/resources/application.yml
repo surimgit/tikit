@@ -30,7 +30,7 @@ spring:
 # Security (JWT)
 jwt:
   secret: ${JWT_SECRET:default-jwt-secret-key-please-change-in-production}
-  access-minutes: ${JWT_ACCESS_MINUTES:30}
+  access-minutes: ${JWT_ACCESS_MINUTES:2880}
   refresh-days: ${JWT_REFRESH_DAYS:14}
 
 # OAuth (Kakao)
