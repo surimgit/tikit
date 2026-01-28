@@ -1,0 +1,116 @@
+import { useEffect } from 'react';
+import messaging from '@react-native-firebase/messaging';
+import { BusinessCard } from '@/types/index';
+
+interface UseFCMMessagingOptions {
+  isLoggedIn?: boolean;
+  accessToken?: string | null;
+  onCardReceived?: (card: BusinessCard) => void;
+}
+
+export function useFCMMessaging(
+  cards: BusinessCard[],
+  setCards: (cards: BusinessCard[]) => void,
+  options?: UseFCMMessagingOptions
+) {
+  useEffect(() => {
+    if (!options?.isLoggedIn || !options?.accessToken) return;
+
+    // 1. 포그라운드 메시지 처리 (앱이 열려있을 때)
+    const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
+      console.log('[FCM] 포그라운드 메시지 수신:', remoteMessage);
+
+      // 명함 교환 알림 처리
+      if (remoteMessage.data?.type === 'CARD_EXCHANGE') {
+        const partnerCardData = remoteMessage.data;
+        
+        // 서버에서 보낸 명함 데이터를 앱 카드 형식으로 변환
+        const newCard: BusinessCard = {
+          id: partnerCardData.cardId || Date.now().toString(),
+          name: partnerCardData.partnerName || '',
+          company: partnerCardData.company || '',
+          position: partnerCardData.position || '',
+          email: partnerCardData.email || '',
+          phone: partnerCardData.phone || '',
+          exchangedAt: new Date(),
+          location: {
+            lat: 37.5219,
+            lng: 126.9245,
+            address: '(교환 위치)',
+          },
+        } as BusinessCard;
+
+        // cards 배열에 추가
+        setCards([newCard, ...cards]);
+        console.log('[FCM] ✅ 명함 자동 추가:', newCard);
+
+        if (options.onCardReceived) {
+          options.onCardReceived(newCard);
+        }
+      }
+    });
+
+    // 2. 백그라운드에서 알림 클릭 처리 (앱을 닫았을 때)
+    const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp(remoteMessage => {
+      console.log('[FCM] 백그라운드 알림 클릭:', remoteMessage);
+
+      if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
+        const partnerCardData = remoteMessage.data;
+        
+        const newCard: BusinessCard = {
+          id: partnerCardData.cardId || Date.now().toString(),
+          name: partnerCardData.partnerName || '',
+          company: partnerCardData.company || '',
+          position: partnerCardData.position || '',
+          email: partnerCardData.email || '',
+          phone: partnerCardData.phone || '',
+          exchangedAt: new Date(),
+          location: {
+            lat: 37.5219,
+            lng: 126.9245,
+            address: '(교환 위치)',
+          },
+        } as BusinessCard;
+
+        setCards([newCard, ...cards]);
+        console.log('[FCM] ✅ 백그라운드에서 명함 추가:', newCard);
+      }
+    });
+
+    // 3. 초기화 때 알림 확인 (앱이 완전히 닫혔다가 알림으로 열릴 때)
+    messaging()
+      .getInitialNotification()
+      .then(remoteMessage => {
+        if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
+          console.log('[FCM] 초기화 알림:', remoteMessage);
+
+          const partnerCardData = remoteMessage.data;
+          
+          const newCard: BusinessCard = {
+            id: partnerCardData.cardId || Date.now().toString(),
+            name: partnerCardData.partnerName || '',
+            company: partnerCardData.company || '',
+            position: partnerCardData.position || '',
+            email: partnerCardData.email || '',
+            phone: partnerCardData.phone || '',
+            exchangedAt: new Date(),
+            location: {
+              lat: 37.5219,
+              lng: 126.9245,
+              address: '(교환 위치)',
+            },
+          } as BusinessCard;
+
+          setCards([newCard, ...cards]);
+          console.log('[FCM] ✅ 초기화 시 명함 추가:', newCard);
+        }
+      })
+      .catch(error => console.error('[FCM] 초기화 알림 에러:', error));
+
+    // 정리 함수
+    return () => {
+      unsubscribeForeground();
+      unsubscribeBackgroundClick();
+    };
+  }, [options?.isLoggedIn, options?.accessToken, cards, setCards, options]);
+}
