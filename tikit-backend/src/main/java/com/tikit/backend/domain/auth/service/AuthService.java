@@ -5,10 +5,14 @@ import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.domain.auth.dto.*;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
+import com.tikit.backend.domain.wallet.entity.WalletSyncState;
+import com.tikit.backend.domain.wallet.repository.WalletSyncStateRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 /**
  * Auth 서비스.
@@ -23,6 +27,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final KakaoOAuthService kakaoOAuthService;
+    private final WalletSyncStateRepository walletSyncStateRepository;
 
     /**
      * 회원가입 처리.
@@ -67,12 +72,41 @@ public class AuthService {
                 .deviceUuid(req.deviceUuid())
                 .build());
 
+        initWalletSyncState(saved);
+
         return new SignUpResponse(
                 saved.getUserId(),
                 saved.getLoginId(),
                 saved.getEmail(),
                 saved.getName()
         );
+    }
+
+    /**
+     * 회원가입(신규 사용자) 직후 명함첩 동기화 상태를 초기 생성한다.
+     *
+     * <p>wallet_sync_state는 owner_id가 PK이므로 신규 유저는 기본 row가 반드시 필요하다.</p>
+     *
+     * @param user 생성된 사용자 엔티티
+     */
+    private void initWalletSyncState(User user) {
+        if (user == null || user.getUserId() == null) {
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
+        }
+
+        if (walletSyncStateRepository.findById(user.getUserId()).isPresent()) {
+            return;
+        }
+
+        WalletSyncState state = WalletSyncState.builder()
+                .ownerId(user.getUserId())
+                .owner(user)
+                .lastUpdateId(0L)          // DDL default 0
+                .pendingCardIds("[]")      // JSON Array 기본값
+                .occurredAt(LocalDateTime.now())
+                .build();
+
+        walletSyncStateRepository.save(state);
     }
 
 
@@ -177,16 +211,21 @@ public class AuthService {
 
         String loginId = "kakao:" + kakaoUser.kakaoId();
 
-        User user = userRepository.findByLoginId(loginId)
-                .orElseGet(() -> userRepository.save(User.builder()
-                        .loginId(loginId)
-                        .password(passwordEncoder.encode("kakao-oauth"))
-                        .name(kakaoUser.name() == null ? "KakaoUser" : kakaoUser.name())
-                        .email(kakaoUser.email())
-                        .phoneNumber(null)
-                        .provider("KAKAO")
-                        .deviceUuid(null)
-                        .build()));
+        User user = userRepository.findByLoginId(loginId).orElse(null);
+        if (user == null) {
+            user = userRepository.save(User.builder()
+                    .loginId(loginId)
+                    .password(passwordEncoder.encode("kakao-oauth"))
+                    .name(kakaoUser.name() == null ? "KakaoUser" : kakaoUser.name())
+                    .email(kakaoUser.email())
+                    .phoneNumber(null)
+                    .provider("KAKAO")
+                    .deviceUuid(null)
+                    .build());
+
+            // 신규 생성된 사용자만 wallet 생성
+            initWalletSyncState(user);
+        }
 
         var tp = tokenService.issue(user);
         return new KakaoCallbackResponse(
@@ -225,16 +264,22 @@ public class AuthService {
 
         String loginId = "kakao:" + kakaoUser.kakaoId();
 
-        User user = userRepository.findByLoginId(loginId)
-                .orElseGet(() -> userRepository.save(User.builder()
-                        .loginId(loginId)
-                        .password(passwordEncoder.encode("kakao-oauth"))
-                        .name(kakaoUser.name() == null ? "KakaoUser" : kakaoUser.name())
-                        .email(kakaoUser.email())
-                        .phoneNumber(null)
-                        .provider("KAKAO")
-                        .deviceUuid(null)
-                        .build()));
+        final boolean[] created = {false};
+        User user = userRepository.findByLoginId(loginId).orElse(null);
+        if (user == null) {
+            user = userRepository.save(User.builder()
+                    .loginId(loginId)
+                    .password(passwordEncoder.encode("kakao-oauth"))
+                    .name(kakaoUser.name() == null ? "KakaoUser" : kakaoUser.name())
+                    .email(kakaoUser.email())
+                    .phoneNumber(null)
+                    .provider("KAKAO")
+                    .deviceUuid(null)
+                    .build());
+
+            // 신규 생성된 사용자만 Wallet 생성
+            initWalletSyncState(user);
+        }
 
         var tp = tokenService.issue(user);
         return new KakaoTokenExchangeResponse(

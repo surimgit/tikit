@@ -139,18 +139,18 @@ public class KakaoOAuthService {
     public record KakaoUserInfo(String kakaoId, String email, String name) {}
 
     /**
-     * 카카오 authorize URL 생성.
+     * 카카오 authorize URL 생성 - 미구현 예정
      */
     public String buildAuthorizeUrl(String redirectUri, String state, String scope, String prompt) {
-        // TODO: client_id/redirect_uri/response_type=code 조합
+        // TODO: client_id/redirect_uri/response_type=code -미구현으로 처리할 예정
         return "https://kauth.kakao.com/oauth/authorize?...";
     }
 
     /**
-     * 인가 코드 -> 사용자 정보 교환.
+     * 인가 코드 -> 사용자 정보 교환. - 미구현 예정
      */
     public KakaoUserInfo exchangeCode(String code) {
-        // TODO: code -> access_token -> user info 요청
+        // TODO: code -> access_token -> user info 요청 - 미구현으로 처리할 예정
         return new KakaoUserInfo("kakao-uid", null, "KakaoUser");
     }
 }

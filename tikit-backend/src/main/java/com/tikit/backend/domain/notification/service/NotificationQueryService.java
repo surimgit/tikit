@@ -76,7 +76,7 @@ public class NotificationQueryService {
      * 알림 상세 조회
      */
     @Transactional(readOnly = true)
-    public com.tikit.backend.domain.notification.dto.NotificationDetailResponse detail(long userId, long
+    public NotificationDetailResponse detail(long userId, long
             notificationId) {
         NotificationEntity entity = notificationRepository
                 .findByNotificationIdAndUser_UserId(notificationId, userId)
