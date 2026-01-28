@@ -41,6 +41,10 @@ echo "🐳 [Docker] Starting $NEW_COLOR container..."
 # [핵심 수정 ⭐] --no-deps: DB/Redis 재시작 방지 (이거 없으면 DB 충돌남)
 $DOCKER_CMD -f $DOCKER_COMPOSE_FILE up -d --build --no-deps backend-dev-$NEW_COLOR
 
+# [핵심 수정 ⭐] 배포할 자리에 좀비 컨테이너가 있으면 강제 삭제하고 시작
+echo "🧹 [Clean] Removing pending $NEW_COLOR container..."
+docker rm -f tikit-backend-dev-$NEW_COLOR 2>/dev/null || true
+
 # 3. 헬스 체크 (Health Check)
 echo "🏥 [Health Check] Waiting for server to be ready..."
 sleep 10  # 스프링 부트 시동 시간 대기
