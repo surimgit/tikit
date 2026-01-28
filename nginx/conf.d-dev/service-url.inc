@@ -1,0 +1,1 @@
+set $service_url http://tikit-backend-dev-blue:8080;
