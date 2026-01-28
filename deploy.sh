@@ -33,10 +33,16 @@ fi
 
 echo "🔄 [Switch] Current: $CURRENT_COLOR -> New: $NEW_COLOR"
 
-# 2. Start new container
+# Check for docker compose availability
+if docker compose version >/dev/null 2>&1; then
+    DOCKER_CMD="docker compose"
+else
+    DOCKER_CMD="docker-compose"
+fi
+
 echo "🐳 [Docker] Starting $NEW_COLOR container..."
-# Command fixed: docker-compose -> docker compose
-docker compose -f $DOCKER_COMPOSE_FILE up -d --build backend-dev-$NEW_COLOR
+# Command fixed: use detected command
+$DOCKER_CMD -f $DOCKER_COMPOSE_FILE up -d --build backend-dev-$NEW_COLOR
 
 # 3. Health Check
 echo "🏥 [Health Check] Waiting for server to be ready..."
