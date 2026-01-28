@@ -89,13 +89,13 @@ pipeline {
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
 
                 def msg = "#### 🚀 Backend 빌드 & 배포 성공!\n" +
-                          "**프로젝트:** ${env.JOB_NAME}\n" +
-                          "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
-                          "**브랜치:** `${branch}`\n" +
-                          "**작성자:** ${author}\n" +
-                          "**커밋:** ${message}\n" +
-                          "**시간:** ${currentBuild.durationString}\n\n" +
-                          "[🔗 Jenkins 로그 확인](${env.BUILD_URL})"
+                        "**프로젝트:** ${env.JOB_NAME}\n" +
+                        "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                        "**브랜치:** `${branch}`\n" +
+                        "**작성자:** ${author}\n" +
+                        "**커밋:** ${message}\n" +
+                        "**시간:** ${currentBuild.durationString}\n\n" +
+                        "[🔗 Jenkins 로그 확인](${env.BUILD_URL})"
                 
                 mattermostSend (
                     color: "#00c853", 
@@ -112,13 +112,13 @@ pipeline {
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
                 
                 def msg = "#### 💣 Backend 빌드 실패...\n" +
-                          "**프로젝트:** ${env.JOB_NAME}\n" +
-                          "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
-                          "**브랜치:** `${branch}`\n" +
-                          "**작성자:** ${author}\n" +
-                          "**커밋:** ${message}\n" +
-                          "**시간:** ${currentBuild.durationString}\n\n" +
-                          "[🔗 에러 로그 확인](${env.BUILD_URL}console)"
+                        "**프로젝트:** ${env.JOB_NAME}\n" +
+                        "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                        "**브랜치:** `${branch}`\n" +
+                        "**작성자:** ${author}\n" +
+                        "**커밋:** ${message}\n" +
+                        "**시간:** ${currentBuild.durationString}\n\n" +
+                        "[🔗 에러 로그 확인](${env.BUILD_URL}console)"
                 
                 mattermostSend (
                     color: "#d50000",
