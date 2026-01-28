@@ -60,7 +60,6 @@ public class SwaggerConfig {
                                         .bearerFormat("JWT")
                         )
                 )
-                .addSecurityItem(securityRequirement)
                 .addServersItem(new io.swagger.v3.oas.models.servers.Server()
                         .url("https://i14e103.p.ssafy.io:8443")
                         .description("Tikit Dev Server (HTTPS 8443)"))
