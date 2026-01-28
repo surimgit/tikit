@@ -27,4 +27,10 @@ public interface RelationRepository extends JpaRepository<Relation, Long> {
      * 특정 사용자의 관계 중 특정 상태 제외 조회.
      */
     List<Relation> findByOwner_UserIdAndStatusNot(Long ownerId, RelationStatus status);
+
+    /**
+     * CardId랑 연관되어있는 owner_id 조회
+     * 그 카드를 가지고 있는 유저들
+     * */
+    List<Relation> findByTargetCard_CardId(Long cardId);
 }

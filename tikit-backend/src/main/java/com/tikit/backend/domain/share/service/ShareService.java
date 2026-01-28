@@ -40,6 +40,13 @@ public class ShareService {
     private static final String SHARE_CODE_INDEX_PREFIX = "share:code:index:";
     private static final String SHARE_REQUEST_INDEX_PREFIX = "share:req:index:";
 
+    private static final Duration NEW_CARD_REQUEST_TTL = Duration.ofDays(7);
+    private static final Duration NEW_CARD_REJECT_TTL = Duration.ofDays(3);
+
+    private static final String NEW_CARD_REQ_KEY_PREFIX = "share:newcard:req:";
+    private static final String NEW_CARD_REQ_INDEX_PREFIX = "share:newcard:req:index:";
+    private static final String NEW_CARD_REJECT_PREFIX = "share:newcard:reject:";
+
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private final CardRepository cardRepository;
@@ -221,6 +228,115 @@ public class ShareService {
         return ShareDecisionResponse.accepted(requestId,updateId);
     }
 
+    /**
+     * 새 명함 공유 요청 생성
+     *
+     * <p>baseCardId를 기준으로 연결된 사용자(owner)에게 newCardId 공유 요청을 만든다.</p>
+     * <p>중복 요청은 7일 내 요청이 있으면 스킵하며, 거절 쿨다운은 3일이다.</p>
+     *
+     * @param requesterUserId 요청자 사용자 ID
+     * @param baseCardId 기준 카드 ID
+     * @param newCardId 새 카드 ID
+     * @return 요청 생성/스킵 결과
+     */
+    @Transactional
+    public NewCardShareCreateResult createNewCardShareRequests(
+            long requesterUserId, Long baseCardId, Long newCardId
+    ){
+        if(baseCardId == null || newCardId == null){
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"CardId","required");
+        }
+        //새 카드 소유 검증
+        cardRepository.findByCardIdAndOwner_UserId(newCardId,requesterUserId)
+                .orElseThrow(()->new ApiException(ErrorCode.ERR_NOT_FOUND,"newCardId","not_found"));
+
+        //기존 카드 존재 확인
+        cardRepository.findById(baseCardId)
+                .orElseThrow(()-> new ApiException(ErrorCode.ERR_NOT_FOUND,"baseCardId","not_found"));
+
+        List<Relation> relations = relationRepository.findByTargetCard_CardId(baseCardId);
+
+        int requestCount = 0;
+        int skippedCount = 0;
+
+        for(Relation r : relations){
+            Long targetUserId = r.getOwner().getUserId();
+
+            //자기 자신은 제외
+            if(targetUserId.equals(requesterUserId)){
+                skippedCount++;
+                continue;
+            }
+
+            //최근 7일 내 동일 요청 중복 체크
+            String indexKey = NEW_CARD_REQ_INDEX_PREFIX + targetUserId + ":" + baseCardId + ":" + newCardId;
+            String existing = redisTemplate.opsForValue().get(indexKey);
+            if(existing != null && !existing.isBlank()){
+                skippedCount++;
+                continue;
+            }
+
+            //최근 3일 거절 쿨다운 체크
+            String rejectKey = NEW_CARD_REJECT_PREFIX + targetUserId + ":" + baseCardId + ":" + newCardId;
+            if(Boolean.TRUE.equals(redisTemplate.hasKey(rejectKey))){
+                skippedCount++;
+                continue;
+            }
+
+            String requestId = generateUniqueNewCardRequestId();
+
+            NewCardShareRequestPayload payload = new NewCardShareRequestPayload(
+                    requestId,
+                    baseCardId,
+                    newCardId,
+                    requesterUserId,
+                    targetUserId,
+                    Instant.now(),
+                    Instant.now().plus(NEW_CARD_REQUEST_TTL),
+                    "PENDING"
+            );
+
+            saveWithTtl(NEW_CARD_REQ_KEY_PREFIX + requestId, writeJson(payload), NEW_CARD_REQUEST_TTL);
+            saveWithTtl(indexKey,requestId,NEW_CARD_REQUEST_TTL);
+
+            //알림 발송
+            notificationService.notifyUser(
+                    targetUserId,
+                    NotificationType.CARD_SHARE_REQUEST,
+                    "새 명함 공유 요청",
+                    "새로 만든 명함을 공유할지 요청이 도착했습니다.",
+                    "SHARE_REQUEST:"+requestId
+            );
+            requestCount++;
+        }
+        return new NewCardShareCreateResult(requestCount,skippedCount);
+    }
+
+    /**
+     * 새 명함 공유 요청 수락/거절
+     *
+     * <p>ACCEPT 시 관계를 생성하고 wallet_sync_state를 갱신한다.</p>
+     *
+     * @param userId 결정 사용자 ID
+     * @param requestId 요청 ID
+     * @param decision ACCEPT/REJECT
+     * @return 결정 결과
+     */
+    @Transactional
+    public NewCardShareDecisionResponse decideNewCardShareRequests(
+        long userId, String requestId, String decision
+    ){
+        if(requestId == null || requestId.isBlank()){
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"requestId","required");
+        }
+    }
+
+
+
+    /**
+     * 새 명함 요청 생성 결과
+     */
+    public record NewCardShareCreateResult(int requestCount, int skippedCount) {}
 
     // 유니크 4자리 공유 코드 생성 (Redis setIfAbsent로 유니크 보장)
     private int generateUniqueShareCode() {
@@ -246,6 +362,23 @@ public class ShareService {
 
             Boolean ok = redisTemplate.opsForValue().setIfAbsent(
                     key, "", REQUEST_TTL
+            );
+            if (Boolean.TRUE.equals(ok)) {
+                return id;
+            }
+        }
+    }
+
+    /**
+     * 요청 ID 생성(새 명함 공유 요청)
+     */
+    private String generateUniqueNewCardRequestId() {
+        while (true) {
+            String id = "newreq_" + randomBase62(20);
+            String key = NEW_CARD_REQ_KEY_PREFIX + id;
+
+            Boolean ok = redisTemplate.opsForValue().setIfAbsent(
+                    key, "", NEW_CARD_REQUEST_TTL
             );
             if (Boolean.TRUE.equals(ok)) {
                 return id;
