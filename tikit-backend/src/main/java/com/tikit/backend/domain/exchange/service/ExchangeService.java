@@ -12,6 +12,8 @@ import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateRequest;
 import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
 import com.tikit.backend.domain.exchange.entity.ExchangeSession;
 import com.tikit.backend.domain.exchange.entity.ExchangeSessionStatus;
+import com.tikit.backend.domain.notification.entity.NotificationType;
+import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import com.tikit.backend.domain.wallet.entity.Relation;
@@ -46,12 +48,14 @@ public class ExchangeService {
     private final CardRepository cardRepository;
     private final RelationRepository relationRepository;
     private final WalletSyncStateRepository walletSyncStateRepository;
+    private final NotificationService notificationService;
 
     /**
-     * 교환 세션 생성
-     * {@code (long userId, ExchangeSessionCreateRequest req)}
-     * {@code retrun ExchangeSessionCreateResponse}
-     * */
+     * 교환 요청 즉시 확정 처리.
+     *
+     * <p>이미 교환된 관계면 재요청으로 간주하고 200/CONFIRMED를 반환한다.
+     * (idempotent 처리)</p>
+     */
     @Transactional
     public ExchangeSessionCreateResponse createSession(long userId, ExchangeSessionCreateRequest req){
         if (req.partnerUserId() == null) {
@@ -64,36 +68,78 @@ public class ExchangeService {
             throw new ApiException(ErrorCode.ERR_VALIDATION, "cardId", "required");
         }
 
-        // 내 카드 존재 검증
-        Card myCard = cardRepository.findByCardIdAndOwner_UserId(req.myCardId(), userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
-
-        // 상대 카드 존재 검증
+        // 1) partnerCardId 소유자가 partnerUserId인지 최우선 검증
         Card partnerCard = cardRepository.findById(req.partnerCardId())
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerCardId", "not_found"));
 
-        String sessionId = UUID.randomUUID().toString();
-        String myCode = generateOneTimeCode();
-        String partnerCode = generateOneTimeCode();
+        if (partnerCard.getOwner() == null
+                || !partnerCard.getOwner().getUserId().equals(req.partnerUserId())) {
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "partnerCardId", "not_owner");
+        }
 
-        ExchangeSession session = ExchangeSession.builder()
-                .sessionId(sessionId)
-                .creatorUserId(userId)
-                .partnerUserId(req.partnerUserId())
-                .creatorCardId(myCard.getCardId())
-                .partnerCardId(partnerCard.getCardId())
-                .status(ExchangeSessionStatus.PENDING)
-                .expiresAt(Instant.now().plus(SESSION_TTL))
-                .build();
+        // 2) partnerUserId 존재 확인
+        userRepository.findById(req.partnerUserId())
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
 
-        session.getCodeHashes().put(userId, hashOneTimeCode(myCode));
-        session.getCodeHashes().put(req.partnerUserId(), hashOneTimeCode(partnerCode));
+        // 3) myCardId 소유 확인
+        Card myCard = cardRepository.findByCardIdAndOwner_UserId(req.myCardId(), userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
 
-        saveSession(session,SESSION_TTL);
+        // 4) 이미 연결된 관계면 409
+        // 이미 연결된 관계라면 재요청으로 간주하고 200 OK + CONFIRMED 반환
+        if (relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId,
+                partnerCard.getCardId()).isPresent()) {
 
-        //TODO : 알림(FCM/WS) 준비되면 상대에게 partnerCode 전달
+            //본인 알람
+            notificationService.notifyUser(
+                    userId,
+                    NotificationType.CARD_UPDATED,
+                    "명함 교환 완료",
+                    "이미 교환된 명함입니다.",
+                    "EXCHANGE:" + partnerCard.getCardId()
+            );
 
-        return new ExchangeSessionCreateResponse(sessionId, myCode, session.getExpiresAt().toString());
+            // 파트너 알람
+            notificationService.notifyUser(
+                    req.partnerUserId(),
+                    NotificationType.CARD_UPDATED,
+                    "명함 교환 완료",
+                    "이미 교환된 명함입니다.",
+                    "EXCHANGE:" + myCard.getCardId()
+            );
+            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+        }
+
+        // 5) 관계 연결 + sync 업데이트 (양방향)
+        User userA = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "userId", "not_found"));
+        User userB = userRepository.findById(req.partnerUserId())
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
+
+        upsertRelation(userA, partnerCard);
+        upsertRelation(userB, myCard);
+
+        markWalletUpdated(userA, partnerCard.getCardId());
+        markWalletUpdated(userB, myCard.getCardId());
+
+        // 6) 알림 전송 (WS/FCM)
+        notificationService.notifyUser(
+                req.partnerUserId(),
+                NotificationType.CARD_UPDATED,
+                "명함 교환 완료",
+                "새 명함이 도착했습니다.",
+                "EXCHANGE:" + myCard.getCardId()
+        );
+        notificationService.notifyUser(
+                userId,
+                NotificationType.CARD_UPDATED,
+                "명함 교환 완료",
+                "새 명함이 도착했습니다.",
+                "EXCHANGE:" + partnerCard.getCardId()
+        );
+
+        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+
     }
     /**
      * 교환 확정(상대 1회 코드 검증).
