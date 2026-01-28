@@ -346,7 +346,6 @@ public class ExchangeService {
 
         WalletSyncState state = walletSyncStateRepository.findById(owner.getUserId())
                 .orElseGet(() -> WalletSyncState.builder()
-                        .ownerId(owner.getUserId())
                         .owner(owner)
                         .lastUpdateId(0L)
                         .pendingCardIds("[]")
