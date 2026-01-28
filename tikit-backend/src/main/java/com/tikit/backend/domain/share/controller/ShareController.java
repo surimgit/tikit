@@ -155,6 +155,51 @@ public class ShareController {
         ));
     }
 
+    /**
+     * 새 명함 공유 요청 생성
+     *
+     * <p>baseCardId가 없으면 no-op으로 200 OK 반환한다.</p>
+     */
+    @Operation(
+            summary = "새 명함 공유 요청 생성",
+            description = """
+                  baseCardId를 기준으로 연결된 사용자(owner)들에게
+                  newCardId를 공유할지 요청을 생성한다.
+                  baseCardId가 없으면 no-op으로 200 OK 반환한다.
+                  """,
+            operationId = "SHARE-NEW-01",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "요청 생성/스킵 결과",
+                    content = @Content(schema = @Schema(implementation = NewCardShareCreateResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 값 검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/requests/new-card")
+    public ApiResponse<NewCardShareCreateResponse> createNewCardShareRequests(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody NewCardShareRequest req
+    ){
+        long userId = parseUserId(jwt);
+        //baseCardId 미선택이면 no-op
+        if(req == null || req.baseCardId() == null){
+            return ApiResponse.ok(new NewCardShareCreateResponse(0,0));
+        }
+
+        var res = shareService.createNewCardShareRequests(
+
+        );
+    }
+
 
     //jwt 토큰 파싱 메서드
     private long parseUserId(Jwt jwt) {

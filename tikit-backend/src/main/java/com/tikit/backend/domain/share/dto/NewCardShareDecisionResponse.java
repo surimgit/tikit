@@ -15,4 +15,12 @@ public record NewCardShareDecisionResponse(
 
         @Schema(description = "수락 시 갱신된 wallet update id", example = "12")
         Long walletUpdateId
-) {}
+) {
+        public static NewCardShareDecisionResponse accepted(String requestId, long updateId) {
+                return new NewCardShareDecisionResponse(requestId, "ACCEPTED", updateId);
+        }
+
+        public static NewCardShareDecisionResponse rejected(String requestId) {
+                return new NewCardShareDecisionResponse(requestId, "REJECTED", null);
+        }
+}
