@@ -131,6 +131,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
           setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
           onSelectMyCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+          myUserId={state.user?.id}
+          accessToken={state.accessToken}
         />
       );
 
