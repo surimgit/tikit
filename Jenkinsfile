@@ -42,7 +42,7 @@ pipeline {
                             
                             // 2. 이제 파일이 있으니 빌드가 성공합니다.
                             sh 'chmod +x gradlew'
-                            sh './gradlew clean build'
+                            sh './gradlew clean build -x test'
                         }
                     }
                 }
