@@ -32,8 +32,8 @@ pipeline {
                 dir("${BACKEND_DIR}") {
                     withCredentials([file(credentialsId: 'firebase-key', variable: 'FIREBASE_KEY')]) {
                         script {
-                            // 1. Firebase 키 복사
-                            sh 'cp $ENV_FIREBASE_KEY src/main/resources/firebase-key.json' || echo "Firebase Key Copy Warning (Check Path)"
+                            // 1. Firebase 키 복사 (변수명 일치: $FIREBASE_KEY)
+                            sh 'cp $FIREBASE_KEY src/main/resources/firebase-key.json'
                             
                             // 2. Gradle 권한 부여 및 빌드 (테스트 제외 -x test 필수)
                             sh 'chmod +x gradlew'
