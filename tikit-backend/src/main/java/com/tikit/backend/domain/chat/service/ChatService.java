@@ -1,11 +1,9 @@
 package com.tikit.backend.domain.chat.service;
 
+import com.tikit.backend.common.fcm.FcmService;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
-import com.tikit.backend.domain.chat.dto.ChatMessageDto;
-import com.tikit.backend.domain.chat.dto.ChatRoomListDto;
-import com.tikit.backend.domain.chat.dto.ChatRoomResponseDto;
-import com.tikit.backend.domain.chat.dto.ChatRoomListUpdateDto;
+import com.tikit.backend.domain.chat.dto.*;
 import com.tikit.backend.domain.chat.entity.ChatMessage;
 import com.tikit.backend.domain.chat.entity.ChatParticipant;
 import com.tikit.backend.domain.chat.entity.ChatRoom;
@@ -22,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,6 +38,7 @@ public class ChatService {
     private final RedisSubscriber redisSubscriber;
     private final RedisPublisher redisPublisher;
     private final CardRepository cardRepository;
+    private final FcmService fcmService;
 
     // 채팅방의 대화 주제(Topic)를 저장하는 메모리 저장소 (Key: roomId, Value: ChannelTopic)
     private Map<Long, ChannelTopic> topics = new ConcurrentHashMap<>();
@@ -175,11 +176,14 @@ public class ChatService {
     @Async
     @Transactional
     public void saveMessage(ChatMessageDto messageDto) {
+        LocalDateTime now = LocalDateTime.now();
+
         ChatMessage chatMessage = ChatMessage.builder()
                 .type(ChatMessage.MessageType.valueOf(messageDto.getType().name()))
                 .roomId(messageDto.getRoomId())
                 .senderId(messageDto.getSenderId())
                 .message(messageDto.getMessage())
+                .createdAt(now)
                 .build();
 
         ChatMessage savedMsg = chatMessageRepository.save(chatMessage);
@@ -195,7 +199,13 @@ public class ChatService {
     }
 
     private void notifyRoomMembers(ChatMessage message) {
+        Card sender = cardRepository.findById(message.getSenderId())
+                .orElseThrow(() -> new IllegalArgumentException("보낸 사람 정보를 찾을 수 없습니다."));
+        String senderName = sender.getNickname(); // 명함 이름 (예: "홍길동"
+
         List<ChatParticipant> participants = chatParticipantRepository.findByChatRoomId(message.getRoomId());
+
+        List<String> fcmTokens = new ArrayList<>();
 
         for(ChatParticipant p : participants) {
             Card card = p.getCard();
@@ -215,17 +225,42 @@ public class ChatService {
                     .build();
 
             redisPublisher.publish(new ChannelTopic("account." + userId), updateDto);
+
+            String token = card.getOwner().getFcmToken();
+            if(token != null && !token.isBlank()) {
+                fcmTokens.add(token);
+            }
+        }
+
+        if (!fcmTokens.isEmpty()) {
+            Map<String, String> data = new HashMap<>();
+            data.put("roomId", String.valueOf(message.getRoomId()));
+            data.put("type", "CHAT");
+
+            String title = senderName;
+            String body = message.getType() == ChatMessage.MessageType.IMAGE ? "(사진)" : message.getMessage();
+
+            fcmService.sendToTokenList(
+                    fcmTokens,
+                    title,
+                    body,
+                    data
+            );
         }
     }
 
     // 6. 채팅 내역 조회 + 읽음 처리
     @Transactional
-    public List<ChatMessage> getChatHistory(Long roomId, Long myCardId) {
+    public List<ChatMessageResponseDto> getChatHistory(Long roomId, Long myCardId) {
 
         // 1. 읽음 처리
         updateLastReadeMessageId(roomId, myCardId);
 
-        return chatMessageRepository.findByRoomIdOrderByCreatedAtAsc(roomId);
+        List<ChatMessage> entities = chatMessageRepository.findByRoomIdOrderByIdAsc(roomId);
+
+        return entities.stream()
+                .map(ChatMessageResponseDto::from)
+                .toList();
     }
 
     private void updateLastReadeMessageId(Long roomId, Long myCardId){
@@ -238,6 +273,7 @@ public class ChatService {
 
         me.updateLastReadMessageId(lastReadMessageId);
     }
+
     /**
      *  멤버 초대 로직
      * A가 만든 방에서 B도 C를 초대 가능함
