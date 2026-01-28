@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
-    List<ChatMessage> findByRoomIdOrderByCreatedAtAsc(Long roomId);
+    List<ChatMessage> findByRoomIdOrderByIdAsc(Long roomId);
 
     @Query("select COUNT(m) from ChatMessage m where m.roomId = :roomId and m.id > :lastReadMessageId")
     int countUnreadMessage(@Param("roomId") Long roomId, @Param("lastReadMessageId") Long lastReadMessageId);
