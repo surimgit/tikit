@@ -3,6 +3,7 @@ package com.tikit.backend.domain.share.controller;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.share.dto.*;
 import com.tikit.backend.domain.share.service.ShareService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.ErrorResponse;
+
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Share",description = "단체 공유/수신 요청 API")
