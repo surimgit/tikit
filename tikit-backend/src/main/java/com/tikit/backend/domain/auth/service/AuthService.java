@@ -89,7 +89,8 @@ public class AuthService {
      *
      * @param user 생성된 사용자 엔티티
      */
-    private void initWalletSyncState(User user) {
+    @Transactional
+    public void initWalletSyncState(User user) {
         if (user == null || user.getUserId() == null) {
             throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
         }
@@ -99,7 +100,6 @@ public class AuthService {
         }
 
         WalletSyncState state = WalletSyncState.builder()
-                .ownerId(user.getUserId())
                 .owner(user)
                 .lastUpdateId(0L)          // DDL default 0
                 .pendingCardIds("[]")      // JSON Array 기본값
