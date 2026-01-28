@@ -52,13 +52,17 @@ sleep 20 # 스프링 부트 시동 대기
 for i in {1..10}; do
     # EC2 호스트에서 포트(8081 or 8082)로 직접 찌릅니다.
     # 엔드포인트가 /api/v1/dev/health 인지 /api/health 인지 확인 필요 (여기선 dev/health로 가정)
-    response=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:$NEW_PORT/api/v1/dev/health)
-    
-    if [ "$response" -ge 200 ] && [ "$response" -lt 500 ]; then
-        echo "✅ [Health Check] $NEW_COLOR is ready! (HTTP $response)"
+# (수정 전)
+# response=$(curl ... http://127.0.0.1:8080/api/v1/health)
+
+# (수정 후) Actuator 사용 추천
+if docker exec tikit-backend-dev-$NEW_COLOR curl -s http://127.0.0.1:8080/actuator/health >/dev/null 2>&1; then
+    HTTP_CODE=$(docker exec tikit-backend-dev-$NEW_COLOR curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/actuator/health)
+    if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 500 ]; then
+        echo "✅ [Health Check] $NEW_COLOR is ready! (HTTP $HTTP_CODE)"
         break
     else
-        echo "⏳ [Health Check] Waiting... ($i/10) (HTTP $response)"
+        echo "⏳ [Health Check] Waiting... ($i/10) (HTTP $HTTP_CODE)"
         sleep 5
     fi
 

@@ -22,6 +22,9 @@ RUN gradle clean bootJar -x test --no-daemon
 # --- 실행 단계 (Runtime Stage) ---
 FROM eclipse-temurin:21-jre-jammy
 
+# ★ 이 두 줄을 반드시 추가하십시오! ★
+RUN apt-get update && apt-get install -y curl
+
 WORKDIR /app
 
 # 7. [수정] 명확한 파일명 복사
