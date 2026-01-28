@@ -74,9 +74,11 @@ services:
     restart: always
 
   jenkins:
-    build: ./jenkins_docker
+    build: ./jenkins-docker
     container_name: tikit-jenkins
     user: root
+    environment:
+      - JENKINS_OPTS=--prefix=/jenkins
     ports:
       - "8080:8080"
     volumes:
