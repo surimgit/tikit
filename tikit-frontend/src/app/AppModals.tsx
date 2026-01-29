@@ -5,6 +5,7 @@ import { AppState } from './state/app.types';
 
 // 모달 컴포넌트들
 import { ScanModal } from '@/components/ScanModal';
+import { CardScanner } from '@/components/BusinessCard/CardScanner';
 import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
 import { CreateCard } from '@/components/BusinessCard/CreateCard';
 import { EditCardForm } from '@/components/BusinessCard/EditCardForm';
@@ -114,13 +115,13 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* ============================================ */}
       <Modal visible={modal.type === 'SCANNER'} animationType="slide" transparent={false}>
         {modal.type === 'SCANNER' && modal.payload?.purpose && (
-          <ScanModal
-            purpose={modal.payload.purpose}
+          <CardScanner
             onScanComplete={(card) => {
               const purpose = modal.payload?.purpose;
               onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
             }}
             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
+            accessToken={accessToken || undefined}
           />
         )}
       </Modal>

@@ -6,6 +6,7 @@ interface UseFCMMessagingOptions {
   isLoggedIn?: boolean;
   accessToken?: string | null;
   onCardReceived?: (card: BusinessCard) => void;
+  onScanCompleted?: (cardData: Partial<BusinessCard>) => void;
 }
 
 export function useFCMMessaging(
@@ -19,6 +20,25 @@ export function useFCMMessaging(
     // 1. 포그라운드 메시지 처리 (앱이 열려있을 때)
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       console.log('[FCM] 포그라운드 메시지 수신:', remoteMessage);
+
+      // 명함 스캔 완료 알림 처리
+      if (remoteMessage.data?.type === 'SCAN_COMPLETED') {
+        console.log('[FCM] 명함 스캔 완료:', remoteMessage.data);
+        
+        const scannedCardData: Partial<BusinessCard> = {
+          name: remoteMessage.data.name || '',
+          company: remoteMessage.data.company || '',
+          position: remoteMessage.data.position || '',
+          email: remoteMessage.data.email || '',
+          phone: remoteMessage.data.phone || '',
+          designType: remoteMessage.data.designType || 'default',
+        };
+
+        if (options.onScanCompleted) {
+          options.onScanCompleted(scannedCardData);
+        }
+        console.log('[FCM] ✅ 스캔 완료 처리:', scannedCardData);
+      }
 
       // 명함 교환 알림 처리
       if (remoteMessage.data?.type === 'CARD_EXCHANGE') {
@@ -54,6 +74,25 @@ export function useFCMMessaging(
     const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp(remoteMessage => {
       console.log('[FCM] 백그라운드 알림 클릭:', remoteMessage);
 
+      // 명함 스캔 완료 알림 처리
+      if (remoteMessage?.data?.type === 'SCAN_COMPLETED') {
+        console.log('[FCM] 명함 스캔 완료 (백그라운드):', remoteMessage.data);
+        
+        const scannedCardData: Partial<BusinessCard> = {
+          name: remoteMessage.data.name || '',
+          company: remoteMessage.data.company || '',
+          position: remoteMessage.data.position || '',
+          email: remoteMessage.data.email || '',
+          phone: remoteMessage.data.phone || '',
+          designType: remoteMessage.data.designType || 'default',
+        };
+
+        if (options.onScanCompleted) {
+          options.onScanCompleted(scannedCardData);
+        }
+        console.log('[FCM] ✅ 백그라운드 스캔 완료 처리:', scannedCardData);
+      }
+
       if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
         const partnerCardData = remoteMessage.data;
         
@@ -81,6 +120,25 @@ export function useFCMMessaging(
     messaging()
       .getInitialNotification()
       .then(remoteMessage => {
+        // 명함 스캔 완료 알림 처리
+        if (remoteMessage?.data?.type === 'SCAN_COMPLETED') {
+          console.log('[FCM] 초기화 명함 스캔 완료:', remoteMessage);
+          
+          const scannedCardData: Partial<BusinessCard> = {
+            name: remoteMessage.data.name || '',
+            company: remoteMessage.data.company || '',
+            position: remoteMessage.data.position || '',
+            email: remoteMessage.data.email || '',
+            phone: remoteMessage.data.phone || '',
+            designType: remoteMessage.data.designType || 'default',
+          };
+
+          if (options.onScanCompleted) {
+            options.onScanCompleted(scannedCardData);
+          }
+          console.log('[FCM] ✅ 초기화 스캔 완료 처리:', scannedCardData);
+        }
+
         if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
           console.log('[FCM] 초기화 알림:', remoteMessage);
 
