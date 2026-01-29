@@ -3,6 +3,7 @@ package com.tikit.backend.domain.share.controller;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.share.dto.*;
 import com.tikit.backend.domain.share.service.ShareService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +16,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.ErrorResponse;
+
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "Share",description = "단체 공유/수신 요청 API")
@@ -152,6 +153,96 @@ public class ShareController {
         return ApiResponse.ok(new ShareDecisionResponse(
                 res.requestId(),res.status(),res.walletUpdateId()
         ));
+    }
+
+    /**
+     * 새 명함 공유 요청 생성
+     *
+     * <p>baseCardId가 없으면 no-op으로 200 OK 반환한다.</p>
+     */
+    @Operation(
+            summary = "새 명함 공유 요청 생성",
+            description = """
+                  baseCardId를 기준으로 연결된 사용자(owner)들에게
+                  newCardId를 공유할지 요청을 생성한다.
+                  baseCardId가 없으면 no-op으로 200 OK 반환한다.
+                  """,
+            operationId = "SHARE-NEW-01",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "요청 생성/스킵 결과",
+                    content = @Content(schema = @Schema(implementation = NewCardShareCreateResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 값 검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/requests/new-card")
+    public ApiResponse<NewCardShareCreateResponse> createNewCardShareRequests(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody NewCardShareRequest req
+    ){
+        long userId = parseUserId(jwt);
+        //baseCardId 미선택이면 no-op
+        if(req == null || req.baseCardId() == null){
+            return ApiResponse.ok(new NewCardShareCreateResponse(0,0));
+        }
+
+        var res = shareService.createNewCardShareRequests(
+            userId,req.baseCardId(),req.newCardID()
+        );
+        return ApiResponse.ok(new NewCardShareCreateResponse(res.requestCount(),res.skippedCount()));
+    }
+    /**
+     * 새 명함 공유 요청 수락/거절
+     * */
+    @Operation(
+            summary = "새 명함 공유 요청 수락/거절",
+            description = """
+                새 명함 공유 요청을 수락하거나 거절한다.
+                ACCEPT 시 관계를 생성하고 wallet_sync_state를 갱신한다.
+                """,
+            operationId = "SHARE-NEW-02",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    ) @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "결정 결과",
+                    content = @Content(schema = @Schema(implementation = NewCardShareDecisionResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 값 검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "요청 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "중복/이미 처리됨",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/requests/new-card/{requestId}/decision")
+    public ApiResponse<NewCardShareDecisionResponse> decideNewCardShareRequest(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String requestId,
+            @Valid @RequestBody NewCardShareDecisionRequest req
+    ){
+        long userId = parseUserId(jwt);
+        var res = shareService.decideNewCardShareRequests(userId,requestId,req.decision());
+
+        return ApiResponse.ok(res);
     }
 
 

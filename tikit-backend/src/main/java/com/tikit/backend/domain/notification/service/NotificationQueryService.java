@@ -106,11 +106,12 @@ public class NotificationQueryService {
                 String idPart = relatedUrl.substring(idx + 1).trim();
 
                 // 숫자 ID만 허용
-                if (!idPart.isBlank() && idPart.matches("^\\d+$")) {
-                    targetId = Long.parseLong(idPart);
-                } else {
-                    // 규칙 위반 데이터는 안전하게 null 처리
-                    targetKey = idPart;
+                if (!idPart.isBlank()) {
+                    try {
+                        targetId = Long.parseLong(idPart);
+                    } catch (NumberFormatException e) {
+                        targetType = null; // 숫자 아니면 targetType 무효 처리 유지
+                    }
                 }
             }
         }
@@ -149,10 +150,13 @@ public class NotificationQueryService {
             if(idx > 0 && idx < relatedUrl.length() - 1){
                 targetType = relatedUrl.substring(0,idx).trim();
                 String idPart = relatedUrl.substring(idx+1).trim();
-                if(!idPart.isBlank() && idPart.matches("^\\\\d+$")){
-                    targetId = Long.parseLong(idPart);
-                }else{
-                    targetType = null;
+                if (!idPart.isBlank()) {
+                    try {
+                        targetId = Long.parseLong(idPart);
+                    } catch (NumberFormatException e) {
+                        // 숫자 아니면 targetType 무효 처리 유지
+                        targetType = null;
+                    }
                 }
             }
         }
