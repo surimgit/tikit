@@ -119,6 +119,10 @@ pipeline {
                         sh """
                             ./bin/aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
                         """
+
+                        // [추가] 3. 업로드 끝났으니 원본 삭제 (공간 확보)
+                        sh 'rm -f *.apk'
+                        echo "🧹 [Clean] 로컬 APK 파일 삭제 완료"
                     }
                 }
             }
