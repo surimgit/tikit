@@ -5,10 +5,16 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import java.util.List;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
-    List<ChatMessage> findByRoomIdOrderByCreatedAtAsc(Long roomId);
+    List<ChatMessage> findByRoomIdOrderByIdDesc(Long roomId, Pageable pageable);
+
+    List<ChatMessage> findByRoomIdOrderByIdAsc(Long roomId, Pageable pageable);
+
+    List<ChatMessage> findByRoomIdAndIdLessThanOrderByIdDesc(Long roomId, Long lastMessageId, Pageable pageable);
 
     @Query("select COUNT(m) from ChatMessage m where m.roomId = :roomId and m.id > :lastReadMessageId")
     int countUnreadMessage(@Param("roomId") Long roomId, @Param("lastReadMessageId") Long lastReadMessageId);
