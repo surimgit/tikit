@@ -23,7 +23,6 @@ pipeline {
                         sh 'cp $ENV_FILE .env'
                     }
                     
-                    // 2. [필수] google-services.json 주입
                     // Step 1에서 경로를 루트(./)로 바꿨으므로 여기에 복사해두면 Expo가 알아서 가져갑니다.
                     withCredentials([file(credentialsId: 'android-google-services', variable: 'GOOGLE_JSON')]) {
                         sh 'cp $GOOGLE_JSON ./google-services.json'
@@ -37,13 +36,17 @@ pipeline {
 
                     sh 'npm install --legacy-peer-deps'
                     // 따옴표 하나!
-                    sh 'npx expo prebuild --platform android --clean'               
+                    sh 'npx expo prebuild --platform android --no-interactive'               
                     
-                    // [핵심 해결책] 카카오 저장소(Repository) 강제 주입
-                    // 설명: android/build.gradle 파일을 열어서 'mavenCentral()' 이라는 글자를 찾은 뒤,
-                    // 그 바로 다음 줄에 카카오 저장소 URL을 추가함.
+                    // [변경 2] 중복 주입 방지 로직 추가
+                    // 설명: 파일에 "devrepo.kakao.com"이 없을 때만 sed 명령어를 실행함.
                     sh '''
-                        sed -i '/mavenCentral()/a \\        maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }' android/build.gradle
+                        if ! grep -q "devrepo.kakao.com" android/build.gradle; then
+                            sed -i '/mavenCentral()/a \\        maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }' android/build.gradle
+                            echo "✅ 카카오 저장소 주입 완료"
+                        else
+                            echo "♻️ 이미 카카오 저장소가 있어서 건너뜁니다."
+                        fi
                     '''
                     
                     // 잘 들어갔는지 눈으로 확인 (로그 출력)
