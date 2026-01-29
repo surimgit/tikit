@@ -9,7 +9,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'be/feat-jenkins-front-S14P11E103-264', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+                git branch: 'develop', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
             }
         }
 
@@ -31,7 +31,7 @@ pipeline {
 
                     // 파일 잘 들어왔나 확인 (내용은 안 보임)
                     sh 'ls -al google-services.json'
-                    
+
                     // 파일 잘 들어갔는지 확인 (내용은 보안상 안 나옴)
                     sh 'ls -al .env'
 
@@ -134,7 +134,7 @@ pipeline {
                         "[🔍 젠킨스 로그 전체 보기](${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/console)"
                 
                 mattermostSend (
-                    color: "#d5000000",
+                    color: "#ff0000",
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"
