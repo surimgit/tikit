@@ -4,6 +4,7 @@ pipeline {
     environment {
         ANDROID_HOME = "/opt/android-sdk-linux"
         PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+        CI = "true"
     }
 
     stages {
@@ -36,7 +37,7 @@ pipeline {
 
                     sh 'npm install --legacy-peer-deps'
                     // 따옴표 하나!
-                    sh 'npx expo prebuild --platform android --no-interactive'               
+                    sh 'npx expo prebuild --platform android'               
                     
                     // [변경 2] 중복 주입 방지 로직 추가
                     // 설명: 파일에 "devrepo.kakao.com"이 없을 때만 sed 명령어를 실행함.
