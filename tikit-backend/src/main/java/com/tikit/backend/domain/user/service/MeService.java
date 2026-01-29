@@ -2,10 +2,8 @@ package com.tikit.backend.domain.user.service;
 
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
-import com.tikit.backend.domain.user.dto.FcmTokenRequest;
-import com.tikit.backend.domain.user.dto.UserMePatchRequest;
-import com.tikit.backend.domain.user.dto.UserMePatchResponse;
-import com.tikit.backend.domain.user.dto.UserMeResponse;
+import com.tikit.backend.domain.auth.repository.RefreshTokenRepository;
+import com.tikit.backend.domain.user.dto.*;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +20,7 @@ import java.time.Instant;
 public class MeService {
 
     private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     /**
      * userId(PK)로 사용자 정보를 조회하여 내 정보 응답 DTO로 변환한다.
@@ -109,5 +108,31 @@ public class MeService {
         }
 
         user.changeFcmToken(req.fcmToken());
+    }
+
+    /**
+     * 회원 탈퇴
+     *
+     * <p>
+     * users를 삭제하며, FK CASCADE로 cards/relations/notifications/wallet_sync_state 등이 함께 삭제된다.
+     * refresh_tokens는 FK에 CASCADE가 없으므로 선삭제가 필요하다.
+     * </p>
+     *
+     * @param userId 탈퇴할 사용자 ID
+     * @return 탈퇴 처리 결과
+     * @throws ApiException 사용자를 찾지 못한 경우 NOT_FOUND
+     * */
+    @Transactional
+    public UserWithdrawResponse withdraw(long userId){
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userId","not_found(withDraw)"));
+
+        //TODO : Refresh Token 저장소가 Redis로 이관되면 여기 구현을 Redis용 삭제로 교체
+        refreshTokenRepository.deleteByUser_UserId(userId);
+
+        //하드 삭제
+        userRepository.delete(user);
+
+        return new UserWithdrawResponse(userId,Instant.now().toString());
     }
 }
