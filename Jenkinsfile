@@ -95,7 +95,7 @@ pipeline {
                 def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
 
-                def msg = "#### 🚀 무중단 배포(Blue/Green) 성공!\n" +
+                def msg = "#### ✌️🥳✌️ 캬~ 백엔드 배포 성공! ✌️🥳✌️\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
                         "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
                         "**브랜치:** `${branch}`\n" +
@@ -105,7 +105,7 @@ pipeline {
                         "[🔗 Jenkins 로그 확인](${env.BUILD_URL})"
                 
                 mattermostSend (
-                    color: "#00c853", 
+                    color: "#0004ff", 
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy" 
@@ -118,17 +118,22 @@ pipeline {
                 def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
                 
-                def msg = "#### 💣 배포 실패...\n" +
+                def logs = currentBuild.rawBuild.getLog(20).join("\n")
+                
+                def msg = "#### ☠️🤯💩 스트레스 많이 받을 거야. 백엔드 배포 실패! 💩🤯☠️\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
                         "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
                         "**브랜치:** `${branch}`\n" +
                         "**작성자:** ${author}\n" +
                         "**커밋:** ${message}\n" +
-                        "**로그:** 헬스 체크 실패 또는 스크립트 오류\n" +
-                        "[🔗 에러 로그 확인](${env.BUILD_URL}console)"
+                        "### 📜 **에러 로그 요약**\n" +
+                        "```text\n" + // 마크다운 코드 블록 시작
+                        "${logs}\n" + // 로그 내용 주입
+                        "```\n" +     // 마크다운 코드 블록 끝
+                        "[🔍 젠킨스 로그 전체 보기](${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/console)"
                 
                 mattermostSend (
-                    color: "#d50000",
+                    color: "#d5000000",
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"

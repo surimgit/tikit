@@ -30,8 +30,7 @@ pipeline {
 
                     sh 'npm install --legacy-peer-deps'
                     // 따옴표 하나!
-                    sh 'npx expo prebuild --platform android'
-                }
+                    sh 'npx expo prebuild --platform android --clean'                }
             }
         }
 
@@ -85,18 +84,22 @@ pipeline {
                 def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
 
+                // APK 직링크 생성 (Archive 단계 경로 기준)
+                def apkLink = "${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/artifact/tikit-frontend/android/app/build/outputs/apk/release/app-release.apk"
+
                 // 메시지 구성 (성공)
-                def msg = "#### ✅ Frontend 빌드 성공!\n" +
+                def msg = "#### ✌️🥳✌️ 캬~ 프론트엔드 빌드 성공! ✌️🥳✌️\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
                         "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
                         "**브랜치:** `${branch}`\n" +
                         "**작성자:** ${author}\n" +
                         "**커밋:** ${message}\n" +
                         "**시간:** ${currentBuild.durationString}\n\n" +
-                        "[🔗 결과 확인 및 다운로드](${env.BUILD_URL})"
+                        "⬇️ **아래 링크를 눌러 설치하세요!**\n" +
+                        "[📦 app-release.apk 다운로드](${apkLink})"
 
                 mattermostSend (
-                    color: "#00c853", // 선명한 녹색
+                    color: "#0004ff", 
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy" 
@@ -109,18 +112,22 @@ pipeline {
                 def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
                 
-                // 메시지 구성 (실패)
-                def msg = "#### ❌ Frontend 빌드 실패...\n" +
+                def logs = currentBuild.rawBuild.getLog(20).join("\n")
+
+                def msg = "#### ☠️🤯💩 스트레스 많이 받을 거야. 프론트엔드 빌드 실패! 💩🤯☠️\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
                         "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
                         "**브랜치:** `${branch}`\n" +
                         "**작성자:** ${author}\n" +
                         "**커밋:** ${message}\n" +
-                        "**시간:** ${currentBuild.durationString}\n\n" +
-                        "[🔗 에러 로그 확인](${env.BUILD_URL}console)"
+                        "### 📜 **에러 로그 요약**\n" +
+                        "```text\n" + // 마크다운 코드 블록 시작
+                        "${logs}\n" + // 로그 내용 주입
+                        "```\n" +     // 마크다운 코드 블록 끝
+                        "[🔍 젠킨스 로그 전체 보기](${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/console)"
                 
                 mattermostSend (
-                    color: "#d50000", // 선명한 빨간색
+                    color: "#d5000000",
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"
