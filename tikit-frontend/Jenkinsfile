@@ -12,7 +12,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'develop', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+                git branch: 'infra/feat-s3-S14P11E103-271', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
             }
         }
 
@@ -99,7 +99,7 @@ pipeline {
             steps {
                 echo '=== 5. S3 업로드 ==='
                 dir('tikit-frontend/android/app/build/outputs/apk/release') {
-                    // AWS CLI 설치 (젠킨스에 없을 경우를 대비해 매번 설치 - 속도 영향 적음)
+                    // AWS CLI 설치
                     sh '''
                         curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
                         unzip -q -o awscliv2.zip
@@ -111,14 +111,13 @@ pipeline {
                         string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
                         string(credentialsId: 'aws-secret-key', variable: 'AWS_SECRET_ACCESS_KEY')
                     ]) {
-                        // 파일명을 보기 좋게 변경 (날짜_시간_앱.apk)
+                        // 파일명 변경 (날짜_시간_앱.apk)
+                        // 주의: $를 \$로 이스케이프해야 쉘 명령어(date)가 먹힙니다.
                         sh 'mv app-release.apk tikit-release-$(date +%Y%m%d-%H%M).apk'
                         
-                        // 업로드 명령 (public-read 권한 부여)
-                        // PATH에 설치된 aws cli 경로 추가
+                        // [핵심 수정] export PATH 하지 말고, 그냥 ./bin/aws 로 바로 실행!
                         sh """
-                            export PATH=$PWD/bin:\$PATH
-                            aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
+                            ./bin/aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
                         """
                     }
                 }
