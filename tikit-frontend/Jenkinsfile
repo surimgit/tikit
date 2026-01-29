@@ -37,7 +37,19 @@ pipeline {
 
                     sh 'npm install --legacy-peer-deps'
                     // 따옴표 하나!
-                    sh 'npx expo prebuild --platform android --clean'                }
+                    sh 'npx expo prebuild --platform android --clean'               
+                    
+                    // [핵심 해결책] 카카오 저장소(Repository) 강제 주입
+                    // 설명: android/build.gradle 파일을 열어서 'mavenCentral()' 이라는 글자를 찾은 뒤,
+                    // 그 바로 다음 줄에 카카오 저장소 URL을 추가함.
+                    sh '''
+                        sed -i '/mavenCentral()/a \\        maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }' android/build.gradle
+                    '''
+                    
+                    // 잘 들어갔는지 눈으로 확인 (로그 출력)
+                    sh 'grep -A 5 "mavenCentral" android/build.gradle'
+                    
+                    }
             }
         }
 
