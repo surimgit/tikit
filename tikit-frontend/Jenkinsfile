@@ -12,7 +12,7 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                git branch: 'infra/feat-s3-S14P11E103-271', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+                git branch: 'develop', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
             }
         }
 
