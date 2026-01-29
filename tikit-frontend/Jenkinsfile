@@ -9,8 +9,6 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                // SCM에서 가져오기로 설정하면 이 단계는 자동으로 처리되지만,
-                // 명시적으로 적어두는 것이 안전합니다.
                 git branch: 'be/feat-jenkins-front-S14P11E103-264', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
             }
         }
@@ -24,6 +22,15 @@ pipeline {
                         // 꺼낸 파일을 현재 폴더(tikit-frontend)의 .env로 복사
                         sh 'cp $ENV_FILE .env'
                     }
+                    
+                    // 2. [필수] google-services.json 주입
+                    // Step 1에서 경로를 루트(./)로 바꿨으므로 여기에 복사해두면 Expo가 알아서 가져갑니다.
+                    withCredentials([file(credentialsId: 'android-google-services', variable: 'GOOGLE_JSON')]) {
+                        sh 'cp $GOOGLE_JSON ./google-services.json'
+                    }
+
+                    // 파일 잘 들어왔나 확인 (내용은 안 보임)
+                    sh 'ls -al google-services.json'
                     
                     // 파일 잘 들어갔는지 확인 (내용은 보안상 안 나옴)
                     sh 'ls -al .env'
