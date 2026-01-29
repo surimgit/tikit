@@ -138,6 +138,41 @@ public class MeController {
     }
 
     /**
+     * USER-04 회원 탈퇴(하드 삭제).
+     */
+    @Operation(
+            summary = "회원 탈퇴",
+            description = """
+                      인증된 사용자 계정을 하드 삭제한다.
+                      users 삭제 시 FK CASCADE로 cards/relations/notifications/wallet_sync_state 등이 함께 삭제된다.
+                      refresh_tokens는 선삭제 처리된다.
+                      """,
+            operationId = "USER-04",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "탈퇴 완료",
+                    content = @Content(schema = @Schema(implementation = UserWithdrawResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "사용자 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @DeleteMapping
+    public ApiResponse<UserWithdrawResponse> withdraw(
+            @AuthenticationPrincipal Jwt jwt
+    ){
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(meService.withdraw(userId));
+    }
+
+    /**
      * JWT sub를 userId로 파싱한다.
      */
     private long parseUserId(Jwt jwt) {
