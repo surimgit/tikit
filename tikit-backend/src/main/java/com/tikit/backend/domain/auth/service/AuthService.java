@@ -131,13 +131,7 @@ public class AuthService {
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "password", "mismatch");
         }
 
-        var tp = tokenService.issue(user);
-        return new TokenPair(
-                tp.accessToken(),
-                tp.refreshToken(),
-                tp.accessTokenExpiresIn(),
-                tp.refreshTokenExpiresIn()
-        );
+        return tokenService.issue(user);
     }
 
     /**
