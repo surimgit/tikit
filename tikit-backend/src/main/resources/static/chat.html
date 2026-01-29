@@ -76,6 +76,11 @@
                     <button class="btn btn-sm btn-danger float-right" @click="leaveRoomUI">목록으로</button>
                 </div>
                 <div class="card-body">
+                    <div class="text-center mb-2" v-if="roomId">
+                        <button class="btn btn-sm btn-outline-secondary" @click="loadMoreMessages">
+                            ⬆️ 이전 대화 불러오기
+                        </button>
+                    </div>
                     <div class="chat-container" id="chatBox">
                         <div v-for="msg in messages" :key="msg.id">
                             <div v-if="msg.type === 'SYSTEM'" class="system-msg">🔔 {{msg.message}}</div>
@@ -203,10 +208,17 @@
                 this.messages = [];
 
                 axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
-                    params: { myCardId: this.myCardId },
+                    params: { myCardId: this.myCardId, size: 10 },
                     headers: this.getHeaders()
                 }).then(res => {
-                    this.messages = res.data.data ? res.data.data : res.data;
+                    const data = res.data.data ? res.data.data : res.data;
+                    this.messages = data;
+
+                    // 👇 [추가] 가장 위에 있는(오래된) 메시지 ID 저장
+                    if (this.messages.length > 0) {
+                        this.firstMessageId = this.messages[0].id;
+                    }
+
                     this.scrollToBottom();
                 });
 
@@ -221,6 +233,34 @@
                         if(targetRoom) targetRoom.unreadCount = 0;
                     });
                 }
+            },
+
+            loadMoreMessages() {
+                if (!this.firstMessageId) return alert("불러올 메시지가 없습니다.");
+
+                axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
+                    params: {
+                        myCardId: this.myCardId,
+                        lastMessageId: this.firstMessageId, // 👈 핵심: 이 ID보다 작은걸 줘!
+                        size: 10
+                    },
+                    headers: this.getHeaders()
+                }).then(res => {
+                    const newMessages = res.data.data ? res.data.data : res.data;
+
+                    if (newMessages.length === 0) {
+                        alert("더 이상 이전 대화가 없습니다.");
+                        return;
+                    }
+
+                    // 1. 기존 메시지 리스트의 '앞'에 붙이기 (unshift 효과)
+                    this.messages = [...newMessages, ...this.messages];
+
+                    // 2. 기준점(firstMessageId) 갱신 (새로 온 것 중 가장 오래된 걸로)
+                    this.firstMessageId = newMessages[0].id;
+
+                    // (참고: 스크롤 위치 유지는 복잡해서 생략. 버튼 누르면 스크롤이 튈 텐데 로직 확인용으로는 충분함)
+                });
             },
 
             sendMessage() {
