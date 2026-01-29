@@ -3,6 +3,7 @@ package com.tikit.backend.domain.auth.service;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.security.RefreshTokenStore;
+import com.tikit.backend.domain.auth.dto.TokenPair;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -133,12 +134,4 @@ public class TokenService {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
-
-    /**
-     * 내부 토큰 쌍 DTO(서비스 내부 표준).
-     *
-     * @param accessToken access token(JWT)
-     * @param refreshToken refresh token
-     */
-    public record TokenPair(String accessToken, String refreshToken, long accessTokenExpiresIn, long refreshTokenExpiresIn) {}
 }
