@@ -5,6 +5,8 @@ pipeline {
         ANDROID_HOME = "/opt/android-sdk-linux"
         PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
         CI = "true"
+        BUCKET_NAME = "tikit-apk-storage" 
+        AWS_REGION = "ap-northeast-2"
     }
 
     stages {
@@ -93,9 +95,33 @@ pipeline {
             }
         }
 
-        stage('Archive') {
+        stage('Upload to S3') {
             steps {
-                archiveArtifacts artifacts: 'tikit-frontend/android/app/build/outputs/apk/release/*.apk', fingerprint: true
+                echo '=== 5. S3 업로드 ==='
+                dir('tikit-frontend/android/app/build/outputs/apk/release') {
+                    // AWS CLI 설치 (젠킨스에 없을 경우를 대비해 매번 설치 - 속도 영향 적음)
+                    sh '''
+                        curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+                        unzip -q -o awscliv2.zip
+                        ./aws/install -i $PWD/aws-cli -b $PWD/bin --update
+                    '''
+                    
+                    // S3 업로드 실행
+                    withCredentials([
+                        string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
+                        string(credentialsId: 'aws-secret-key', variable: 'AWS_SECRET_ACCESS_KEY')
+                    ]) {
+                        // 파일명을 보기 좋게 변경 (날짜_시간_앱.apk)
+                        sh 'mv app-release.apk tikit-release-$(date +%Y%m%d-%H%M).apk'
+                        
+                        // 업로드 명령 (public-read 권한 부여)
+                        // PATH에 설치된 aws cli 경로 추가
+                        sh """
+                            export PATH=$PWD/bin:\$PATH
+                            aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
+                        """
+                    }
+                }
             }
         }
     }
@@ -108,8 +134,11 @@ pipeline {
                 def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
 
                 // APK 직링크 생성 (Archive 단계 경로 기준)
-                def apkLink = "${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/artifact/tikit-frontend/android/app/build/outputs/apk/release/app-release.apk"
-
+                def apkName = sh(script: "ls tikit-frontend/android/app/build/outputs/apk/release/*.apk | xargs basename", returnStdout: true).trim()
+                
+                // 완성된 S3 다운로드 링크
+                def s3Link = "https://${BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/${apkName}"
+                
                 // 메시지 구성 (성공)
                 def msg = "#### ✌️🥳✌️ 캬~ 프론트엔드 빌드 성공! ✌️🥳✌️\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
@@ -119,7 +148,7 @@ pipeline {
                         "**커밋:** ${message}\n" +
                         "**시간:** ${currentBuild.durationString}\n\n" +
                         "⬇️ **아래 링크를 눌러 설치하세요!**\n" +
-                        "[📦 app-release.apk 다운로드](${apkLink})"
+                        "[☁️ APK 다운로드 (클릭)](${s3Link})"
 
                 mattermostSend (
                     color: "#0004ff", 
