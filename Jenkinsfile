@@ -133,7 +133,7 @@ pipeline {
                         "[🔍 젠킨스 로그 전체 보기](${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/console)"
                 
                 mattermostSend (
-                    color: "#d5000000",
+                    color: "#ff0000",
                     message: msg,
                     channel: "#Tikit-CICD",
                     endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"
