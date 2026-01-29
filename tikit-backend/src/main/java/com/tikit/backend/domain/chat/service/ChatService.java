@@ -165,10 +165,16 @@ public class ChatService {
     }
 
     public void sendMessage(ChatMessageDto message) {
+
+        if (message.getCreatedAt() == null) {
+            message.setCreatedAt(LocalDateTime.now().toString());
+        }
+
         // 방에 처음 글 쓰는 거면 토픽부터 생성
         if (ChatMessageDto.MessageType.SYSTEM.equals(message.getType())) {
             enterChatRoom(message.getRoomId());
         }
+
         redisPublisher.publish(getTopic(message.getRoomId()), message);
     }
 

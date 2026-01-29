@@ -8,8 +8,8 @@ import com.tikit.backend.domain.chat.dto.ChatRoomResponseDto;
 import com.tikit.backend.domain.chat.service.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -23,13 +23,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * 채팅방 API 컨트롤러
- *
- * <p>
- * 채팅방 생성/초대/조회/퇴장/내역조회 기능을 수행한다.
- * </p>
- * */
 @Tag(name = "Chat", description = "채팅방 생성, 초대, 조회, 퇴장, 채팅 조회 API")
 @RestController
 @RequiredArgsConstructor
@@ -38,35 +31,17 @@ public class ChatRoomController {
 
     private final ChatService chatService;
 
-    @Operation(
-            summary = "채팅방 생성",
-            description = "새로운 채팅방을 생성하고 방장이 입장한다.",
-            operationId = "CHAT-01",
-            security = {@SecurityRequirement(name = "bearerAuth")}
-    )
+    @Operation(summary = "채팅방 생성", description = "새로운 채팅방을 생성하고 방장이 입장한다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                        "code": "200",
-                                        "message": "OK",
-                                        "data": {
-                                            "roomId": 1,
-                                            "name": "점심 드실 분 구함"
-                                        }
-                                    }
-                                    """))
-            ),
+                    content = @Content(schema = @Schema(implementation = ChatRoomResponseDto.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
+                    responseCode = "401", description = "인증 실패 (토큰 없음/만료)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "사용자 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
+                    responseCode = "404", description = "사용자(방장) 정보를 찾을 수 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/room")
     public ApiResponse<ChatRoomResponseDto> createRoom(
@@ -77,40 +52,20 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.createRoom(name, myCardId));
     }
 
-    @Operation(
-            summary = "유저 초대",
-            description = "방에 참여 중인 내 카드로 다른 카드를 초대한다.",
-            operationId = "CHAT-02",
-            security = {@SecurityRequirement(name = "bearerAuth")}
-    )
+    @Operation(summary = "유저 초대", description = "방에 참여 중인 내 카드로 다른 카드를 초대한다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200", description = "성공",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                        "code": "200",
-                                        "message": "OK",
-                                        "data": "초대 성공"
-                                    }
-                                    """))
-            ),
+                    responseCode = "200", description = "성공 (data: '초대 성공')",
+                    content = @Content(schema = @Schema(example = "{\"code\": \"200\", \"message\": \"OK\", \"data\": \"초대 성공\"}"))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "400", description = "이미 참여 중",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
+                    responseCode = "400", description = "잘못된 요청 (이미 참여중인 유저 등)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
+                    responseCode = "403", description = "권한 없음 (초대자는 해당 방 멤버여야 함)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403", description = "초대 권한 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "방 또는 사용자 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
+                    responseCode = "404", description = "존재하지 않는 방 또는 유저",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/room/{roomId}/invite")
     public ApiResponse<String> inviteUser(
@@ -121,32 +76,14 @@ public class ChatRoomController {
         return ApiResponse.ok("초대 성공");
     }
 
-    @Operation(
-            summary = "방 나가기",
-            description = "해당 방에서 퇴장한다. (참여자 명단에서 삭제됨)",
-            operationId = "CHAT-03",
-            security = {@SecurityRequirement(name = "bearerAuth")}
-    )
+    @Operation(summary = "방 나가기", description = "해당 방에서 퇴장한다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                        "code": "200",
-                                        "message": "OK",
-                                        "data": "퇴장 성공"
-                                    }
-                                    """))
-            ),
+                    content = @Content(schema = @Schema(example = "{\"code\": \"200\", \"message\": \"OK\", \"data\": \"퇴장 성공\"}"))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "참여 중이지 않은 방",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
+                    responseCode = "404", description = "참여 중이지 않은 방이거나 존재하지 않는 방",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/room/{roomId}/leave")
     public ApiResponse<String> leaveChatRoom(
@@ -157,47 +94,14 @@ public class ChatRoomController {
         return ApiResponse.ok("퇴장 성공");
     }
 
-    @Operation(
-            summary = "내 채팅방 목록 조회",
-            description = "내가 참여한 채팅방 목록을 조회한다. (안 읽은 메시지 수 포함)",
-            operationId = "CHAT-04",
-            security = {@SecurityRequirement(name = "bearerAuth")}
-    )
+    @Operation(summary = "내 채팅방 목록 조회", description = "내가 참여한 채팅방 목록을 조회한다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                        "code": "200",
-                                        "message": "OK",
-                                        "data": [
-                                            {
-                                                "roomId": 1,
-                                                "name": "점심 팟",
-                                                "unreadCount": 3,
-                                                "lastMessage": "오늘 뭐 먹죠?",
-                                                "lastMessageTime": "2026-01-28T12:30:00"
-                                            },
-                                            {
-                                                "roomId": 2,
-                                                "name": "스터디",
-                                                "unreadCount": 0,
-                                                "lastMessage": "고생하셨습니다",
-                                                "lastMessageTime": "2026-01-27T18:00:00"
-                                            }
-                                        ]
-                                    }
-                                    """))
-            ),
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = ChatRoomListDto.class)))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "사용자 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/rooms")
     public ApiResponse<List<ChatRoomListDto>> findMyRooms(
@@ -205,53 +109,17 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.findMyRooms(myCardId));
     }
 
-    @Operation(
-            summary = "채팅 내역 조회",
-            description = "해당 채팅방의 이전 대화 내용을 모두 불러온다.",
-            operationId = "CHAT-05",
-            security = {@SecurityRequirement(name = "bearerAuth")}
-    )
+    @Operation(summary = "채팅 내역 조회", description = "해당 채팅방의 이전 대화 내용을 불러온다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                        "code": "200",
-                                        "message": "OK",
-                                        "data": [
-                                            {
-                                                "id": 101,
-                                                "roomId": 1,
-                                                "senderId": 5,
-                                                "message": "안녕하세요",
-                                                "type": "TEXT",
-                                                "createdAt": "2026-01-28 12:30:00"
-                                            },
-                                            {
-                                                "id": 102,
-                                                "roomId": 1,
-                                                "senderId": 1,
-                                                "message": "반갑습니다!",
-                                                "type": "TEXT",
-                                                "createdAt": "2026-01-28 12:30:05"
-                                            }
-                                        ]
-                                    }
-                                    """))
-            ),
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = ChatMessageResponseDto.class)))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
+                    responseCode = "403", description = "권한 없음 (방 멤버가 아님)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403", description = "권한 없음 (멤버 아님)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "방 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
-            )
+                    responseCode = "404", description = "존재하지 않는 방",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/room/{roomId}/messages")
     public ApiResponse<List<ChatMessageResponseDto>> getChatHistory(
@@ -260,7 +128,6 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.getChatHistory(roomId, myCardId));
     }
 
-    // DTO Class
     @Getter
     @Setter
     @Schema(description = "채팅방 초대 요청 DTO")
