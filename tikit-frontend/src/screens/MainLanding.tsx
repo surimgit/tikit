@@ -1,128 +1,103 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Animated, TextInput, Alert } from 'react-native';
-import { getStyles } from '@/styles/mainLanding.styles';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient'; 
+import { colors } from '@/styles/theme';
+import { styles } from '@/styles/mainLanding.styles';
 
-// LinearGradient fallback
-let LinearGradient: any = View;
-try {
-  const gradientModule = require('expo-linear-gradient');
-  LinearGradient = gradientModule.LinearGradient;
-} catch (e) {
-  // expo-linear-gradient not available, use View instead
-}
-
+// App.tsx에서 내려주는 기능(Props)들을 정의합니다.
 interface MainLandingProps {
   onStart: () => void;
-  onLogin: () => void;
-  onNormalLogin: (email: string, password: string) => void;
-  onSimpleLogin?: () => void;
+  onLogin: () => Promise<boolean>;
+  onNormalLogin: (e: string, p: string) => Promise<void>; // 로그인 함수
+  onSimpleLogin: () => Promise<boolean>;
   onPasswordReset: () => void;
-  onFindId?: () => void;
+  onFindId: () => void;
   onSignup: () => void;
 }
 
-export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, onPasswordReset, onFindId, onSignup }: MainLandingProps) {
-  const styles = getStyles();
-  // 로그인 폼
-  const [email, setEmail] = useState(''); // 이메일/아이디 입력
-  const [password, setPassword] = useState(''); // 비밀번호 입력
-  // 스플래시 화면 애니메이션
-  const [showSplash, setShowSplash] = useState(true); // 스플래시 화면 표시 여부
-  const splashOpacity = useRef(new Animated.Value(1)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
+export function MainLanding({ 
+  onNormalLogin, 
+  onSimpleLogin, 
+  onFindId, 
+  onSignup 
+}: MainLandingProps) {
+  
+  // 1. 여기서 상태(변수)를 만듭니다.
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
-  useEffect(() => {
-    Animated.sequence([
-      Animated.delay(900),
-      Animated.parallel([
-        Animated.timing(splashOpacity, { toValue: 0, duration: 450, useNativeDriver: true }),
-        Animated.timing(contentOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-      ]),
-    ]).start(() => setShowSplash(false));
-  }, [contentOpacity, splashOpacity]);
-
-  const handlePrimaryLogin = () => {
+  const handleLoginPress = () => {
     if (!email || !password) {
-      Alert.alert('로그인 정보 확인', '아이디와 비밀번호를 모두 입력해주세요.');
+      Alert.alert('알림', '아이디와 비밀번호를 입력해주세요.');
       return;
     }
     onNormalLogin(email, password);
   };
 
+  // 2. 화면을 그리는 return은 반드시 이 함수 안에 있어야 합니다!
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={['#030712', '#111827']}
-        style={[styles.gradient, !LinearGradient.displayName && { backgroundColor: '#111827' }]}
-      >
+      {/* 1. 로고 영역 */}
+      <View style={styles.logoContainer}>
+        {/* 로고 이미지가 있다면 <Image /> 사용, 없다면 텍스트 */}
+        <Text style={styles.logoText}>TIKIT</Text>
+        <Text style={styles.subTitle}>다시 오신 것을 환영합니다</Text>
+      </View>
 
-        {showSplash && (
-          <Animated.View style={[styles.splash, { opacity: splashOpacity }]}>
-            <Text style={styles.splashTitle}>TikiT</Text>
-            <Text style={styles.splashSubtitle}>스마트 명함 플랫폼</Text>
-          </Animated.View>
-        )}
+      {/* 2. 입력창 영역 */}
+      <View style={styles.inputContainer}>
+        <Text style={styles.label}>아이디</Text>
+        <TextInput 
+          style={styles.input} 
+          placeholder="아이디를 입력하세요" 
+          placeholderTextColor={colors.placeholder} 
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+        />
+      </View>
+      
+      <View style={styles.inputContainer}>
+        <Text style={styles.label}>비밀번호</Text>
+        <TextInput 
+          style={styles.input} 
+          placeholder="비밀번호를 입력하세요" 
+          placeholderTextColor={colors.placeholder}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+        />
+      </View>
 
-        <Animated.View style={[styles.content, { opacity: contentOpacity, pointerEvents: showSplash ? 'none' : 'auto' }]}>
-          <View style={styles.headerBlock}>
-            <Text style={styles.emoji}>✨</Text>
-            <Text style={styles.title}>TikiT</Text>
-            <Text style={styles.subtitle}>스마트 명함 플랫폼</Text>
-            <Text style={styles.lead}>당신의 네트워킹을 더 빠르게, 더 안전하게.</Text>
-          </View>
+      {/* 3. ⭐ 그라데이션 로그인 버튼 ⭐ */}
+      <TouchableOpacity onPress={handleLoginPress} style={styles.loginButton}>
+        <LinearGradient
+          colors={colors.primaryGradient} // 테마에서 가져온 보라색
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+          style={styles.gradient}
+        >
+          <Text style={styles.loginButtonText}>로그인</Text>
+        </LinearGradient>
+      </TouchableOpacity>
 
-          <View style={styles.form}>
-            <Text style={styles.label}>아이디</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="email@example.com"
-              placeholderTextColor={styles.placeholder.color}
-              style={styles.input}
-              autoCapitalize="none"
-            />
-            <Text style={[styles.label, { marginTop: 12 }]}>비밀번호</Text>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="••••••••"
-              placeholderTextColor={styles.placeholder.color}
-              style={styles.input}
-              secureTextEntry
-            />
+      {/* 4. 소셜 버튼들 */}
+      <View style={styles.socialContainer}>
+         <TouchableOpacity style={[styles.socialBtn, styles.kakaoBtn]} onPress={onSimpleLogin}>
+           <Text style={styles.socialText}>카카오 로그인</Text>
+         </TouchableOpacity>
+         {/* 구글 버튼이 필요하면 여기에 추가 */}
+      </View>
 
-            <TouchableOpacity style={styles.primaryButton} onPress={handlePrimaryLogin}>
-              <Text style={styles.primaryButtonText}>로그인</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.kakaoButton} onPress={onLogin}>
-              <Text style={styles.kakaoIcon}>💬</Text>
-              <Text style={styles.kakaoButtonText}>카카오 로그인</Text>
-            </TouchableOpacity>
-
-            {onSimpleLogin && (
-              <TouchableOpacity style={styles.simpleButton} onPress={onSimpleLogin}>
-                <Text style={styles.kakaoIcon}>⚡</Text>
-                <Text style={styles.kakaoButtonText}>카카오계정 간편 로그인</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View style={styles.footerLinks}>
-            <TouchableOpacity onPress={onFindId}>
-              <Text style={styles.linkText}>아이디 찾기</Text>
-            </TouchableOpacity>
-            <View style={styles.linkDivider} />
-            <TouchableOpacity onPress={onPasswordReset}>
-              <Text style={styles.linkText}>비밀번호 재설정</Text>
-            </TouchableOpacity>
-            <View style={styles.linkDivider} />
-            <TouchableOpacity onPress={onSignup}>
-              <Text style={styles.linkText}>회원가입</Text>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-      </LinearGradient>
+      {/* 5. 하단 링크 */}
+      <View style={styles.footerLinks}>
+        <TouchableOpacity onPress={onFindId}>
+          <Text style={styles.linkText}>아이디/비밀번호 찾기</Text>
+        </TouchableOpacity>
+        <Text style={styles.linkText}>|</Text>
+        <TouchableOpacity onPress={onSignup}>
+          <Text style={styles.linkText}>회원가입</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
