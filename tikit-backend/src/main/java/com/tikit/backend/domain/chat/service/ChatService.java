@@ -12,6 +12,8 @@ import com.tikit.backend.domain.chat.repository.ChatParticipantRepository;
 import com.tikit.backend.domain.chat.repository.ChatRoomRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
@@ -20,10 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
@@ -257,14 +256,26 @@ public class ChatService {
 
     // 6. 채팅 내역 조회 + 읽음 처리
     @Transactional
-    public List<ChatMessageResponseDto> getChatHistory(Long roomId, Long myCardId) {
+    public List<ChatMessageResponseDto> getChatHistory(Long roomId, Long myCardId, Long lastMessageId,int size) {
 
         // 1. 읽음 처리
         updateLastReadeMessageId(roomId, myCardId);
 
-        List<ChatMessage> entities = chatMessageRepository.findByRoomIdOrderByIdAsc(roomId);
+        Pageable pageable = PageRequest.of(0, size);
+        List<ChatMessage> entities;
 
-        return entities.stream()
+        if (lastMessageId == null) {
+            // 처음 진입: 그냥 제일 최신 거 size개
+            entities = chatMessageRepository.findByRoomIdOrderByIdDesc(roomId, pageable);
+        } else {
+            // 스크롤 업: lastMessageId보다 작은(옛날) 거 size개
+            entities = chatMessageRepository.findByRoomIdAndIdLessThanOrderByIdDesc(roomId, lastMessageId, pageable);
+        }
+
+        List<ChatMessage> result = new ArrayList<>(entities);
+        Collections.reverse(result);
+
+        return result.stream()
                 .map(ChatMessageResponseDto::from)
                 .toList();
     }

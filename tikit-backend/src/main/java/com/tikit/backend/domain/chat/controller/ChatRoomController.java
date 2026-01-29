@@ -109,23 +109,28 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.findMyRooms(myCardId));
     }
 
-    @Operation(summary = "채팅 내역 조회", description = "해당 채팅방의 이전 대화 내용을 불러온다.")
+    @Operation(
+            summary = "채팅 내역 조회 (무한 스크롤)",
+            description = "채팅방의 대화 내역을 최신순으로 끊어서 가져온다. (lastMessageId 없으면 최신 20개)",
+            operationId = "CHAT-05",
+            security = {@SecurityRequirement(name = "bearerAuth")}
+    )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
                     content = @Content(array = @ArraySchema(schema = @Schema(implementation = ChatMessageResponseDto.class)))),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403", description = "권한 없음 (방 멤버가 아님)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "존재하지 않는 방",
+                    responseCode = "403", description = "권한 없음",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/room/{roomId}/messages")
     public ApiResponse<List<ChatMessageResponseDto>> getChatHistory(
             @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId,
-            @Parameter(description = "내 카드 ID", example = "1") @RequestParam Long myCardId) {
-        return ApiResponse.ok(chatService.getChatHistory(roomId, myCardId));
+            @Parameter(description = "내 카드 ID", example = "1") @RequestParam Long myCardId,
+            @Parameter(description = "마지막 메시지 ID (이거보다 오래된 거 조회, 없으면 최신순)", example = "100") @RequestParam(required = false) Long lastMessageId,
+            @Parameter(description = "가져올 개수 (기본 20)", example = "20") @RequestParam(defaultValue = "20") int size) {
+
+        return ApiResponse.ok(chatService.getChatHistory(roomId, myCardId, lastMessageId, size));
     }
 
     @Getter
