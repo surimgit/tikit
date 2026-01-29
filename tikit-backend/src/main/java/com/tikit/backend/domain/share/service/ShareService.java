@@ -166,16 +166,16 @@ public class ShareService {
             throw new ApiException(ErrorCode.ERR_VALIDATION,"userId","required");
         }
         if(requestId == null || requestId.isBlank()){
-            throw new ApiException(ErrorCode.ERR_VALIDATION,"requestId","required");
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"requestId","required(decideRequest)");
         }
         if(decision == null || decision.isBlank()){
-            throw new ApiException(ErrorCode.ERR_VALIDATION,"decision","required");
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"decision","required(decideRequest)");
         }
 
         String key = SHARE_REQUEST_KEY_PREFIX + requestId;
         String raw = redisTemplate.opsForValue().get(key);
 
-        if (raw == null) throw new ApiException(ErrorCode.ERR_NOT_FOUND, "requestId", "not_found");
+        if (raw == null) throw new ApiException(ErrorCode.ERR_NOT_FOUND, "requestId", "not_found(decideRequest)");
 
         ShareRequestPayload req = readJson(raw, ShareRequestPayload.class);
         if(!Objects.equals(req.ownerUserId(),userId)){
@@ -232,7 +232,7 @@ public class ShareService {
      * 새 명함 공유 요청 생성
      *
      * <p>baseCardId를 기준으로 연결된 사용자(owner)에게 newCardId 공유 요청을 만든다.</p>
-     * <p>중복 요청은 7일 내 요청이 있으면 스킵하며, 거절 쿨다운은 3일이다.</p>
+     * <p>중복 요청은 7일 내 요청이 있으면 스킵하며, 거절 쿨다운은 3일이다. 거절 쿨타임 동안은 요청 거절됨</p>
      *
      * @param requesterUserId 요청자 사용자 ID
      * @param baseCardId 기준 카드 ID
@@ -246,6 +246,11 @@ public class ShareService {
         if(baseCardId == null || newCardId == null){
             throw new ApiException(ErrorCode.ERR_VALIDATION,"CardId","required");
         }
+
+        //baseCardId 소유 검증
+        cardRepository.findByCardIdAndOwner_UserId(baseCardId, requesterUserId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "baseCardId", "not_found"));
+
         //새 카드 소유 검증
         cardRepository.findByCardIdAndOwner_UserId(newCardId,requesterUserId)
                 .orElseThrow(()->new ApiException(ErrorCode.ERR_NOT_FOUND,"newCardId","not_found"));
@@ -254,7 +259,8 @@ public class ShareService {
         cardRepository.findById(baseCardId)
                 .orElseThrow(()-> new ApiException(ErrorCode.ERR_NOT_FOUND,"baseCardId","not_found"));
 
-        List<Relation> relations = relationRepository.findByTargetCard_CardId(baseCardId);
+        //키드에 link되어있는 사람들만 조회
+        List<Relation> relations = relationRepository.findByTargetCard_CardIdAndStatus(baseCardId,RelationStatus.LINKED);
 
         int requestCount = 0;
         int skippedCount = 0;
@@ -264,6 +270,15 @@ public class ShareService {
 
             //자기 자신은 제외
             if(targetUserId.equals(requesterUserId)){
+                skippedCount++;
+                continue;
+            }
+
+            // 대상이 이미 newCardId를 보유한 경우 스킵
+            boolean alreadyHasNewCard = relationRepository
+                    .findByOwner_UserIdAndTargetCard_CardId(targetUserId, newCardId)
+                    .isPresent();
+            if (alreadyHasNewCard) {
                 skippedCount++;
                 continue;
             }
@@ -278,7 +293,7 @@ public class ShareService {
 
             //최근 3일 거절 쿨다운 체크
             String rejectKey = NEW_CARD_REJECT_PREFIX + targetUserId + ":" + baseCardId + ":" + newCardId;
-            if(Boolean.TRUE.equals(redisTemplate.hasKey(rejectKey))){
+            if(redisTemplate.hasKey(rejectKey)){
                 skippedCount++;
                 continue;
             }
@@ -327,8 +342,70 @@ public class ShareService {
         long userId, String requestId, String decision
     ){
         if(requestId == null || requestId.isBlank()){
-            throw new ApiException(ErrorCode.ERR_VALIDATION,"requestId","required");
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"requestId","required(decideNewCardShare)");
         }
+        if(decision == null || decision.isBlank()){
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"decision","required(decideNewCardShare)");
+        }
+
+        String key = NEW_CARD_REQ_KEY_PREFIX + requestId;
+        String raw = redisTemplate.opsForValue().get(key);
+        if(raw == null){
+            throw new ApiException(ErrorCode.ERR_NOT_FOUND,"requestId","not_found(decideNewCardShare)");
+        }
+
+        NewCardShareRequestPayload req = readJson(raw,NewCardShareRequestPayload.class);
+
+        if(!Objects.equals(req.targetUserId(), userId)){
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN,"requestId","not_owner");
+        }
+
+        if(!"PENDING".equals(req.status())){
+            throw new ApiException(ErrorCode.ERR_CONFLICT,"request","already_processed");
+        }
+
+        //거절
+        if("REJECT".equalsIgnoreCase(decision)){
+            NewCardShareRequestPayload rejected = req.withStatus("REJECTED");
+            saveWithTtl(key, writeJson(rejected), NEW_CARD_REQUEST_TTL);
+
+            //거절 쿨다운 설정(3일)
+            String rejectKey = NEW_CARD_REJECT_PREFIX + userId+":"+req.baseCardId()+":"+req.newCardId();
+            saveWithTtl(rejectKey,"1",NEW_CARD_REJECT_TTL);
+
+            notificationService.notifyUser(
+                    req.requesterUserId(),
+                    NotificationType.CARD_SHARE_REJECTED,
+                    "명함 공유 요청 거절",
+                    "새 명함 공유 요청이 거절되었습니다.",
+                    "SHARE_REQUEST:"+requestId
+            );
+            return NewCardShareDecisionResponse.rejected(requestId);
+        }
+        if(!"ACCEPT".equalsIgnoreCase(decision)){
+            throw new ApiException(ErrorCode.ERR_VALIDATION,"decision","invalid");
+        }
+
+        Card newCard = cardRepository.findById(req.newCardId())
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"newCardId","not_found"));
+
+        User targetUser = userRepository.findById(req.targetUserId())
+                .orElseThrow(()-> new ApiException(ErrorCode.ERR_NOT_FOUND,"targetUserId","not_found"));
+
+        upsertRelation(targetUser,newCard);
+        long updateId = markWalletUpdated(targetUser,newCard.getCardId());
+
+        NewCardShareRequestPayload accepted = req.withStatus("ACCEPTED");
+        saveWithTtl(key, writeJson(accepted), NEW_CARD_REQUEST_TTL);
+
+        notificationService.notifyUser(
+                req.requesterUserId(),
+                NotificationType.CARD_SHARE_ACCEPTED,
+                "명함 공유 요청 수락",
+                "새 명함 공유 요청이 수락되었습니다.",
+                "SHARE_REQUEST:"+requestId
+        );
+        return NewCardShareDecisionResponse.accepted(requestId,updateId);
     }
 
 

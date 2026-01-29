@@ -196,8 +196,53 @@ public class ShareController {
         }
 
         var res = shareService.createNewCardShareRequests(
-
+            userId,req.baseCardId(),req.newCardID()
         );
+        return ApiResponse.ok(new NewCardShareCreateResponse(res.requestCount(),res.skippedCount()));
+    }
+    /**
+     * 새 명함 공유 요청 수락/거절
+     * */
+    @Operation(
+            summary = "새 명함 공유 요청 수락/거절",
+            description = """
+                새 명함 공유 요청을 수락하거나 거절한다.
+                ACCEPT 시 관계를 생성하고 wallet_sync_state를 갱신한다.
+                """,
+            operationId = "SHARE-NEW-02",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    ) @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "결정 결과",
+                    content = @Content(schema = @Schema(implementation = NewCardShareDecisionResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 값 검증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "요청 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "중복/이미 처리됨",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @PostMapping("/requests/new-card/{requestId}/decision")
+    public ApiResponse<NewCardShareDecisionResponse> decideNewCardShareRequest(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String requestId,
+            @Valid @RequestBody NewCardShareDecisionRequest req
+    ){
+        long userId = parseUserId(jwt);
+        var res = shareService.decideNewCardShareRequests(userId,requestId,req.decision());
+
+        return ApiResponse.ok(res);
     }
 
 
