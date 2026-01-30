@@ -21,6 +21,15 @@ public record ExchangeSessionCreateRequest(
         @Schema(description = "상대에게 받을 카드 ID", example = "202", requiredMode =
                 Schema.RequiredMode.REQUIRED)
         @NotNull
-        Long partnerCardId
+        Long partnerCardId,
+
+        @Schema(description = "만난 장소명", example = "스타벅스 역삼점")
+        String placeName,
+
+        @Schema(description = "위도", example = "37.5665")
+        Double lat,
+
+        @Schema(description = "경도", example = "126.9780")
+        Double lng
 ) {
 }

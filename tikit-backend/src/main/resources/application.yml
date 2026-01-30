@@ -56,4 +56,4 @@ firebase:
   credentials-path: "classpath:firebase-key.json"
   
 cdn:
-  url: https://dnmsu2spha214.cloudfront.net  <-- 귀하의 CloudFront 도메인 주소
+  url: https://dnmsu2spha214.cloudfront.net 
