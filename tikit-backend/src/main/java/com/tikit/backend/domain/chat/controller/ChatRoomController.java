@@ -27,6 +27,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/chat")
+@SecurityRequirement(name = "bearerAuth")
 public class ChatRoomController {
 
     private final ChatService chatService;
