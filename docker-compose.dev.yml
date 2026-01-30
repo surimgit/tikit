@@ -25,13 +25,34 @@ services:
     restart: always
 
   # [개발용 Redis]
+  # Redis Stack: Vector Search(AI용) + RedisInsight(시각화) 포함
   redis-dev:
-    image: redis:alpine
+    image: redis/redis-stack:latest
     container_name: tikit-redis-dev
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:6379:6379"  # Redis 접속 포트
+      - "127.0.0.1:8001:8001"  # RedisInsight (웹 관리 도구)
+    volumes:
+      - ./data/redis-dev:/data # 데이터 영구 저장 (이제 안전함)
     networks:
       - tikit-network-dev
+    restart: always
+
+  # [AI Service Dev]
+  ai-service-dev:
+    build:
+      context: ./tikit-search_AI
+    container_name: tikit-ai-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=tikit-redis-dev
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    networks:
+      - tikit-network-dev
+    depends_on:
+      - redis-dev
     restart: always
 
   # [개발용 Backend]

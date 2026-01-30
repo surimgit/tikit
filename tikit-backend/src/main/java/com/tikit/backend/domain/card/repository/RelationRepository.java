@@ -38,4 +38,9 @@ public interface RelationRepository extends JpaRepository<Relation, Long> {
      * CardId랑 연관되어있는 owner_id 조회 + 연결되어있는 사람만
      * */
     List<Relation> findByTargetCard_CardIdAndStatus(Long cardId, RelationStatus status);
+
+    /**
+     * 특정 사용자의 특정 명함 리스트 조회 (AI 검색용)
+     */
+    List<Relation> findByOwner_UserIdAndTargetCard_CardIdIn(Long ownerId, List<Long> cardIds);
 }

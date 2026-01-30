@@ -5,6 +5,7 @@ import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.wallet.dto.*;
+import com.tikit.backend.domain.wallet.service.AISearchService;
 import com.tikit.backend.domain.wallet.service.WalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class WalletController {
     private final WalletService walletService;
+    private final AISearchService aiSearchService;
 
     @Operation(
             summary = "최초 전체 동기화",
@@ -57,6 +59,22 @@ public class WalletController {
         long ownerId = parseUserId(jwt);
         return ApiResponse.ok(walletService.fullSync(ownerId));
     }
+
+    @Operation(
+            summary = "AI 명함 검색",
+            description = "자연어 쿼리로 명함첩을 검색한다. (AI 기반)",
+            operationId = "WALL-SEARCH-01",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @GetMapping("/search")
+    public ApiResponse<java.util.List<WalletCardSummary>> search(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam String query
+    ) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(aiSearchService.searchMyCards(ownerId, query));
+    }
+
 
     @Operation(
             summary = "명함첩 업데이트 체크",

@@ -117,7 +117,7 @@ public class ExchangeService {
                     "이미 교환된 명함입니다.",
                     "EXCHANGE:" + myCard.getCardId()
             );
-            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
         }
 
         // 5) 관계 연결 + sync 업데이트 (양방향)
@@ -134,14 +134,14 @@ public class ExchangeService {
         // 6) 알림 전송 (WS/FCM)
         notificationService.notifyUser(
                 req.partnerUserId(),
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + myCard.getCardId()
         );
         notificationService.notifyUser(
                 userId,
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + partnerCard.getCardId()
@@ -151,10 +151,71 @@ public class ExchangeService {
         triggerAIIndexing(relA);
         triggerAIIndexing(relB);
 
-        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
     }
     
-    // ... confirmSession ...
+    /**
+     * 코드 교환을 위한 대기 세션 생성 (PENDING)
+     */
+    @Transactional
+    public ExchangeSessionCreateResponse createPendingSession(long userId, ExchangeSessionCreateRequest req) {
+        // 1~3 검증 로직은 createSession과 동일 (중복 제거를 위해 리팩토링하면 좋으나 일단 구현)
+        if (req.partnerUserId() == null || req.myCardId() == null || req.partnerCardId() == null) {
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "param", "required");
+        }
+        if (req.partnerUserId().equals(userId)) {
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "partnerUserId", "self");
+        }
+        
+        Card partnerCard = cardRepository.findById(req.partnerCardId())
+            .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerCardId", "not_found"));
+        if (!Objects.equals(partnerCard.getOwner().getUserId(), req.partnerUserId())) {
+             throw new ApiException(ErrorCode.ERR_FORBIDDEN, "partnerCardId", "not_owner");
+        }
+        userRepository.findById(req.partnerUserId())
+            .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
+        cardRepository.findByCardIdAndOwner_UserId(req.myCardId(), userId)
+            .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
+            
+        // 이미 관계가 있다면? PIN 코드를 원한다는 건 굳이 다시 인증하고 싶다는 뜻일 수도 있으나,
+        // 보통은 그냥 CONFIRMED 리턴. 하지만 세션을 만들어달라 했으니 PENDING으로 진행.
+        
+        String sessionId = UUID.randomUUID().toString();
+        
+        // 6자리 코드 생성 (나의 코드, 상대의 코드)
+        String myCode = generateOneTimeCode();
+        String partnerCode = generateOneTimeCode();
+        
+        Map<Long, String> codeHashes = new HashMap<>();
+        codeHashes.put(userId, hashOneTimeCode(myCode));
+        codeHashes.put(req.partnerUserId(), hashOneTimeCode(partnerCode));
+        
+        Set<Long> confirmedUserIds = new HashSet<>(); 
+        // 생성자는 이미 의사를 밝혔으므로 confirmed에 넣을 수도 있지만,
+        // PIN 코드 방식은 "서로 코드를 입력해야" 완료되므로 아직 confirmed 아님.
+        
+        ExchangeSession session = ExchangeSession.builder()
+                .sessionId(sessionId)
+                .creatorUserId(userId)
+                .partnerUserId(req.partnerUserId())
+                .creatorCardId(req.myCardId())
+                .partnerCardId(req.partnerCardId())
+                .status(ExchangeSessionStatus.PENDING)
+                .expiresAt(Instant.now().plus(Duration.ofMinutes(10)))
+                .codeHashes(codeHashes) // 해시만 저장
+                .confirmedUserIds(confirmedUserIds)
+                .meetAt(LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+                .meetPlaceName(req.placeName())
+                .meetLat(req.lat() != null ? String.valueOf(req.lat()) : null)
+                .meetLng(req.lng() != null ? String.valueOf(req.lng()) : null)
+                .build();
+                
+        saveSession(session, Duration.ofMinutes(10));
+        
+        // 내 코드를 반환해서 화면에 보여줌
+        return new ExchangeSessionCreateResponse("PENDING", null, sessionId, myCode);
+    }
+
 
     /**
      * AI 서비스에 인덱싱 요청을 비동기로 전송.
