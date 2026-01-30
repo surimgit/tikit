@@ -30,6 +30,8 @@ public class FcmService {
      */
     public String sendToToken(String token, String title, String body,
                               Map<String, String> data){
+
+        log.info("FCM_SEND_START tokenPresent={}, title={}", token != null && !token.isBlank(), title);
         if(token == null || token.isBlank()){
             throw new ApiException(ErrorCode.ERR_VALIDATION,"fcmToken","required");
         }
@@ -46,10 +48,14 @@ public class FcmService {
                 .build();
 
         try{
-            return FirebaseMessaging.getInstance().send(message);
+            String messageId = FirebaseMessaging.getInstance().send(message);
+            log.info("FCM_SEND_OK messageId={}", messageId);
+            return messageId;
         }catch (FirebaseMessagingException e){
-          throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","firebase_failed",e);
+            log.warn("FCM_SEND_FAIL firebase_error={}", e.getMessage());
+            throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","firebase_failed",e);
         } catch (Exception e){
+            log.warn("FCM_SEND_FAIL error={}", e.getMessage());
             throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","send_failed",e);
         }
     }
