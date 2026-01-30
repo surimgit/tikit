@@ -1,14 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-
-export interface FindIdPayload {
-  name: string;
-  phoneNumber: string;
-}
-
-export interface FindIdResponse {
-  maskedEmail?: string;
-  [key: string]: any;
-}
+import { FindIdPayload, FindIdResponse } from '@/types/auth';
 
 export async function findId(payload: FindIdPayload): Promise<FindIdResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/find-id`, {

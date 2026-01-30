@@ -1,130 +1,128 @@
-import { ExchangeSession } from '@/app/state/app.types';
-import { API_BASE_URL } from '@/config/api';
+import { Alert } from 'react-native';
+import { API_BASE_URL } from '../config/api';
+import { ExchangeSessionCreateRequest, ExchangeSessionCreateResponse, ExchangeConfirmRequest, ExchangeConfirmResponse } from '@/types/api';
+
+// Legacy 타입 (호환성 유지)
+export type ExchangeSessionRequest = ExchangeSessionCreateRequest;
+export type ExchangeSessionResponse = ExchangeSessionCreateResponse;
 
 /**
- * 명함 교환 세션 생성
  * POST /api/v1/exchange/sessions
- * @param data - 교환 정보 (partnerUserId, myCardId, partnerCardId)
- * @param accessToken - 인증 토큰
- * @returns 교환 세션 정보 (sessionId, myOneTimeCode, expiresAt)
+ * NFC 명함 교환을 즉시 확정합니다.
+ * Reader쪽에서 호출하여 양방향 동시 명함 추가를 처리합니다.
+ *
+ * @param request - 교환 요청 정보
+ * @param accessToken - 사용자 인증 토큰
+ * @returns 교환 확정 응답
  */
 export async function createExchangeSession(
-  data: {
-    partnerUserId: number;
-    myCardId: number;
-    partnerCardId: number;
-  },
+  request: ExchangeSessionRequest,
   accessToken: string
-): Promise<ExchangeSession> {
+): Promise<ExchangeSessionResponse> {
   if (!API_BASE_URL) {
-    throw new Error('API_BASE_URL이 설정되지 않았습니다');
+    const err = 'API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.';
+    console.error('[API] ❌', err);
+    throw new Error(err);
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/exchange/sessions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(data),
-  });
+  const url = `${API_BASE_URL}/api/v1/exchange/sessions`;
+  
+  console.log('[API] 🌐 ===== Exchange API 호출 시작 =====');
+  console.log('[API] 📍 URL:', url);
+  console.log('[API] 📤 Method: POST');
+  console.log('[API] 📦 Request Body:', JSON.stringify(request, null, 2));
+  console.log('[API] 🔑 Token Length:', accessToken.length);
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('인증이 만료되었습니다');
-    }
-    let errorText = '';
-    try {
-      errorText = await response.text();
-    } catch (e) {
-      // ignore
-    }
-    console.error('createExchangeSession error', {
-      status: response.status,
-      body: errorText,
-      request: data,
-    });
-    throw new Error(
-      `교환 세션 생성 실패: ${response.status}${errorText ? ` - ${errorText}` : ''}`
-    );
-  }
+  // Alert로 요청 정보 표시
+  const alertMessage = `📤 서버 요청 정보
 
-  const result: ExchangeSession = await response.json();
-  console.log('createExchangeSession success', result);
-  return result;
-}
+🌐 URL: ${url}
 
-/**
- * NFC 교환 세션 확정
- * POST /api/v1/exchange/sessions/{sessionId}/confirm
- * @param sessionId - 교환 세션 ID
- * @param partnerOneTimeCode - 파트너의 1회 코드
- * @param accessToken - 인증 토큰
- * @returns 교환 완료 정보
- */
-export async function confirmExchangeSession(
-  sessionId: string,
-  partnerOneTimeCode: string,
-  accessToken: string
-): Promise<{ success: boolean; partnerCard?: any }> {
-  if (!API_BASE_URL) {
-    throw new Error('API_BASE_URL이 설정되지 않았습니다');
-  }
+📦 Request Body:
+${JSON.stringify(request, null, 2)}
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/exchange/sessions/${sessionId}/confirm`,
-    {
+🔑 Authorization:
+Bearer ${accessToken.substring(0, 30)}...
+
+📋 Headers:
+- Content-Type: application/json`;
+
+  Alert.alert('🚀 Exchange API 호출', alertMessage, [{ text: 'OK' }]);
+
+  let response;
+  try {
+    console.log('[API] 🚀 fetch 호출 중...');
+    response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({
-        partnerOneTimeCode,
-      }),
-    }
-  );
+      body: JSON.stringify(request),
+    });
+    console.log('[API] ✅ fetch 응답 받음');
+  } catch (networkError: any) {
+    console.error('[API] ❌ 네트워크 에러 (fetch 실패):', networkError);
+    console.error('[API] 📍 에러 메시지:', networkError?.message);
+    console.error('[API] 📍 에러 타입:', networkError?.name);
+    throw new Error(`네트워크 연결 실패: ${networkError?.message || '알 수 없는 오류'}`);
+  }
+
+  console.log('[API] 📥 Response Status:', response.status, response.statusText);
+  console.log('[API] 📋 Response Headers:', {
+    contentType: response.headers.get('content-type'),
+    contentLength: response.headers.get('content-length'),
+  });
+
+  if (response.status === 401) {
+    const message = await response.text();
+    console.error('[API] ❌ 인증 실패 (401)');
+    console.error('[API] 📍 응답 내용:', message);
+    throw new Error(message || '인증이 만료되었습니다. 다시 로그인해주세요.');
+  }
+
+  if (response.status === 400) {
+    const message = await response.text();
+    console.error('[API] ❌ 잘못된 요청 (400)');
+    console.error('[API] 📍 응답 내용:', message);
+    throw new Error(`요청 데이터 오류: ${message || 'partnerUserId, myCardId, partnerCardId를 확인하세요'}`);
+  }
+
+  if (response.status === 404) {
+    const message = await response.text();
+    console.error('[API] ❌ 리소스 없음 (404)');
+    console.error('[API] 📍 응답 내용:', message);
+    throw new Error(`명함이나 사용자를 찾을 수 없습니다: ${message}`);
+  }
 
   if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('인증이 만료되었습니다');
-    }
-    if (response.status === 400) {
-      throw new Error('1회 코드가 일치하지 않습니다');
-    }
-    throw new Error(`교환 확정 실패: ${response.status}`);
+    const message = await response.text();
+    console.error('[API] ❌ API 오류 (' + response.status + ')');
+    console.error('[API] 📍 응답 내용:', message);
+    throw new Error(`명함 교환 실패 (${response.status}): ${message || '알 수 없는 오류'}`);
   }
 
-  const result = await response.json();
-  return result;
-}
-
-/**
- * NFC 교환 완료 (기존 호환용)
- * @deprecated confirmExchangeSession 사용 권장
- */
-export async function completeExchangeNFC(
-  sessionId: string,
-  accessToken: string
-): Promise<void> {
-  if (!API_BASE_URL) {
-    throw new Error('API_BASE_URL이 설정되지 않았습니다');
+  let data;
+  try {
+    const textData = await response.text();
+    console.log('[API] 📝 응답 텍스트:', textData.substring(0, 200));
+    data = JSON.parse(textData);
+    console.log('[API] ✅ JSON 파싱 성공');
+  } catch (parseError: any) {
+    console.error('[API] ❌ 응답 파싱 실패:', parseError);
+    throw new Error(`서버 응답 파싱 실패: ${parseError?.message}`);
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/api/v1/exchange/sessions/${sessionId}/complete`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
-
-  if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('인증이 만료되었습니다');
-    }
-    throw new Error(`교환 완료 실패: ${response.status}`);
-  }
+  console.log('[API] ✅ Response Data:', JSON.stringify(data, null, 2));
+  console.log('[API] 🎉 명함 교환 API 호출 성공!');
+  
+  return {
+    sessionId: data.sessionId || data.id || 'unknown',
+    myUserId: data.myUserId || 0,
+    partnerUserId: data.partnerUserId || 0,
+    myCardId: data.myCardId || 0,
+    partnerCardId: data.partnerCardId || 0,
+    status: data.status || 'CONFIRMED',
+    createdAt: new Date().toISOString(),
+  };
 }

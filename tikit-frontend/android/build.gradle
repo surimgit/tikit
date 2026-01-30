@@ -40,5 +40,7 @@ allprojects {
         maven { url 'https://www.jitpack.io' }
         // 카카오 SDK
         maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }
+        // Expo Camera
+        maven { url "$rootDir/../node_modules/expo-camera/android/maven" }
     }
 }
