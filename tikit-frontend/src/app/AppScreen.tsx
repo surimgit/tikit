@@ -56,7 +56,6 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   cards,
   myCards,
   notifications,
-  accessToken,
   handleLogin,
   handleNormalLogin,
   handleSimpleLogin,
