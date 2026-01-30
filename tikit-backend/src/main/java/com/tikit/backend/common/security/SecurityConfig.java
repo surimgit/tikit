@@ -82,7 +82,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/find-id",
                                 "/api/v1/auth/password/reset",
                                 "/api/v1/auth/password/reset",
-                                "/api/v1/auth/oauth/kakao/token"
+                                "/api/v1/auth/oauth/kakao/token",
+                                "/api/v1/images/**"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
