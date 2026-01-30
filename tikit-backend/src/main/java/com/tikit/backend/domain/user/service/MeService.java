@@ -3,6 +3,8 @@ package com.tikit.backend.domain.user.service;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.security.RefreshTokenStore;
+import com.tikit.backend.domain.notification.entity.NotificationType;
+import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.user.dto.*;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
@@ -21,7 +23,7 @@ public class MeService {
 
     private final UserRepository userRepository;
     private final RefreshTokenStore refreshTokenRepository;
-
+    private final NotificationService notificationService;
 
     /**
      * userId(PK)로 사용자 정보를 조회하여 내 정보 응답 DTO로 변환한다.
@@ -130,6 +132,14 @@ public class MeService {
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userId","not_found(withDraw)"));
 
         refreshTokenRepository.deleteByUserId(userId);
+
+        notificationService.notifyUser(
+                userId,
+                NotificationType.USER_WITHDRAWN,
+                "회원 탈퇴",
+                "회원 탈퇴가 완료되었습니다.",
+                null
+        );
 
         //하드 삭제
         userRepository.delete(user);
