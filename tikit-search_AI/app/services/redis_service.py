@@ -1,10 +1,11 @@
 import redis
 from redis.commands.search.field import VectorField, TagField, NumericField
 from redis.commands.search.indexDefinition import IndexDefinition, IndexType
+from app.core.config import settings
 
 class RedisService:
     def __init__(self):
-        self.client = redis.Redis(host=settings.REDIS_HOST, port=settings.REDIS_PORT)
+        self.client = redis.Redis(host=settings.REDIS_HOST, port=settings.REDIS_PORT, decode_responses=False)
         self.index_name = "idx:business_cards"
         self.vector_dim = 3072  # OpenAI text-embedding-3-large 차원
 

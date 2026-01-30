@@ -30,6 +30,39 @@ public class AIServiceClient {
         }
     }
 
+    /**
+     * AI 검색 요청. 동기 호출 권장 (사용자가 결과 기다림)
+     */
+    public java.util.List<Long> searchCardIds(Long userId, String query) {
+        AISearchRequest req = AISearchRequest.builder()
+                .user_id(userId)
+                .query(query)
+                .top_k(10) // 기본 10개
+                .build();
+        
+        RestClient restClient = RestClient.create();
+        try {
+            AISearchResponse resp = restClient.post()
+                    .uri(aiServiceUrl + "/v1/search")
+                    .body(req)
+                    .retrieve()
+                    .body(AISearchResponse.class);
+            
+            if (resp == null || resp.data() == null || resp.data().results() == null) {
+                return java.util.Collections.emptyList();
+            }
+            
+            return resp.data().results().stream()
+                    .map(AISearchResponse.Result::card_id)
+                    .toList();
+            
+        } catch (Exception e) {
+            log.error("AI Search Failed: {}", e.getMessage());
+            // 검색 실패 시 빈 리스트 반환 (혹은 예외 던지기)
+            return java.util.Collections.emptyList();
+        }
+    }
+
     private void sendRequest(AIIndexRequest request) {
         RestClient restClient = RestClient.create();
         try {

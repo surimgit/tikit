@@ -23,10 +23,27 @@ services:
     restart: always
 
   redis:
-    image: redis:alpine
+    image: redis/redis-stack:latest
     container_name: tikit-redis
+    volumes:
+      - ./data/redis:/data
     networks:
       - tikit-network
+    restart: always
+
+  ai-service:
+    build:
+      context: ./tikit-search_AI
+    container_name: tikit-ai
+    # ports: - "8000:8000" # [보안] 운영 환경에서는 외부 노출 차단. Backend와 내부망으로만 통신.
+    environment:
+      - REDIS_HOST=tikit-redis
+      - REDIS_PORT=6379
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    networks:
+      - tikit-network
+    depends_on:
+      - redis
     restart: always
 
   backend:
@@ -36,7 +53,11 @@ services:
       - ./.env
     environment:
       # 배포용 yml 파일 읽어오게 프로파일 활성화
-      - SPRING_PROFILES_ACTIVE=prod # [추가] 운영 환경 프로파일 활성화
+      - SPRING_PROFILES_ACTIVE=prod
+      
+      # [AI 연결 설정] Backend -> AI Service 내부망 통신 주소
+      - AI_SERVICE_URL=http://tikit-ai:8000
+
       # 1. DB 접속 정보 (생략해도 .env에서 읽긴함)
       - DB_HOST=${DB_HOST} # 배포용 DB 컨테이너 이름
       - DB_NAME=${DB_NAME} # 배포용 스키마 이름
