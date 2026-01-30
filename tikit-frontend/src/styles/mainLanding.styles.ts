@@ -15,14 +15,19 @@ export const styles = StyleSheet.create({
   // 2. 로고 영역
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 60,
+    marginBottom: 40,
+  },
+  logoImage: {
+    width: 360,
+    height: 360,
+    marginBottom: -120,
   },
   logoText: {
     fontSize: 32,
     fontWeight: 'bold',
     color: colors.textMain,
     letterSpacing: 2,
-    marginTop: 10,
+    marginTop: 0,
   },
   subTitle: {
     fontSize: 16,

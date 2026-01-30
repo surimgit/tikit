@@ -119,6 +119,94 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
     }
   };
 
+  // 명함 수정
+  const updateCard = async (cardId: string, cardData: Partial<BusinessCard>, accessToken: string) => {
+    if (!accessToken) {
+      Alert.alert('로그인이 필요합니다');
+      return null;
+    }
+
+    if (!API_BASE_URL) {
+      Alert.alert('API 설정을 찾을 수 없습니다');
+      return null;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/my-cards/${cardId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify(cardData),
+      });
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(`명함 수정 실패: ${response.status} ${message}`);
+      }
+
+      const updatedCard = await response.json();
+      
+      const updatedCards = myCards.map((card) =>
+        (card.id === cardId || (card as any).cardId === cardId) ? updatedCard : card
+      );
+      setMyCards(updatedCards);
+      
+      console.log('✅ 명함 수정 성공:', updatedCard);
+      return updatedCard;
+    } catch (error: any) {
+      const message = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.';
+      Alert.alert('실패', message);
+      console.error('❌ 명함 수정 실패:', error);
+      return null;
+    }
+  };
+
+  // 모든 명함 일괄 업데이트
+  const updateAllCardsWithData = async (accessToken: string) => {
+    if (!accessToken) {
+      Alert.alert('로그인이 필요합니다');
+      return;
+    }
+
+    if (myCards.length === 0) {
+      Alert.alert('명함이 없습니다');
+      return;
+    }
+
+    const sampleData = [
+      { designType: 'purple', company: 'SSAFY', organization: 'SSAFY', position: '프론트엔드 개발자' },
+      { designType: 'red', company: '삼성전자', organization: '삼성전자', position: '소프트웨어 엔지니어' },
+      { designType: 'blue', company: '카카오', organization: '카카오', position: '백엔드 개발자' },
+      { designType: 'green', company: '네이버', organization: '네이버', position: '풀스택 개발자' },
+    ];
+
+    try {
+      console.log('🔄 명함 일괄 업데이트 시작...');
+      
+      for (let i = 0; i < Math.min(myCards.length, sampleData.length); i++) {
+        const card = myCards[i];
+        const cardId = (card as any).cardId || card.id;
+        
+        if (!cardId) {
+          console.warn(`⚠️ 명함 ${i}에 ID가 없습니다`);
+          continue;
+        }
+
+        console.log(`📝 명함 ${i + 1} 업데이트 중... (ID: ${cardId})`);
+        await updateCard(cardId, sampleData[i], accessToken);
+      }
+
+      Alert.alert('완료', '모든 명함이 업데이트되었습니다!');
+      console.log('✅ 일괄 업데이트 완료');
+      
+      await loadMyCards(accessToken);
+    } catch (error) {
+      console.error('❌ 일괄 업데이트 실패:', error);
+    }
+  };
+
   // 로그인 상태 및 accessToken 변경 시 내 명함 로드
   useEffect(() => {
     console.log('🔐 useMyCards useEffect:', { isLoggedIn, hasToken: !!accessToken });
@@ -134,5 +222,7 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
     isLoading,
     loadMyCards,
     setMainCard,
+    updateCard,
+    updateAllCardsWithData,
   };
 }

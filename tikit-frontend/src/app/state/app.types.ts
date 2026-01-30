@@ -33,6 +33,7 @@ export interface ExchangeSession {
 export interface ScreenState {
   hasStarted: boolean;
   currentView: ViewType;
+  activeTab: 'card' | 'pass';
   selectedCard: BusinessCard | null;
   selectedMyCard: { card: Partial<BusinessCard>; index: number } | null;
   editingMyCardIndex: number | null;
@@ -54,6 +55,7 @@ export interface AppState {
 export type AppAction =
   | { type: 'START_APP' }
   | { type: 'NAVIGATE'; view: ViewType; payload?: Record<string, any> }
+  | { type: 'SET_ACTIVE_TAB'; tab: 'card' | 'pass' }
   | { type: 'SELECT_CARD'; card: BusinessCard | null }
   | { type: 'SELECT_MY_CARD'; card: Partial<BusinessCard>; index: number }
   | { type: 'DESELECT_MY_CARD' }
