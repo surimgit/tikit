@@ -40,9 +40,11 @@ public class ExchangeSession {
     @Schema(description = "세션 만료 시간(UTC)", example = "2026-01-22T12:34:56Z")
     private Instant expiresAt;
 
+    @Builder.Default
     @Schema(description = "확정 완료한 사용자 ID 목록")
     private Set<Long> confirmedUserIds = new HashSet<>();
 
+    @Builder.Default
     @Schema(description = "사용자 ID별 1회용 코드 해시값")
     private Map<Long, String> codeHashes = new HashMap<>();
 }
