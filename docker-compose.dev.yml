@@ -60,6 +60,7 @@ services:
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
       - CDN_URL=https://dnmsu2spha214.cloudfront.net
+      - S3_BUCKET_NAME=tikit-user-images
     ports:
       - "127.0.0.1:8081:8080" # 호스트의 8081을 컨테이너 8080에 연결
     depends_on:
@@ -93,6 +94,7 @@ services:
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
       - CDN_URL=https://dnmsu2spha214.cloudfront.net
+      - S3_BUCKET_NAME=tikit-user-images
     ports:
       - "127.0.0.1:8082:8080" # 호스트의 8082를 컨테이너 8080에 연결
     depends_on:
