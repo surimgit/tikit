@@ -125,14 +125,14 @@ public class ExchangeService {
         // 6) 알림 전송 (WS/FCM)
         notificationService.notifyUser(
                 req.partnerUserId(),
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + myCard.getCardId()
         );
         notificationService.notifyUser(
                 userId,
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + partnerCard.getCardId()
