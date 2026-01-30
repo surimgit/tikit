@@ -49,8 +49,12 @@ pipeline {
             steps {
                 echo "=== 3. Executing Blue/Green Deployment Script ==="
                 dir("${DOCKER_COMPOSE_DIR}") {
-                    // 젠킨스 금고에서 .env 파일 꺼내오기
-                    withCredentials([file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                    // [수정 포인트] 기존 .env 파일 + 방금 만든 AWS 키 2개를 동시에 꺼냅니다.
+                    withCredentials([
+                        file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE'),
+                        string(credentialsId: 'backend-aws-access-key', variable: 'AWS_ACCESS_KEY'),
+                        string(credentialsId: 'backend-aws-secret-key', variable: 'AWS_SECRET_KEY')
+                    ]) {
                         script {
                             try {
                                 // 1. .env 파일 생성 (deploy.sh와 docker-compose가 참조함)
