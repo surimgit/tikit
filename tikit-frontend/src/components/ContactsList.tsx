@@ -6,9 +6,9 @@ import { contactsListStyles as styles } from '@/styles/contactsList.styles';
 interface ContactsListProps {
   cards: BusinessCard[];
   onSelectCard: (card: BusinessCard) => void;
-  onDeleteCard?: (cardId: string) => void;
-  onRestoreCard?: (cardId: string) => void;
-  onPermanentDelete?: (cardId: string) => void;
+  onDeleteCard?: (cardId: number) => void;
+  onRestoreCard?: (cardId: number) => void;
+  onPermanentDelete?: (cardId: number) => void;
   onOpenMap?: () => void;
   onScanCard?: () => void;
 }
@@ -29,10 +29,12 @@ export function ContactsList({
   const activeCards = cards.filter(card => !card.deletedAt);
   const deletedCards = cards.filter(card => card.deletedAt);
 
-  const filteredCards = (activeTab === 'active' ? activeCards : deletedCards).filter(card => 
-    card.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    card.company?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCards = (activeTab === 'active' ? activeCards : deletedCards).filter(card => {
+    const query = searchQuery.toLowerCase();
+    const name = (card.name ?? '').toLowerCase();
+    const company = (card.company ?? '').toLowerCase();
+    return name.includes(query) || company.includes(query);
+  });
 
   return (
     <View style={styles.container}>
@@ -82,7 +84,7 @@ export function ContactsList({
       <ScrollView style={styles.list}>
         {filteredCards.map((card) => (
           <TouchableOpacity
-            key={card.id}
+            key={card.id?.toString()}
             style={styles.card}
             onPress={() => onSelectCard(card)}
           >
@@ -91,7 +93,7 @@ export function ContactsList({
               <Text style={styles.cardPosition}>{card.position}</Text>
               <Text style={styles.cardCompany}>{card.company}</Text>
             </View>
-            {activeTab === 'active' && onDeleteCard && (
+            {activeTab === 'active' && onDeleteCard && card.id !== undefined && (
               <TouchableOpacity
                 style={styles.deleteButton}
                 onPress={() => onDeleteCard(card.id!)}
@@ -101,7 +103,7 @@ export function ContactsList({
             )}
             {activeTab === 'trash' && (
               <View style={styles.trashButtons}>
-                {onRestoreCard && (
+                {onRestoreCard && card.id !== undefined && (
                   <TouchableOpacity
                     style={styles.restoreButton}
                     onPress={() => onRestoreCard(card.id!)}
@@ -109,7 +111,7 @@ export function ContactsList({
                     <Text style={styles.restoreText}>↻</Text>
                   </TouchableOpacity>
                 )}
-                {onPermanentDelete && (
+                {onPermanentDelete && card.id !== undefined && (
                   <TouchableOpacity
                     style={styles.permanentDeleteButton}
                     onPress={() => onPermanentDelete(card.id!)}

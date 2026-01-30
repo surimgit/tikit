@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLogin } from '@/auth/login';
-import { fetchMyInfo as fetchMyInfoApi } from '@/auth/me';
+import { getMyInfo } from '@/auth/me';
 import { logout as logoutApi } from '@/auth/logout';
-import { FCMTokenPayload, registerFCMToken } from '@/auth/fcmToken';
+import { FCMTokenPayload } from '@/types/auth';
+import { registerFCMToken } from '@/auth/fcmToken';
 import { API_BASE_URL } from '@/config/api';
 
 const registerFCMTokenApi = registerFCMToken;
 
 export interface UserInfo {
-  id?: string;
+  id?: number;
   userId?: number;
   loginId?: string;
   nickname?: string;
@@ -87,11 +88,11 @@ export const useKakaoAuth = () => {
     }
 
     console.log('내 정보 조회 시작, 토큰:', tokenToUse ? '있음' : '없음');
-    const profile = await fetchMyInfoApi(tokenToUse);
+    const profile = await getMyInfo(tokenToUse);
     console.log('내 정보 조회 API 응답:', profile);
 
     const mapped: UserInfo = {
-      id: String(profile.userId ?? profile.id ?? ''),
+      id: profile.userId ?? profile.id,
       userId: profile.userId ?? profile.id,
       loginId: profile.loginId,
       nickname: profile.name || profile.loginId,
@@ -125,10 +126,21 @@ export const useKakaoAuth = () => {
     }
   };
 
+  const expireExistingSession = async () => {
+    if (!accessToken) return;
+
+    try {
+      await logoutApi(accessToken);
+    } catch (error) {
+      console.warn('기존 토큰 만료 처리 실패:', error);
+    }
+  };
+
   // 기본 카카오 로그인 (에뮬레이터 대비: 카카오계정 로그인 사용)
   const handleLogin = async () => {
     try {
       setIsLoading(true);
+      await expireExistingSession();
       console.log('🔐 [카카오 로그인] 1단계: handleLogin 시작');
 
       // 1. 카카오 로그인
@@ -238,6 +250,8 @@ export const useKakaoAuth = () => {
     try {
       setIsLoading(true);
 
+      await expireExistingSession();
+
       // 1. 카카오 로그인
       const token = await kakaoLogin({
         useKakaoAccountLogin: true,
@@ -307,6 +321,8 @@ export const useKakaoAuth = () => {
   const handleNormalLogin = async (loginId: string, password: string) => {
     try {
       setIsLoading(true);
+
+      await expireExistingSession();
 
       const response = await normalLogin({ loginId, password });
 

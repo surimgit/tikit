@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Smart Business Card Exchange</string>
+    <string name="servicedesc">NFC Business Card Exchange Service</string>
+    <string name="aiddescription">Tikit Card Exchange</string>
 </resources>

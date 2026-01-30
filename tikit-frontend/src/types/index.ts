@@ -1,7 +1,7 @@
 // Core types for Smart Connect platform
 
 export interface BusinessCard {
-  id?: string;
+  id?: number;
   name: string;
   company?: string;
   position?: string;
@@ -54,7 +54,7 @@ export interface Notification {
   type: 'card_updated' | 'card_exchanged' | 'guestbook_added';
   title: string;
   message: string;
-  cardId: string;
+  cardId: number;
   cardName: string;
   // cardCategory: CardCategory;
   timestamp: Date;
@@ -67,7 +67,7 @@ export interface Notification {
 }
 
 export interface ExchangeSession {
-  status: 'idle' | 'ready' | 'matching' | 'confirming' | 'completed';
+  status: 'idle' | 'ready' | 'matching' | 'confirming' | 'success' | 'completed';
   matchedUser?: BusinessCard;
 }
 

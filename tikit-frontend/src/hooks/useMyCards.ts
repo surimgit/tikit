@@ -66,8 +66,15 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
       }
       
       console.log('🎫 파싱된 명함 배열:', JSON.stringify(cardsArray, null, 2));
-      setMyCards(cardsArray);
-      console.log('내 명함 조회 성공:', cardsArray);
+      
+      // 서버 응답 cardId를 id로 매핑
+      const mappedCards = cardsArray.map((card: any) => ({
+        ...card,
+        id: card.cardId ?? card.id,
+      }));
+      
+      setMyCards(mappedCards);
+      console.log('내 명함 조회 성공:', mappedCards);
     } catch (error: any) {
       console.error('내 명함 조회 실패:', error);
     } finally {
@@ -76,7 +83,7 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
   };
 
   // 메인 명함 설정
-  const setMainCard = async (cardId: string, accessToken?: string) => {
+  const setMainCard = async (cardId: number, accessToken?: string) => {
     const token = accessToken;
     if (!token) {
       Alert.alert('로그인이 필요합니다');

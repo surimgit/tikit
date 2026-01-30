@@ -14,7 +14,7 @@ interface HandlersInput {
   myCards: Partial<BusinessCard>[];
   setMyCards: (cards: Partial<BusinessCard>[]) => void;
   accessToken: string | null;
-  setMainCard: (id: string, token: string) => void;
+  setMainCard: (id: number, token: string) => void;
   loadMyInfo: (token?: string) => Promise<UserInfo | null>;
   setAccessToken: (token: string) => void;
   setRefreshToken: (token: string) => void;
@@ -35,11 +35,20 @@ export function useAppHandlers(input: HandlersInput) {
   // 프론트 카드 데이터를 백엔드 스키마로 변환
   const toBackendCard = useCallback((card: Partial<BusinessCard>): Record<string, any> => {
     return {
-      nickname: card.name ?? undefined,
-      organization: card.company ?? undefined,
-      position: card.position ?? undefined,
-      cardEmail: card.email ?? undefined,
-      personPhone: card.phone ?? undefined,
+      cardType: 'GENERAL',
+      nickname: card.name ?? '',
+      organization: card.company ?? '',
+      position: card.position ?? '',
+      cardEmail: card.email ?? '',
+      personPhone: card.phone ?? '',
+      companyPhone: '',
+      faxNum: '',
+      address: card.address ?? '',
+      webUrl: card.website ?? '',
+      introduction: card.notes ?? '',
+      profileImageUrl: card.imageUrl ?? '',
+      designTemplate: 1,
+      isPublic: true,
     };
   }, []);
 
@@ -151,8 +160,8 @@ export function useAppHandlers(input: HandlersInput) {
 
       // 명함 보관함에 추가
       const newCard: BusinessCard = {
-        ...partnerCard,
-        id: Date.now().toString(),
+        ...scannedCard,
+        id: Date.now(),
         exchangedAt: new Date(),
         location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
       } as BusinessCard;
@@ -183,24 +192,24 @@ export function useAppHandlers(input: HandlersInput) {
       } else {
         // 토큰이 있으면 서버 반영
         if (state.screen.editingMyCardIndex !== null) {
-          // 부분 수정: PATCH 사용 (updatedSeq는 서버에서 증가)
+          // 부분 수정: PATCH 사용 (cardUpdateId는 서버에서 증가)
           const existing = cardsArray[state.screen.editingMyCardIndex];
           const id = (existing as any)?.id ?? (existing as any)?.cardId;
           if (!id) {
             throw new Error('명함 ID를 찾을 수 없습니다.');
           }
           const payload = toBackendCard(cardData);
-          const updated = await updateMyCard(accessToken, String(id), payload as any);
-          const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = updated;
-          setMyCards(updatedCards);
+          // PATCH 응답: { cardId, occurredAt } - 전체 데이터 아님
+          const patchResponse = await updateMyCard(accessToken, String(id), payload as any);
+          // PATCH 성공 후 전체 명함 데이터를 다시 로드해야 함 (아래에서 fetchMyCards로 처리)
+          console.log('명함 수정 성공:', patchResponse);
         } else {
           const payload = toBackendCard(cardData);
           const created = await createMyCard(accessToken, payload as any);
           setMyCards([created, ...cardsArray]);
         }
 
-        // 서버 반영 후 최신 리스트로 새로고침
+        // 서버 반영 후 최신 리스트로 새로고침 (PATCH 후 전체 데이터 로드)
         try {
           const fresh = await fetchMyCards(accessToken);
           setMyCards(fresh);
@@ -293,12 +302,12 @@ export function useAppHandlers(input: HandlersInput) {
     }
   }, [state.isRefreshingMyInfo, loadMyInfo, dispatch]);
 
-  const handleDeleteCard = useCallback((cardId: string) => {
+  const handleDeleteCard = useCallback((cardId: number) => {
     const updatedCards = cards.map(c => c.id === cardId ? { ...c, deletedAt: new Date() } : c);
     setCards(updatedCards);
   }, [cards, setCards]);
 
-  const handleRestoreCard = useCallback((cardId: string) => {
+  const handleRestoreCard = useCallback((cardId: number) => {
     const updatedCards = cards.map(c => {
       if (c.id === cardId) {
         const { deletedAt, ...rest } = c;
@@ -309,7 +318,7 @@ export function useAppHandlers(input: HandlersInput) {
     setCards(updatedCards);
   }, [cards, setCards]);
 
-  const handlePermanentDelete = useCallback((cardId: string) => {
+  const handlePermanentDelete = useCallback((cardId: number) => {
     setCards(cards.filter(c => c.id !== cardId));
   }, [cards, setCards]);
 
