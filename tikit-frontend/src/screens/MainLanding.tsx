@@ -65,7 +65,13 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
           </Animated.View>
         )}
 
-        <Animated.View style={[styles.content, { opacity: contentOpacity, pointerEvents: showSplash ? 'none' : 'auto' }]}>
+        <Animated.ScrollView
+          style={[styles.content, { opacity: contentOpacity }]}
+          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center' }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          pointerEvents={showSplash ? 'none' : 'auto'}
+        >
           <View style={styles.headerBlock}>
             <Image 
               source={require('@/assets/logo.png')} 
@@ -127,7 +133,7 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
               <Text style={styles.linkText}>회원가입</Text>
             </TouchableOpacity>
           </View>
-        </Animated.View>
+        </Animated.ScrollView>
       </LinearGradient>
     </View>
   );

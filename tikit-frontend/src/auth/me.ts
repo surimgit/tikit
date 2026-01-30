@@ -1,28 +1,8 @@
 import { API_BASE_URL } from '@/config/api';
+import { MyInfoResponse, UpdateMyInfoRequest } from '@/types/auth';
 
-export interface MyInfoResponse {
-  userId: number;
-  loginId: string;
-  email: string;
-  name: string;
-  phoneNumber: string;
-  provider: string;
-  deviceUuid: string;
-  isAdmin: boolean;
-  occurredAt: string;
-  [key: string]: any;
-}
-
-export interface UpdateMyInfoRequest {
-  name?: string;
-  phoneNumber?: string;
-  deviceUuid?: string;
-  [key: string]: any;
-}
-
-export async function fetchMyInfo(accessToken: string): Promise<MyInfoResponse> {
+export async function getMyInfo(accessToken: string): Promise<MyInfoResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
-    method: 'GET',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,

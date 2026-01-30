@@ -68,6 +68,11 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'OPEN_MODAL':
       return {
         ...state,
+        screen: {
+          ...state.screen,
+          // payload에 editingIndex가 있으면 설정
+          editingMyCardIndex: action.payload?.editingIndex ?? state.screen.editingMyCardIndex,
+        },
         modal: { type: action.modal, payload: action.payload },
       };
 

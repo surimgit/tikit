@@ -23,6 +23,8 @@ interface AppScreenProps {
   state: AppState;
   dispatch: React.Dispatch<any>;
   isLoggedIn: boolean;
+  userInfo: any;
+  accessToken: string | null;
   cards: BusinessCard[];
   myCards: Partial<BusinessCard>[];
   notifications: Notification[];
@@ -32,9 +34,9 @@ interface AppScreenProps {
   handleSimpleLogin: () => Promise<boolean>;
   onScanComplete: (card: Partial<BusinessCard>) => void;
   onNewCardExchanged: (card: BusinessCard) => void;
-  onDeleteCard: (cardId: string) => void;
-  onRestoreCard: (cardId: string) => void;
-  onPermanentDelete: (cardId: string) => void;
+  onDeleteCard: (cardId: number) => void;
+  onRestoreCard: (cardId: number) => void;
+  onPermanentDelete: (cardId: number) => void;
   onDeleteMyCard: (index: number) => void;
   onUpdateCard: (card: BusinessCard) => void;
   onNotificationClick: (notification: Notification) => void;
@@ -47,6 +49,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   state,
   dispatch,
   isLoggedIn,
+  userInfo,
+  accessToken,
   cards,
   myCards,
   notifications,
@@ -131,8 +135,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
           setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
           onSelectMyCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
-          myUserId={state.user?.id}
-          accessToken={state.accessToken}
+          myUserId={userInfo?.userId}
+          accessToken={accessToken || undefined}
         />
       );
 
@@ -156,7 +160,11 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           onAddCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
           onEditCard={() => {}}
           onDeleteCard={onDeleteMyCard}
-          onViewCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+          onViewCard={(index) => {
+            // 1. 먼저 선택된 명함 저장
+            dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index });
+            // 2. 그다음 모달 열기 (이미 위에서 modal.type = 'MYCARD_DETAIL'로 설정됨)
+          }}
         />
       );
 

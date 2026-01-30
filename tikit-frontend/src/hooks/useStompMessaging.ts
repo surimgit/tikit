@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Client } from '@stomp/stompjs';
 import { BusinessCard } from '@/types/index';
-import { fetchMyCards } from '@/api/myCards';
+import { fetchWalletCards } from '@/api/wallet';
 import { API_BASE_URL } from '@/config/api';
 
 interface UseStompMessagingOptions {
   isLoggedIn?: boolean;
   accessToken?: string | null;
   onNotificationReceived?: (notification: any) => void;
+  isDuplicate?: (type: string, cardId?: number) => boolean;
+  recordNotification?: (type: string, cardId?: number) => void;
 }
 
 export function useStompMessaging(
@@ -55,9 +57,18 @@ export function useStompMessaging(
               options.onNotificationReceived(notificationData);
             }
 
-            // 타입별 처리: CARD_UPDATED 시 wallet sync
-            if (notificationData.type === 'CARD_UPDATED') {
-              console.log('[STOMP] CARD_UPDATED - wallet sync 호출');
+            // 타입별 처리: CARD_UPDATED 또는 CARD_EXCHANGE 시 wallet sync
+            if (notificationData.type === 'CARD_UPDATED' || notificationData.type === 'CARD_EXCHANGE') {
+              const cardId = notificationData.cardId ? Number(notificationData.cardId) : undefined;
+              
+              // 중복 확인
+              if (options.isDuplicate?.(notificationData.type, cardId)) {
+                console.log('[STOMP] ⏭️ 중복 알림 무시됨 (FCM과 STOMP 동시 수신)');
+                return;
+              }
+              
+              console.log('[STOMP] 카드 관련 알림 - wallet sync 호출');
+              options.recordNotification?.(notificationData.type, cardId);
               syncWalletCards();
             }
           } catch (error) {
@@ -70,6 +81,14 @@ export function useStompMessaging(
           try {
             const updateData = JSON.parse(message.body);
             console.log('[STOMP] 🔄 카드 업데이트:', updateData);
+            
+            const cardId = updateData.cardId ? Number(updateData.cardId) : undefined;
+            if (options.isDuplicate?.('CARD_UPDATED', cardId)) {
+              console.log('[STOMP] ⏭️ 중복 업데이트 무시됨');
+              return;
+            }
+            
+            options.recordNotification?.('CARD_UPDATED', cardId);
             syncWalletCards();
           } catch (error) {
             console.error('[STOMP] 카드 업데이트 파싱 오류:', error);
@@ -95,17 +114,16 @@ export function useStompMessaging(
       heartbeatOutgoing: 4000,
     });
 
-    // Wallet sync 함수 - 최신 명함 목록 조회
+    // Wallet sync 함수 - 받은 명함 목록 최신화
     const syncWalletCards = async () => {
       try {
-        if (options.accessToken) {
-          console.log('[STOMP] 🔄 Wallet sync 시작');
-          const freshCards = await fetchMyCards(options.accessToken);
-          setCards(freshCards);
-          console.log('[STOMP] ✅ Wallet sync 완료:', freshCards.length, '개');
-        }
+        if (!options.accessToken) return;
+        console.log('[STOMP] 📥 Wallet 동기화 시작...');
+        const latestCards = await fetchWalletCards(options.accessToken);
+        setCards(latestCards);
+        console.log('[STOMP] ✅ Wallet 동기화 완료:', latestCards.length, '개');
       } catch (error) {
-        console.error('[STOMP] ❌ Wallet sync 실패:', error);
+        console.error('[STOMP] ❌ Wallet 동기화 실패:', error);
       }
     };
 

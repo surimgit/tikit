@@ -1,39 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-
-export interface CardDetailResponse {
-  cardId: number;
-  cardType: string;
-  nickname: string;
-  cardEmail: string;
-  personPhone: string;
-  companyPhone: string;
-  faxNum: string;
-  position: string;
-  organization: string;
-  address: string;
-  webUrl: string;
-  introduction: string;
-  profileImageUrl: string;
-  designTemplate: number;
-  isPublic: boolean;
-  isMainCard: boolean;
-  occurredAt: string;
-  [key: string]: any;
-}
-
-export interface ErrorResponse {
-  code: string;
-  message: string;
-  errors?: Array<{
-    field: string;
-    reason: string;
-  }>;
-}
-
-export interface DeleteCardResponse {
-  cardId: number;
-  occurredAt: string;
-}
+import { CardDetailResponse, DeleteCardResponse } from '@/types/auth';
 
 export async function fetchCardDetail(accessToken: string, cardId: number): Promise<CardDetailResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/my-cards/${cardId}`, {

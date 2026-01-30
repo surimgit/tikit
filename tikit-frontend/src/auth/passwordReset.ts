@@ -1,18 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-
-export interface PasswordResetPayload {
-  email: string;
-  name: string;
-  phoneNumber: string;
-  newPassword: string;
-  verifyCode: string;
-}
-
-export interface PasswordResetResponse {
-  success?: boolean;
-  message?: string;
-  [key: string]: any;
-}
+import { PasswordResetPayload, PasswordResetResponse } from '@/types/auth';
 
 export async function resetPassword(payload: PasswordResetPayload): Promise<PasswordResetResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/password/reset`, {

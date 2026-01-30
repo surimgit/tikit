@@ -1,7 +1,8 @@
 import { API_BASE_URL } from '@/config/api';
 import { Notification } from '@/types';
+import { NotificationResponse } from '@/types/api';
 
-const parseList = (raw: any): any[] => {
+const parseList = (raw: any): NotificationResponse[] => {
   if (Array.isArray(raw)) return raw;
   if (Array.isArray(raw?.data)) return raw.data;
   if (Array.isArray(raw?.notifications)) return raw.notifications;
@@ -9,12 +10,12 @@ const parseList = (raw: any): any[] => {
   return [];
 };
 
-const toNotification = (n: any): Notification => ({
+const toNotification = (n: NotificationResponse): Notification => ({
   id: String(n.id ?? n.notificationId ?? ''),
-  type: n.type ?? 'card_updated',
+  type: n.type as any ?? 'card_updated',
   title: n.title ?? '',
   message: n.message ?? '',
-  cardId: String(n.cardId ?? ''),
+  cardId: n.cardId ?? 0,
   cardName: n.cardName ?? '',
   timestamp: n.timestamp ? new Date(n.timestamp) : new Date(),
   isRead: Boolean(n.isRead),
