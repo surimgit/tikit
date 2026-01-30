@@ -9,13 +9,12 @@ import java.util.Optional;
  * <p>TokenService는 Refresh Token을 어디에 저장하는지(DB/JPA/Redis)를 몰라야 한다.
  * 이 인터페이스는 Refresh Token의 저장/조회/폐기 기능만 정의한다.</p>
  *
- * <h2>교체 전략</h2>
+ * <h2>구현체</h2>
  * <ul>
- *   <li>현재: JPA 기반 구현체(JpaRefreshTokenStore)</li>
- *   <li>추후: Redis 기반 구현체(RedisRefreshTokenStore)로 치환</li>
+ *   <li>현재: Redis 기반 구현체(RedisRefreshTokenStore)</li>
  * </ul>
  *
- * <p>TokenService는 이 인터페이스만 의존하도록 유지한다.</p>
+ * <p>TokenService가 구현체에 의존하지 않도록 인터페이스만 의존한다.</p>
  */
 public interface RefreshTokenStore {
     /**
