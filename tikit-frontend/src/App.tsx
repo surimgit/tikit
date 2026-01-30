@@ -173,6 +173,7 @@ export default function App() {
           cards={walletCards}
           myCards={myCards}
           notifications={notifications}
+          accessToken={accessToken}
           handleLogin={handleLogin}
           handleNormalLogin={handleNormalLogin}
           handleSimpleLogin={handleSimpleLogin}
@@ -215,6 +216,7 @@ export default function App() {
         onDeleteAllNotifications={deleteAll}
         onRefreshMyInfo={handleRefreshMyInfo}
         onDeleteMyCard={handleDeleteMyCard}
+        onCompleteNFCExchange={handleCompleteNFCExchange}
       />
     </View>
   );

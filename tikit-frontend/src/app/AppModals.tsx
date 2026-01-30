@@ -12,6 +12,7 @@ import { NotificationCenter } from '@/components/NotificationCenter';
 import { MyCardDetail } from '@/components/BusinessCard/MyCardDetail';
 import { SharedWithList } from '@/components/SharedWithList';
 import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
+import { NFCExchangeModal } from '@/components/NFCExchangeModal';
 import { fetchMyCardHistory } from '@/api/myCards';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { getMyCardById } from '@/api/myCards';
@@ -34,6 +35,7 @@ interface AppModalsProps {
   onMarkAllAsRead: () => void;
   onRefreshMyInfo: () => Promise<void>;
   onDeleteMyCard: (index: number) => void;
+  onCompleteNFCExchange: () => Promise<void>;
   onDeleteAllNotifications?: () => void | Promise<void>;
 }
 
@@ -55,6 +57,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
   onDeleteAllNotifications,
   onRefreshMyInfo,
   onDeleteMyCard,
+  onCompleteNFCExchange,
 }) => {
   const { screen, modal } = state;
 
@@ -290,6 +293,18 @@ export const AppModals: React.FC<AppModalsProps> = ({
           isRefreshing={isRefreshingMyInfo}
           onRefresh={onRefreshMyInfo}
         />
+      </Modal>
+
+      {/* NFC 교환 모달 (이중 모달 방지: View 컴포넌트) */}
+      <Modal visible={modal.type === 'NFC_EXCHANGE'} animationType="fade" transparent={true}>
+        {modal.type === 'NFC_EXCHANGE' && modal.payload?.session && modal.payload?.partnerCard && (
+          <NFCExchangeModal
+            session={modal.payload.session}
+            partnerCard={modal.payload.partnerCard}
+            onComplete={onCompleteNFCExchange}
+            onCancel={() => dispatch({ type: 'CLOSE_NFC_EXCHANGE_MODAL' })}
+          />
+        )}
       </Modal>
     </>
   );

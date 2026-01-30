@@ -4,8 +4,6 @@ import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmRequest;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmResponse;
 import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateRequest;
 import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
 import com.tikit.backend.domain.exchange.service.ExchangeService;
@@ -33,11 +31,14 @@ public class ExchangeController {
     private final ExchangeService exchangeService;
 
     /**
-     * EX-01 교환 세션 생성.
+     * EX-01 교환 즉시 확정.
+     *
+     * <p>코드 입력 없이 즉시 양측 관계를 연결하고, 알림 전송 후
+     * 클라이언트는 wallet sync/list로 명함 정보를 가져온다.</p>
      */
     @Operation(
-            summary = "교환 세션 생성",
-            description = "교환 세션을 생성하고 내 1회 코드를 반환한다.",
+            summary = "교환 즉시 확정",
+            description = "요청 즉시 양측 명함을 교환하고 CONFIRMED 상태를 반환한다.",
             operationId = "EX-01",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
@@ -56,6 +57,11 @@ public class ExchangeController {
                     responseCode = "401", description = "인증 실패",
                     content = @Content(schema = @Schema(implementation =
                             ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "이미 연결됨",
+                    content = @Content(schema = @Schema(implementation =
+                            ErrorResponse.class))
             )
     })
     @PostMapping("/sessions")
@@ -67,52 +73,51 @@ public class ExchangeController {
         return ApiResponse.ok(exchangeService.createSession(userId, req));
     }
 
-    /**
-     * EX-02 교환 확정(상대 1회 코드 검증).
-     */
-    @Operation(
-            summary = "교환 확정",
-            description = "상대 1회 코드를 검증해 세션을 확정한다.",
-            operationId = "EX-02",
-            security = { @SecurityRequirement(name = "bearerAuth") }
-    )
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation =
-                            ExchangeConfirmResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "400", description = "요청 오류",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "세션 없음",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "409", description = "이미 확정/만료",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
-            )
-    })
-    @PostMapping("/sessions/{sessionId}/confirm")
-    public ApiResponse<ExchangeConfirmResponse> confirmSession(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable String sessionId,
-            @Valid @RequestBody ExchangeConfirmRequest req
-    ){
-        long userId = parseUserId(jwt);
 
-        return ApiResponse.ok(exchangeService.confirmSession(userId, sessionId, req));
-    }
+    //EX-02 교환 확정(상대 1회 코드 검증) - 비활성
+//    @Operation(
+//            summary = "교환 확정",
+//            description = "상대 1회 코드를 검증해 세션을 확정한다.",
+//            operationId = "EX-02",
+//            security = { @SecurityRequirement(name = "bearerAuth") }
+//    )
+//    @ApiResponses({
+//            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+//                    responseCode = "200", description = "성공",
+//                    content = @Content(schema = @Schema(implementation =
+//                            ExchangeConfirmResponse.class))
+//            ),
+//            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+//                    responseCode = "400", description = "요청 오류",
+//                    content = @Content(schema = @Schema(implementation =
+//                            ErrorResponse.class))
+//            ),
+//            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+//                    responseCode = "401", description = "인증 실패",
+//                    content = @Content(schema = @Schema(implementation =
+//                            ErrorResponse.class))
+//            ),
+//            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+//                    responseCode = "404", description = "세션 없음",
+//                    content = @Content(schema = @Schema(implementation =
+//                            ErrorResponse.class))
+//            ),
+//            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+//                    responseCode = "409", description = "이미 확정/만료",
+//                    content = @Content(schema = @Schema(implementation =
+//                            ErrorResponse.class))
+//            )
+//    })
+//    @PostMapping("/sessions/{sessionId}/confirm")
+//    public ApiResponse<ExchangeConfirmResponse> confirmSession(
+//            @AuthenticationPrincipal Jwt jwt,
+//            @PathVariable String sessionId,
+//            @Valid @RequestBody ExchangeConfirmRequest req
+//    ){
+//        long userId = parseUserId(jwt);
+//
+//        return ApiResponse.ok(exchangeService.confirmSession(userId, sessionId, req));
+//    }
 
     /**
      * jwt(sub)에서 userId 추출해주는 메서드

@@ -1,14 +1,14 @@
 package com.tikit.backend.common.fcm;
 
 
-import com.google.firebase.messaging.FirebaseMessaging;
-import com.google.firebase.messaging.FirebaseMessagingException;
-import com.google.firebase.messaging.Message;
-import com.google.firebase.messaging.Notification;
+import com.google.firebase.messaging.*;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
+import org.hibernate.engine.jdbc.batch.spi.Batch;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -16,6 +16,7 @@ import java.util.Map;
  *
  * <p>notification + data 혼합 payload 방식으로 전송한다.</p>
  */
+@Slf4j
 @Service
 public class FcmService {
     /**
@@ -50,6 +51,30 @@ public class FcmService {
           throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","firebase_failed",e);
         } catch (Exception e){
             throw new ApiException(ErrorCode.ERR_INTERNAL,"fcm","send_failed",e);
+        }
+    }
+
+    public void sendToTokenList(List<String>tokens, String title, String body, Map<String, String> data){
+        if(tokens == null || tokens.isEmpty()){
+            return;
+        }
+
+        Notification notification = Notification.builder()
+                .setTitle(title)
+                .setBody(body)
+                .build();
+
+        MulticastMessage message = MulticastMessage.builder()
+                .addAllTokens(tokens)
+                .setNotification(notification)
+                .putAllData(data)
+                .build();
+
+        try {
+            BatchResponse response = FirebaseMessaging.getInstance().sendMulticast(message);
+            log.info("FCM 단체 전송 완료: 성공 {}, 실패 {}", response.getSuccessCount(), response.getFailureCount());
+        }catch(FirebaseMessagingException e){
+            log.error("FCM 단체 전송 중 에러 발생", e);
         }
     }
 }

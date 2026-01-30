@@ -13,7 +13,8 @@ import { ExchangeComplete } from '@/components/ExchangeComplete';
 
 interface Props {
   myCards: Partial<BusinessCard>[];
-  onOpenScanner: () => void;
+  onOpenScanner: (myCardId?: number) => void;
+  onNavigateNFCExchange: (myCardId?: number) => void;
   onNewCardExchanged: (card: BusinessCard) => void;
   setSelectedCard: (card: BusinessCard) => void;
   setCurrentView: (view: ViewType) => void;
@@ -27,6 +28,7 @@ const styles = appStyles;
 export default function ExchangeFlow({
   myCards,
   onOpenScanner,
+  onNavigateNFCExchange,
   onNewCardExchanged,
   setSelectedCard,
   setCurrentView,

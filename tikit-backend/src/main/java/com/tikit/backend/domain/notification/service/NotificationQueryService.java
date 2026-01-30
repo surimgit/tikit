@@ -76,7 +76,7 @@ public class NotificationQueryService {
      * 알림 상세 조회
      */
     @Transactional(readOnly = true)
-    public com.tikit.backend.domain.notification.dto.NotificationDetailResponse detail(long userId, long
+    public NotificationDetailResponse detail(long userId, long
             notificationId) {
         NotificationEntity entity = notificationRepository
                 .findByNotificationIdAndUser_UserId(notificationId, userId)
@@ -91,12 +91,12 @@ public class NotificationQueryService {
      */
     private NotificationItem toItem(NotificationEntity entity) {
         if (entity == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL,
-                    "notification", "null_entity");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "notification", "null_entity");
         }
 
         String targetType = null;
         Long targetId = null;
+        String targetKey = null;
 
         String relatedUrl = entity.getRelatedUrl();
         if (relatedUrl != null && !relatedUrl.isBlank()) {
@@ -106,19 +106,19 @@ public class NotificationQueryService {
                 String idPart = relatedUrl.substring(idx + 1).trim();
 
                 // 숫자 ID만 허용
-                if (!idPart.isBlank() && idPart.matches("^\\d+$")) {
-                    targetId = Long.parseLong(idPart);
-                } else {
-                    // 규칙 위반 데이터는 안전하게 null 처리
-                    targetType = null;
+                if (!idPart.isBlank()) {
+                    try {
+                        targetId = Long.parseLong(idPart);
+                    } catch (NumberFormatException e) {
+                        targetType = null; // 숫자 아니면 targetType 무효 처리 유지
+                    }
                 }
             }
         }
 
         String createdAt = entity.getCreatedAt() == null
                 ? null
-                :
-                entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
+                : entity.getCreatedAt().toInstant(ZoneOffset.UTC).toString();
 
         return new NotificationItem(
                 entity.getNotificationId(),
@@ -128,7 +128,8 @@ public class NotificationQueryService {
                 entity.isRead(),
                 createdAt,
                 targetType,
-                targetId
+                targetId,
+                targetKey
         );
     }
 
@@ -149,10 +150,13 @@ public class NotificationQueryService {
             if(idx > 0 && idx < relatedUrl.length() - 1){
                 targetType = relatedUrl.substring(0,idx).trim();
                 String idPart = relatedUrl.substring(idx+1).trim();
-                if(!idPart.isBlank() && idPart.matches("^\\\\d+$")){
-                    targetId = Long.parseLong(idPart);
-                }else{
-                    targetType = null;
+                if (!idPart.isBlank()) {
+                    try {
+                        targetId = Long.parseLong(idPart);
+                    } catch (NumberFormatException e) {
+                        // 숫자 아니면 targetType 무효 처리 유지
+                        targetType = null;
+                    }
                 }
             }
         }

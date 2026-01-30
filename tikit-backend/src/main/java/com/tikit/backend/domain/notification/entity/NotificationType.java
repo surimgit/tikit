@@ -6,6 +6,9 @@ package com.tikit.backend.domain.notification.entity;
 public enum NotificationType {
     CARD_UPDATED,
     CARD_SHARE_REQUEST,
+    CARD_SHARE_ACCEPTED,
+    CARD_SHARE_REJECTED,
+    EXCHANGE_SESSION_CODE,
     PASS_ISSUED,
     PASS_REVOKED,
     SECURITY_ALERT,
