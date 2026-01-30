@@ -66,6 +66,17 @@ export interface Notification {
   }[];
 }
 
+
+export interface CategoryDesign {
+  id: string;
+  label: string;
+  bg: string;       // ✅ 이 줄을 추가하세요! (단색 배경용)
+  gradient: string[]; // ✅ 그라데이션용 색상 배열 (LinearGradient용)
+  icon?: any;
+  textColor?: string; // 텍스트 색상 (선택)
+}
+
+
 export interface ExchangeSession {
   status: 'idle' | 'ready' | 'matching' | 'confirming' | 'completed';
   matchedUser?: BusinessCard;

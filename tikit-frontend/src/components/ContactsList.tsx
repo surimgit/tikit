@@ -36,23 +36,12 @@ export function ContactsList({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>보관함</Text>
-        <View style={styles.headerButtons}>
-          {onOpenMap && (
-            <TouchableOpacity style={styles.iconButton} onPress={onOpenMap}>
-              <Text style={styles.iconText}>🗺️</Text>
-            </TouchableOpacity>
-          )}
-          {onScanCard && (
-            <TouchableOpacity style={styles.iconButton} onPress={onScanCard}>
-              <Text style={styles.iconText}>📷</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      
+      {/* ✂️ [삭제됨] 여기에 있던 <View style={styles.header}> 부분을 지웠습니다! */}
 
-      <View style={styles.tabs}>
+      {/* 탭 버튼 영역 */}
+      <View style={[styles.tabs, { marginTop: 20 }]}> 
+        {/* 상단바가 없어졌으니 위에 약간 여백(marginTop: 20)을 줬습니다 */}
         <TouchableOpacity
           style={[styles.tab, activeTab === 'active' && styles.tabActive]}
           onPress={() => setActiveTab('active')}

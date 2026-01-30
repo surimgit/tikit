@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { BusinessCard } from '@/types';
-import { getCardDesign } from '@/utils/cardDesign';
+import { getCategoryDesign } from '@/utils/cardDesign';
 import { styles } from '@/styles/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
@@ -33,7 +33,7 @@ export function MyCardsCollection({
       <ScrollView style={styles.list}>
         {Array.isArray(myCards) && myCards.length > 0 ? (
           myCards.map((card, index) => {
-            const design = getCardDesign(card.designType || 'blue');
+            const design = getCategoryDesign(card.designType || 'blue');
             return (
               <TouchableOpacity
                 key={index}

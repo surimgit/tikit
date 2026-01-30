@@ -4,6 +4,7 @@ export const initialState: AppState = {
   screen: {
     hasStarted: false,
     currentView: 'exchange',
+    activeTab: 'card',
     selectedCard: null,
     selectedMyCard: null,
     editingMyCardIndex: null,
@@ -34,6 +35,12 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           type: action.view === 'nfc_exchange' ? 'NONE' : state.modal.type,
           payload: action.payload || state.modal.payload,
         },
+      };
+
+    case 'SET_ACTIVE_TAB':
+      return {
+        ...state,
+        screen: { ...state.screen, activeTab: action.tab },
       };
 
     case 'SELECT_CARD':

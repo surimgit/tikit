@@ -13,7 +13,8 @@ import { BiometricTest } from '@/screens/BiometricTest';
 import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 import { SignupScreen } from '@/screens/SignupScreen';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
-import { FindIdScreen } from '@/screens/FindIdScreen';
+import FindIdPwModal from '@/components/FindIdPwModal';
+import SignupModal from '@/components/SignupModal';
 import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
 
 // 컴포넌트들
@@ -92,16 +93,17 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     }
     if (modal.type === 'FIND_ID') {
       return (
-        <FindIdScreen
-          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+        <FindIdPwModal
+          visible={modal.type === 'FIND_ID'}
+          onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
         />
       );
     }
     if (modal.type === 'SIGNUP') {
       return (
-        <SignupScreen 
-          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
-          onSignupSuccess={onLoginSuccess}
+        <SignupModal
+          visible={modal.type === 'SIGNUP'}
+          onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
         />
       );
     }

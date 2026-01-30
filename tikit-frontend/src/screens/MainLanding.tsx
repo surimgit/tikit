@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient'; 
 import { colors } from '@/styles/theme';
 import { styles } from '@/styles/mainLanding.styles';
@@ -39,9 +39,13 @@ export function MainLanding({
     <View style={styles.container}>
       {/* 1. 로고 영역 */}
       <View style={styles.logoContainer}>
-        {/* 로고 이미지가 있다면 <Image /> 사용, 없다면 텍스트 */}
+        <Image 
+          source={require('../assets/logo.png')} 
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
         <Text style={styles.logoText}>TIKIT</Text>
-        <Text style={styles.subTitle}>다시 오신 것을 환영합니다</Text>
+        <Text style={styles.subTitle}>스치면 인연 탭하면 내사람</Text>
       </View>
 
       {/* 2. 입력창 영역 */}
