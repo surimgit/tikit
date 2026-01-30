@@ -20,17 +20,21 @@ import com.tikit.backend.domain.wallet.entity.Relation;
 import com.tikit.backend.domain.wallet.entity.RelationStatus;
 import com.tikit.backend.domain.wallet.entity.WalletSyncState;
 import com.tikit.backend.domain.wallet.repository.WalletSyncStateRepository;
+import com.tikit.backend.global.infra.ai.AIIndexRequest;
+import com.tikit.backend.global.infra.ai.AIServiceClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -40,8 +44,6 @@ import java.util.*;
 @RequiredArgsConstructor
 public class ExchangeService {
 
-    private static final Duration SESSION_TTL = Duration.ofMinutes(10);
-
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
@@ -49,6 +51,7 @@ public class ExchangeService {
     private final RelationRepository relationRepository;
     private final WalletSyncStateRepository walletSyncStateRepository;
     private final NotificationService notificationService;
+    private final AIServiceClient aiServiceClient;
 
     /**
      * 교환 요청 즉시 확정 처리.
@@ -78,17 +81,24 @@ public class ExchangeService {
         }
 
         // 2) partnerUserId 존재 확인
-        userRepository.findById(req.partnerUserId())
+        User partnerUser = userRepository.findById(req.partnerUserId())
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
 
         // 3) myCardId 소유 확인
         Card myCard = cardRepository.findByCardIdAndOwner_UserId(req.myCardId(), userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
 
-        // 4) 이미 연결된 관계면 409
-        // 이미 연결된 관계라면 재요청으로 간주하고 200 OK + CONFIRMED 반환
+        // 공통: 만남 정보 추출 (위치, 장소)
+        BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
+        BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
+        String place = req.placeName();
+
+        // 4) 이미 연결된 관계면 409 -> 200 OK (Confimred)
         if (relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId,
                 partnerCard.getCardId()).isPresent()) {
+
+            // 기존 관계가 이미 있어도, 만난 장소/시간 정보를 갱신하고 싶다면 여기서도 업데이트 로직 필요 가능.
+            // 하지만 현재 정책: 이미 연결된 사이면 알림만 보내고 종료.
 
             //본인 알람
             notificationService.notifyUser(
@@ -113,14 +123,13 @@ public class ExchangeService {
         // 5) 관계 연결 + sync 업데이트 (양방향)
         User userA = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "userId", "not_found"));
-        User userB = userRepository.findById(req.partnerUserId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
-
-        upsertRelation(userA, partnerCard);
-        upsertRelation(userB, myCard);
+        
+        // Relation 생성 시 위치 정보 함께 저장
+        Relation relA = upsertRelation(userA, partnerCard, place, lat, lng);
+        Relation relB = upsertRelation(partnerUser, myCard, place, lat, lng);
 
         markWalletUpdated(userA, partnerCard.getCardId());
-        markWalletUpdated(userB, myCard.getCardId());
+        markWalletUpdated(partnerUser, myCard.getCardId());
 
         // 6) 알림 전송 (WS/FCM)
         notificationService.notifyUser(
@@ -138,9 +147,81 @@ public class ExchangeService {
                 "EXCHANGE:" + partnerCard.getCardId()
         );
 
-        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+        // 7) AI 인덱싱 (비동기) - 중요: 교환 사실을 '검색'할 수 있게 만듦
+        triggerAIIndexing(relA);
+        triggerAIIndexing(relB);
 
+        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
     }
+    
+    // ... confirmSession ...
+
+    /**
+     * AI 서비스에 인덱싱 요청을 비동기로 전송.
+     * 이 작업이 실패해도 교환 자체는 성공 처리되어야 하므로 예외를 잡아서 넘김.
+     */
+    private void triggerAIIndexing(Relation relation) {
+        if (relation == null || relation.getTargetCard() == null) return;
+        
+        try {
+            Card card = relation.getTargetCard();
+            String dateStr = relation.getMeetAt() != null 
+                    ? relation.getMeetAt().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일")) 
+                    : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"));
+            
+            AIIndexRequest request = AIIndexRequest.builder()
+                    .user_id(relation.getOwner().getUserId())
+                    .card_id(card.getCardId())
+                    .version(1) 
+                    .name(card.getNickname())
+                    .company(card.getOrganization())
+                    .location_name(relation.getMeetPlaceName() != null ? relation.getMeetPlaceName() : "장소 미상")
+                    .exchange_date(dateStr)
+                    .memo(relation.getMemo())
+                    .tags(relation.getTags())
+                    .build();
+
+            aiServiceClient.indexCardAsync(request);
+        } catch(Exception e) {
+            // AI 서버 장애 등이 메인 비즈니스 로직에 영향을 주지 않도록 로깅만 함
+            System.err.println("AI indexing failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 관계(Relation)를 생성하거나 업데이트함.
+     * 이번 변경의 핵심: 만난 장소(placeName)와 좌표(lat, lng)를 관계 엔티티에 저장함.
+     */
+    private Relation upsertRelation(User owner, Card targetCard, String placeName, BigDecimal lat, BigDecimal lng) {
+        return relationRepository.findByOwner_UserIdAndTargetCard_CardId(
+                owner.getUserId(), targetCard.getCardId()
+        ).map(existing -> {
+            existing.markLinked();
+            // 기존 관계가 있더라도 만남 정보(장소/시간)를 최신으로 업데이트
+            existing.updateMeetingContext(LocalDateTime.now(), placeName, lat, lng);
+            return relationRepository.save(existing);
+        }).orElseGet(() -> {
+            Relation rel = Relation.builder()
+                    .owner(owner)
+                    .targetCard(targetCard)
+                    .status(RelationStatus.LINKED)
+                    // 새로 만난 경우, 현재 시간과 장소 정보를 기록
+                    .meetAt(LocalDateTime.now())
+                    .meetPlaceName(placeName)
+                    .meetLat(lat)
+                    .meetLng(lng)
+                    .build();
+            return relationRepository.save(rel);
+        });
+    }
+
+    /**
+     * 기존 코드 호환성 유지용 메소드 (사용처가 남아있을 수 있어 남겨둠)
+     */
+    private void upsertRelation(User owner, Card targetCard) {
+        upsertRelation(owner, targetCard, null, null, null);
+    }
+
     /**
      * 교환 확정(상대 1회 코드 검증).
      * */
@@ -306,30 +387,23 @@ public class ExchangeService {
             throw new ApiException(ErrorCode.ERR_FORBIDDEN, "partnerCardId", "not_owner");
         }
 
-        upsertRelation(userA, cardB);
-        upsertRelation(userB, cardA);
+        // 세션에 저장된 만남 정보 복원
+        String place = session.getMeetPlaceName();
+        BigDecimal lat = session.getMeetLat() != null ? new BigDecimal(session.getMeetLat()) : null;
+        BigDecimal lng = session.getMeetLng() != null ? new BigDecimal(session.getMeetLng()) : null;
+
+        Relation relA = upsertRelation(userA, cardB, place, lat, lng);
+        Relation relB = upsertRelation(userB, cardA, place, lat, lng);
+
         markWalletUpdated(userA, cardB.getCardId());
         markWalletUpdated(userB, cardA.getCardId());
+
+        // AI 인덱싱 (Group/PIN 모드에서도 동작하도록 추가)
+        triggerAIIndexing(relA);
+        triggerAIIndexing(relB);
     }
 
-    /**
-     * 관계가 이미 있으면 LINKED로 갱신, 없으면 생성 - DB upsert
-     */
-    private void upsertRelation(User owner, Card targetCard) {
-        relationRepository.findByOwner_UserIdAndTargetCard_CardId(
-                owner.getUserId(), targetCard.getCardId()
-        ).ifPresentOrElse(
-                Relation::markLinked,
-                () -> {
-                    Relation rel = Relation.builder()
-                            .owner(owner)
-                            .targetCard(targetCard)
-                            .status(RelationStatus.LINKED)
-                            .build();
-                    relationRepository.save(rel);
-                }
-        );
-    }
+
 
     /**
      * 명함첩 동기화 상태 갱신.

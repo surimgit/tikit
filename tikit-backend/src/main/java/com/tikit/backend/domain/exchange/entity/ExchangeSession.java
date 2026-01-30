@@ -47,4 +47,16 @@ public class ExchangeSession {
     @Builder.Default
     @Schema(description = "사용자 ID별 1회용 코드 해시값")
     private Map<Long, String> codeHashes = new HashMap<>();
+
+    @Schema(description = "만난 시간", example = "2024-05-20T14:30:00")
+    private String meetAt;
+
+    @Schema(description = "만난 장소명", example = "강남역")
+    private String meetPlaceName;
+
+    @Schema(description = "위도")
+    private String meetLat;
+
+    @Schema(description = "경도")
+    private String meetLng;
 }

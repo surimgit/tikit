@@ -93,4 +93,11 @@ public class Relation {
     public void markLinked() {
         this.status = RelationStatus.LINKED;
     }
+
+    public void updateMeetingContext(LocalDateTime meetAt, String meetPlaceName, BigDecimal meetLat, BigDecimal meetLng) {
+        this.meetAt = meetAt;
+        this.meetPlaceName = meetPlaceName;
+        this.meetLat = meetLat;
+        this.meetLng = meetLng;
+    }
 }
