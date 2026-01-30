@@ -16,6 +16,11 @@ pipeline {
         ENV_CREDENTIAL_ID = 'dev-env-file'
     }
 
+    // [핵심] 동시에 여러 빌드가 실행되지 않도록 막음
+    options {
+        disableConcurrentBuilds() 
+    }
+
     stages {
         // [Step 1] 소스 코드 가져오기
         stage('Checkout') {

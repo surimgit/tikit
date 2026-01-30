@@ -29,7 +29,6 @@ interface AppScreenProps {
   cards: BusinessCard[];
   myCards: Partial<BusinessCard>[];
   notifications: Notification[];
-  accessToken: string | null;
   // Handlers
   handleLogin: () => Promise<boolean>;
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
