@@ -4,6 +4,8 @@ import com.tikit.backend.domain.chat.entity.ChatParticipant;
 import jakarta.persistence.Entity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,4 +22,10 @@ public interface ChatParticipantRepository extends JpaRepository<ChatParticipant
 
     @EntityGraph(attributePaths = {"card", "card.owner"})
     List<ChatParticipant> findByChatRoomId(Long roomId);
+
+    @Query("SELECT COUNT(cp) > 0 " +
+            "FROM ChatParticipant cp " +
+            "JOIN cp.card c " +
+            "WHERE cp.chatRoom.id = :roomId AND c.owner.userId = :userId")
+    boolean existsByRoomIdAndUserId(@Param("roomId") Long roomId, @Param("userId") Long userId);
 }
