@@ -87,7 +87,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         const cardId = card?.id;
         if (cardId && accessToken) {
           try {
-            const latest = await getMyCardById(accessToken, cardId);
+            const latest = await getMyCardById(accessToken, String(cardId));
             dispatch({ 
               type: 'SELECT_MY_CARD', 
               card: latest, 
