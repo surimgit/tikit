@@ -114,7 +114,7 @@
     new Vue({
         el: '#app',
         data: {
-            myUserId: '', //  여기에 값을 입력해야 구독 가능
+            myUserId: '',
             myCardId: '',
             token: '',
             roomName: '',
@@ -124,14 +124,21 @@
             messages: [],
             message: '',
             stompClient: null,
-            roomSubscription: null
+            roomSubscription: null,
+            firstMessageId: null // 추가
         },
         methods: {
-            getHeaders() { return { 'Authorization': `Bearer ${this.token}` }; },
+            // ✅ [핵심 1] Authorization 헤더 생성기
+            getHeaders() {
+                return {
+                    'Authorization': `Bearer ${this.token}`
+                };
+            },
 
             // 1. 초기화 및 연결
             initAndConnect() {
                 if (!this.myUserId || !this.myCardId) return alert("User ID와 Card ID를 모두 입력하세요.");
+                if (!this.token) return alert("토큰을 입력하세요.");
 
                 this.loadRooms();
                 this.connectGlobal();
@@ -157,14 +164,27 @@
                 this.stompClient.connect(this.getHeaders(), frame => {
                     console.log('🌍 소켓 연결 성공');
 
-                    // 👇 [중요] 입력한 User ID로 구독
+                    // 🔥 [수정 1] 구독 주소를 서버 로그(/sub/account/...)와 똑같이 맞춤!
                     this.stompClient.subscribe(`/sub/account/${this.myUserId}`, msg => {
                         console.log("🔔 알림 도착!", msg.body);
-                        this.handleListUpdate(JSON.parse(msg.body));
+
+                        const payload = JSON.parse(msg.body);
+
+                        // 🔥 [수정 2] 서버가 type을 안 보내주므로, 내용물을 보고 판단!
+                        // "unreadCountIncrement"가 있으면 채팅 알림으로 간주
+                        if (payload.unreadCountIncrement !== undefined) {
+                            console.log("📨 채팅 목록 갱신 신호 감지!");
+                            this.handleListUpdate(payload);
+                        }
+                        // 나중에 다른 알림이 추가되면 여기서 else if로 처리
+                        else if (payload.type === 'CARD_EXCHANGE') {
+                            alert("명함 교환 성공! " + payload.message);
+                        }
                     });
 
                 }, error => {
                     console.error('Connection Error:', error);
+                    // alert("연결 실패! 토큰이 만료되었거나 서버 문제입니다."); // 너무 시끄러우면 주석 처리
                 });
             },
 
@@ -207,31 +227,33 @@
                 this.currentRoomName = room.name;
                 this.messages = [];
 
+                // 이전 대화 불러오기 API
                 axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
                     params: { myCardId: this.myCardId, size: 10 },
                     headers: this.getHeaders()
                 }).then(res => {
                     const data = res.data.data ? res.data.data : res.data;
                     this.messages = data;
-
-                    // 👇 [추가] 가장 위에 있는(오래된) 메시지 ID 저장
                     if (this.messages.length > 0) {
                         this.firstMessageId = this.messages[0].id;
                     }
-
                     this.scrollToBottom();
                 });
 
+                // 실시간 채팅 구독
                 if (this.stompClient && this.stompClient.connected) {
+
+                    // ✅ [핵심 3] 채팅방 구독할 때 헤더에 'roomId' 넣어주기 (StompHandler 통과용)
+                    const subHeaders = { 'roomId': String(this.roomId) };
+
                     this.roomSubscription = this.stompClient.subscribe(`/sub/chat/room/${this.roomId}`, msg => {
                         const recv = JSON.parse(msg.body);
                         this.messages.push(recv);
                         this.scrollToBottom();
 
-                        // 현재 보고 있는 방은 갱신될 때 안 읽은 개수 0 유지
                         const targetRoom = this.chatrooms.find(r => r.roomId === this.roomId);
                         if(targetRoom) targetRoom.unreadCount = 0;
-                    });
+                    }, subHeaders); // 👈 헤더 추가됨
                 }
             },
 
@@ -241,25 +263,18 @@
                 axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
                     params: {
                         myCardId: this.myCardId,
-                        lastMessageId: this.firstMessageId, // 👈 핵심: 이 ID보다 작은걸 줘!
+                        lastMessageId: this.firstMessageId,
                         size: 10
                     },
                     headers: this.getHeaders()
                 }).then(res => {
                     const newMessages = res.data.data ? res.data.data : res.data;
-
                     if (newMessages.length === 0) {
                         alert("더 이상 이전 대화가 없습니다.");
                         return;
                     }
-
-                    // 1. 기존 메시지 리스트의 '앞'에 붙이기 (unshift 효과)
                     this.messages = [...newMessages, ...this.messages];
-
-                    // 2. 기준점(firstMessageId) 갱신 (새로 온 것 중 가장 오래된 걸로)
                     this.firstMessageId = newMessages[0].id;
-
-                    // (참고: 스크롤 위치 유지는 복잡해서 생략. 버튼 누르면 스크롤이 튈 텐데 로직 확인용으로는 충분함)
                 });
             },
 
@@ -271,7 +286,9 @@
                     senderId: this.myCardId,
                     message: this.message,
                 };
-                this.stompClient.send("/pub/chat/message", {}, JSON.stringify(chatMessage));
+
+                // ✅ [핵심 4] 메시지 보낼 때도 토큰 실어 보내기 (선택사항이나 안전함)
+                this.stompClient.send("/pub/chat/message", this.getHeaders(), JSON.stringify(chatMessage));
                 this.message = '';
             },
 
