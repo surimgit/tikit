@@ -36,6 +36,7 @@
     "react-hook-form": "^7.55.0",
     "react-native": "0.74.1",
     "react-native-biometrics": "^3.0.1",
+    "react-native-device-info": "^15.0.1",
     "react-native-gesture-handler": "~2.16.1",
     "react-native-maps": "1.14.0",
     "react-native-modal": "^13.0.1",

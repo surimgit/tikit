@@ -28,7 +28,7 @@ interface AppModalsProps {
   // Handlers
   onScanComplete: (card: Partial<BusinessCard>, source?: string) => void;
   onCreateCard: (card: Partial<BusinessCard>) => void;
-  onSetMainCard: (id: string) => void;
+  onSetMainCard: (id: number) => void;
   onNotificationClick: (notification: Notification) => void;
   onMarkAsRead: (id: string) => void;
   onMarkAllAsRead: () => void;
@@ -58,33 +58,51 @@ export const AppModals: React.FC<AppModalsProps> = ({
 }) => {
   const { screen, modal } = state;
 
-  // Fetch fresh detail when opening MyCardDetail
+  // 명함 상세 정보를 로드 (필요시 API에서)
   useEffect(() => {
-    const fetchDetail = async () => {
+    const loadCardDetail = async () => {
       try {
-        if (modal.type !== 'MYCARD_DETAIL') return;
-        const id = (screen.selectedMyCard?.card as any)?.id as string | undefined;
-        if (!accessToken || !id) return;
-        const latest = await getMyCardById(accessToken, id);
-        // Update selected card with latest data
-        if (screen.selectedMyCard) {
-          dispatch({ type: 'SELECT_MY_CARD', card: latest, index: screen.selectedMyCard.index });
+        if (!['MYCARD_DETAIL', 'EDIT_FORM'].includes(modal.type)) return;
+        if (!screen.selectedMyCard) return;
+
+        const card = screen.selectedMyCard.card;
+        const cardIndex = screen.selectedMyCard.index;
+
+        // 현재 데이터가 기본 필드를 가지고 있으면 사용
+        if (card && (card.name || card.id)) {
+          return; // 데이터가 충분하면 더 이상 로드 안 함
         }
-        // Sync myCards list
-        const idx = myCards.findIndex((c) => (c as any)?.id === id);
-        if (idx >= 0) {
-          const updated = [...myCards];
-          updated[idx] = latest;
-          setMyCards(updated);
+
+        // 데이터가 비어있으면 myCards에서 다시 꺼내기
+        if (cardIndex !== undefined && myCards[cardIndex]) {
+          dispatch({ 
+            type: 'SELECT_MY_CARD', 
+            card: myCards[cardIndex], 
+            index: cardIndex 
+          });
+          return;
+        }
+
+        // 그것도 없으면 cardId로 API 호출
+        const cardId = card?.id;
+        if (cardId && accessToken) {
+          try {
+            const latest = await getMyCardById(accessToken, cardId);
+            dispatch({ 
+              type: 'SELECT_MY_CARD', 
+              card: latest, 
+              index: cardIndex 
+            });
+          } catch (err) {
+            console.warn('명함 상세 조회 실패:', err);
+          }
         }
       } catch (e) {
-        // Silently ignore to avoid disrupting UX
-        console.warn('내 명함 상세 조회 실패:', e);
+        console.warn('명함 로드 오류:', e);
       }
     };
-    fetchDetail();
-    // Trigger when modal opens or selected ID changes
-  }, [modal.type, accessToken, screen.selectedMyCard?.card, myCards]);
+    loadCardDetail();
+  }, [modal.type, accessToken, myCards]);
 
   // Fetch history when opening timeline
   const [timelineHistory, setTimelineHistory] = React.useState([] as any[]);
@@ -147,10 +165,10 @@ export const AppModals: React.FC<AppModalsProps> = ({
       </Modal>
 
       {/* ============================================ */}
-      {/* 3. 명함 생성 폼 */}
+      {/* 3. 명함 생성 폼 (새로 만들 때) */}
       {/* ============================================ */}
-      <Modal visible={modal.type === 'CREATE_FORM'} animationType="slide" transparent={false}>
-        {screen.selectedMyCard === null && (
+      <Modal visible={modal.type === 'CREATE_FORM' && screen.selectedMyCard === null} animationType="slide" transparent={false}>
+        {modal.type === 'CREATE_FORM' && screen.selectedMyCard === null && (
           <CreateCard
             userInfo={userInfo}
             initialData={modal.payload?.draftCard}
@@ -163,15 +181,15 @@ export const AppModals: React.FC<AppModalsProps> = ({
         )}
       </Modal>
 
-      {/* 명함 수정 폼 */}
-      <Modal visible={modal.type === 'EDIT_FORM'} animationType="slide" transparent={false}>
-        {screen.selectedMyCard && (
+      {/* 명함 수정 폼 (기존 명함 수정할 때) */}
+      <Modal visible={modal.type === 'EDIT_FORM' && screen.selectedMyCard !== null} animationType="slide" transparent={false}>
+        {modal.type === 'EDIT_FORM' && screen.selectedMyCard && (
           <EditCardForm
             initialData={screen.selectedMyCard.card}
             onSave={onCreateCard}
             onBack={() => {
               dispatch({ type: 'CLEAR_EDIT_INDEX' });
-              dispatch({ type: 'CLOSE_MODAL' });
+              dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' });
             }}
           />
         )}
@@ -183,7 +201,14 @@ export const AppModals: React.FC<AppModalsProps> = ({
           <MyCardDetail
             card={screen.selectedMyCard.card}
             onBack={() => dispatch({ type: 'DESELECT_MY_CARD' })}
-            onEdit={() => dispatch({ type: 'OPEN_MODAL', modal: 'EDIT_FORM' })}
+            onEdit={() => {
+              // 수정 모드: editingMyCardIndex 설정 후 EDIT_FORM 열기
+              dispatch({ 
+                type: 'OPEN_MODAL', 
+                modal: 'EDIT_FORM',
+                payload: { editingIndex: screen.selectedMyCard?.index }
+              });
+            }}
             onDelete={() => {
               const isMainCard = screen.selectedMyCard?.card?.isMainCard;
               const message = isMainCard 
@@ -213,7 +238,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
             onViewTimeline={() => dispatch({ type: 'OPEN_MODAL', modal: 'TIMELINE' })}
             onSetMainCard={() => {
               if (screen.selectedMyCard?.card?.id && accessToken) {
-                onSetMainCard(screen.selectedMyCard.card.id);
+                onSetMainCard(screen.selectedMyCard.card.id as number);
               }
             }}
           />
