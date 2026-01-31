@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { ViewType } from '@/types';
+import { ViewType } from '@/types/legacy';
 import {bottomNavStyles as styles} from '@/styles/bottomNav.styles';
 interface BottomNavProps {
   currentView: ViewType;

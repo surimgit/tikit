@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { matchConfirmationStyles as styles } from '@/styles/matchConfirmation.styles';
 
 interface MatchConfirmationProps {

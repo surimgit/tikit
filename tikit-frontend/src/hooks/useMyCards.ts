@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Alert } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { API_BASE_URL } from '@/config/api';
 
 export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {

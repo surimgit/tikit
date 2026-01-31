@@ -4,7 +4,7 @@ import React, { useReducer, useEffect, useState, useRef } from 'react';
 import { View, StatusBar, Alert } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import { getUniqueId } from 'react-native-device-info';
-import { BusinessCard } from './types/index';
+import { BusinessCard } from './types/legacy/index';
 
 // State & Handlers
 import { appReducer, initialState } from '@/app/state/app.reducer';
@@ -173,7 +173,6 @@ export default function App() {
       unsub();
     };
   }, [isLoggedIn, accessToken, registerFCMToken]);
-
 
 
   return (

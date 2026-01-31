@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-import { CardDetailResponse, DeleteCardResponse } from '@/types/auth';
+import { CardDetailResponse, DeleteCardResponse } from '@/types/legacy/auth_copy';
 
 export async function fetchCardDetail(accessToken: string, cardId: number): Promise<CardDetailResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/my-cards/${cardId}`, {

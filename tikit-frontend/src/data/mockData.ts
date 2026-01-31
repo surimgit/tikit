@@ -1,4 +1,4 @@
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 
 export const mockCards: BusinessCard[] = [
   {

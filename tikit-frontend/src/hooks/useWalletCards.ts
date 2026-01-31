@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { fetchWalletCards } from '@/api/wallet';
 
 export function useWalletCards(isLoggedIn: boolean, accessToken: string | null) {

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import messaging from '@react-native-firebase/messaging';
-import { BusinessCard } from '@/types/index';
+import { BusinessCard } from '@/types/legacy/index';
 import { fetchWalletCards } from '@/api/wallet';
 
 interface UseFCMMessagingOptions {

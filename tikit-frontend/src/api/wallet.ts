@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../config/api';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { WalletCardResponse, WalletCardListResponse } from '@/types/api';
 
 /**

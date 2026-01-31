@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/createCardForm.styles';
 

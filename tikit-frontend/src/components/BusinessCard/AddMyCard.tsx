@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { CreateCardModal } from './CreateCardModal';
 import { CreateCardForm } from './CreateCardForm';
 import { API_BASE_URL } from '@/config/api';

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Modal, Alert } from 'react-native';
-import { BusinessCard, Notification } from '@/types/index';
+import { BusinessCard, Notification } from '@/types/legacy/index';
 import { AppState } from './state/app.types';
 
 // 모달 컴포넌트들

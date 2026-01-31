@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { CardHistoryEntry } from '@/types';
+import { CardHistoryEntry } from '@/types/legacy';
 import { cardTimelineStyles } from '@/styles/cardTimeline.styles';
 
 const styles = cardTimelineStyles;

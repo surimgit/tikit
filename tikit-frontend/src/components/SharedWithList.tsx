@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { SharedWithEntry } from '@/types';
+import { SharedWithEntry } from '@/types/legacy';
 import { sharedWithListStyles as styles } from '@/styles/sharedWithList.styles';
 
 interface SharedWithListProps {
