@@ -1,5 +1,5 @@
 import redis
-from redis.commands.search.field import VectorField, NumericField
+from redis.commands.search.field import VectorField, NumericField, TextField, TagField
 from redis.commands.search.indexDefinition import IndexDefinition, IndexType
 import os
 from dotenv import load_dotenv
@@ -25,7 +25,11 @@ def initialize_vector_index():
 
     # 3. 인덱스 필드 정의
     schema = (
-        NumericField("user_id"),  # 사용자별 필터링을 위한 숫자 필드
+        NumericField("user_id"),  # 사용자별 필터링을 위한 숫자 필드 (TagField가 더 적합할 수 있음)
+        TextField("name"),
+        TextField("company"),
+        TextField("location_name"),
+        TextField("content"),     # 전체 문맥 텍스트
         VectorField(
             "vector",
             "HNSW",  # 고속 검색을 위한 알고리즘
