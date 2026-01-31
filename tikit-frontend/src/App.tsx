@@ -1,3 +1,5 @@
+// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
+
 import React, { useReducer, useEffect, useState, useRef } from 'react';
 import { View, StatusBar, Alert } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
@@ -146,6 +148,33 @@ export default function App() {
 
     initFCM();
   }, [isLoggedIn, accessToken]);
+
+  // FCM 토큰 갱신 리스너 (로그인 상태에서만)
+  useEffect(() => {
+    if (!isLoggedIn || !accessToken) return;
+
+    const unsub = messaging().onTokenRefresh(async (newToken) => {
+      try {
+        console.log('[FCM] 🔄 토큰 갱신 감지:', newToken);
+
+        if (!newToken) return;
+
+        const deviceId = await getUniqueId();
+        console.log('[FCM] 디바이스 ID(갱신):', deviceId);
+
+        await registerFCMToken(newToken, 'ANDROID', deviceId);
+        console.log('[FCM] ✅ 갱신 토큰 백엔드 재등록 완료');
+      } catch (e) {
+        console.error('[FCM] ❌ 토큰 갱신 처리 실패:', e);
+      }
+    });
+
+    return () => {
+      unsub();
+    };
+  }, [isLoggedIn, accessToken, registerFCMToken]);
+
+
 
   return (
     <View style={styles.container}>
