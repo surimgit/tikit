@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import { BusinessCard } from '@/types/index';
 import { fetchWalletCards } from '@/api/wallet';
 import { API_BASE_URL } from '@/config/api';
+
 
 interface UseStompMessagingOptions {
   isLoggedIn?: boolean;
@@ -16,34 +17,66 @@ export function useStompMessaging(
   setCards: (cards: BusinessCard[]) => void,
   options?: UseStompMessagingOptions
 ) {
+  const [isConnected, setIsConnected] = useState(false);
   const stompClientRef = useRef<Client | null>(null);
+  const lastTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!options?.isLoggedIn || !options?.accessToken) {
+    const token = options?.accessToken ?? null;
+
+    // 로그인 상태 아님 → 정리
+    if (!options?.isLoggedIn || !token) {
+      lastTokenRef.current = null;
+      setIsConnected(false);
       // 로그아웃 시 연결 해제
       if (stompClientRef.current?.active) {
-        console.log('[STOMP] 로그아웃 - 연결 해제');
-        stompClientRef.current.deactivate();
-        stompClientRef.current = null;
+        stompClientRef.current.deactivate().catch(() => {});
       }
+      stompClientRef.current = null;
       return;
     }
+
+    // ✅ 같은 토큰이고 이미 active면 재생성하지 않음
+    if (stompClientRef.current?.active && lastTokenRef.current === token) {
+      return;
+    }
+
+    // ✅ 토큰이 바뀐 경우에만 기존 연결 정리 후 새 연결
+    if (stompClientRef.current?.active) {
+      stompClientRef.current.deactivate().catch(() => {});
+      stompClientRef.current = null;
+      setIsConnected(false);
+    }
+    lastTokenRef.current = token;
 
     // STOMP 엔드포인트 설정 (백엔드 스펙 기준)
     // /ws-stomp 엔드포인트 (SockJS 지원)
     const wsUrl = API_BASE_URL.replace(/^http/, 'ws') + '/ws-stomp';
     console.log('[STOMP] 연결 시작 - URL:', wsUrl);
 
+    // Wallet sync 함수 - 받은 명함 목록 최신화
+    const syncWalletCards = async () => {
+      try {
+        if (!options.accessToken) return;
+        console.log('[STOMP] 📥 Wallet 동기화 시작...');
+        const latestCards = await fetchWalletCards(options.accessToken);
+        setCards(latestCards);
+        console.log('[STOMP] ✅ Wallet 동기화 완료:', latestCards.length, '개');
+      } catch (error) {
+        console.error('[STOMP] ❌ Wallet 동기화 실패:', error);
+      }
+    };
+
     // STOMP 클라이언트 생성
     const stompClient = new Client({
       brokerURL: wsUrl,
       // User destination prefix: /user
       // 구독 경로: /user/queue/notifications
-      connectHeaders: {
-        login: options.accessToken,
-        passcode: options.accessToken,
-      },
+      connectHeaders: { Authorization: `Bearer ${options.accessToken}` },
+
       onConnect: () => {
+        // Alert.alert('[STOMP] 연결 성공');
+        setIsConnected(true);
         console.log('[STOMP] ✅ 연결 성공');
 
         // /user/queue/notifications 구독 (알림)
@@ -98,14 +131,17 @@ export function useStompMessaging(
 
       onStompError: (frame) => {
         console.error('[STOMP] ❌ STOMP 오류:', frame.headers['message'], frame.body);
+        setIsConnected(false);
       },
-
+      
       onWebSocketError: (event) => {
         console.error('[STOMP] ❌ WebSocket 오류:', event);
+        setIsConnected(false);
       },
 
       onDisconnect: () => {
         console.log('[STOMP] 🔌 연결 해제');
+        setIsConnected(false);
       },
 
       // 자동 재연결 설정
@@ -113,19 +149,7 @@ export function useStompMessaging(
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
     });
-
-    // Wallet sync 함수 - 받은 명함 목록 최신화
-    const syncWalletCards = async () => {
-      try {
-        if (!options.accessToken) return;
-        console.log('[STOMP] 📥 Wallet 동기화 시작...');
-        const latestCards = await fetchWalletCards(options.accessToken);
-        setCards(latestCards);
-        console.log('[STOMP] ✅ Wallet 동기화 완료:', latestCards.length, '개');
-      } catch (error) {
-        console.error('[STOMP] ❌ Wallet 동기화 실패:', error);
-      }
-    };
+    
 
     // 연결 활성화
     try {
@@ -138,15 +162,16 @@ export function useStompMessaging(
 
     // 정리 함수
     return () => {
+      setIsConnected(false);
       if (stompClientRef.current?.active) {
         console.log('[STOMP] 정리 - 연결 해제');
         stompClientRef.current.deactivate().catch(() => {});
       }
     };
-  }, [options?.isLoggedIn, options?.accessToken, setCards, options]);
+  }, [options?.isLoggedIn, options?.accessToken, setCards]);
 
   return {
-    isConnected: stompClientRef.current?.active ?? false,
+    isConnected,
     stompClient: stompClientRef.current,
   };
 }

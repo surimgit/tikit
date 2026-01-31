@@ -1,7 +1,7 @@
 // Core types for Smart Connect platform
 
 export interface BusinessCard {
-  id?: number;
+  id: number;
   name: string;
   company?: string;
   position?: string;

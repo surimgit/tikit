@@ -66,7 +66,7 @@ export async function createMyCard(accessToken: string, card: Partial<BusinessCa
   return data;
 }
 
-export async function getMyCardById(accessToken: string, cardId: string): Promise<BusinessCard> {
+export async function getMyCardById(accessToken: string, cardId: number): Promise<BusinessCard> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.');
   }
@@ -85,7 +85,7 @@ export async function getMyCardById(accessToken: string, cardId: string): Promis
   return data;
 }
 
-export async function updateMyCard(accessToken: string, cardId: string, card: Partial<BusinessCard>): Promise<BusinessCard> {
+export async function updateMyCard(accessToken: string, cardId: number, card: Partial<BusinessCard>): Promise<BusinessCard> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.');
   }
@@ -105,7 +105,7 @@ export async function updateMyCard(accessToken: string, cardId: string, card: Pa
   return data;
 }
 
-export async function deleteMyCard(accessToken: string, cardId: string): Promise<void> {
+export async function deleteMyCard(accessToken: string, cardId: number): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.');
   }
@@ -123,7 +123,7 @@ export async function deleteMyCard(accessToken: string, cardId: string): Promise
 }
 
 // 카드 변경 이력 조회
-export async function fetchMyCardHistory(accessToken: string, cardId: string): Promise<CardHistoryEntry[]> {
+export async function fetchMyCardHistory(accessToken: string, cardId: number): Promise<CardHistoryEntry[]> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.');
   }
