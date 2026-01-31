@@ -5,8 +5,11 @@ from app.core.config import settings
 
 class AIService:
     def __init__(self, redis_client):
-        # OpenAI 클라이언트 초기화
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        # OpenAI 클라이언트 초기화 (GMS Proxy 설정 적용)
+        self.client = OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            base_url=settings.OPENAI_BASE_URL
+        )
         self.redis = redis_client
         self.model = "text-embedding-3-large"
 
