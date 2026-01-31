@@ -4,8 +4,9 @@ async def search_cards(request: SearchRequest):
         # 1. 검색어 벡터화
         query_vector = ai.get_embedding(request.query)
 
-        # 2. Redis 유사도 검색
-        results = redis.search(request.user_id, query_vector, request.top_k)
+        # 2. Redis 유사도 검색 (Hybrid Search 적용)
+        # request.query를 텍스트 검색어로도 전달
+        results = redis.search(request.user_id, query_vector, request.top_k, query_text=request.query)
 
         return {
             "code": "SU",
