@@ -100,5 +100,5 @@ export function useFCMMessaging(
       unsubscribeForeground();
       unsubscribeBackgroundClick();
     };
-  }, [options?.isLoggedIn, options?.accessToken, cards, setCards, options]);
+  }, [options?.isLoggedIn, options?.accessToken, cards, setCards]);
 }

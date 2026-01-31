@@ -2,7 +2,7 @@ import { BusinessCard } from '@/types';
 
 export const mockCards: BusinessCard[] = [
   {
-    id: '1',
+    id: 1,
     name: '김민수',
     company: 'TechCorp Korea',
     position: 'CTO',
@@ -20,7 +20,7 @@ export const mockCards: BusinessCard[] = [
     tags: ['AI', 'Tech', 'Investment'],
   },
   {
-    id: '2',
+    id: 2,
     name: '이서연',
     company: 'Design Studio Plus',
     position: 'Creative Director',
@@ -38,7 +38,7 @@ export const mockCards: BusinessCard[] = [
     tags: ['Design', 'UX', 'Branding'],
   },
   {
-    id: '3',
+    id: 3,
     name: '박준영',
     company: 'Venture Partners',
     position: 'Investment Manager',
@@ -54,7 +54,7 @@ export const mockCards: BusinessCard[] = [
     tags: ['Venture', 'Investment', 'Startup'],
   },
   {
-    id: '4',
+    id: 4,
     name: '최지우',
     company: 'Marketing Lab',
     position: 'Growth Hacker',
@@ -72,7 +72,7 @@ export const mockCards: BusinessCard[] = [
     tags: ['Marketing', 'Growth', 'SNS'],
   },
   {
-    id: '5',
+    id: 5,
     name: '정현우',
     company: 'BlockChain Solutions',
     position: 'Blockchain Engineer',
@@ -88,7 +88,7 @@ export const mockCards: BusinessCard[] = [
     tags: ['Blockchain', 'Web3', 'Crypto'],
   },
   {
-    id: '6',
+    id: 6,
     name: '강하늘',
     company: 'Cloud Systems',
     position: 'DevOps Engineer',

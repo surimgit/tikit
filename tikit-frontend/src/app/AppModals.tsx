@@ -109,7 +109,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
   useEffect(() => {
     const loadHistory = async () => {
       if (modal.type !== 'TIMELINE') return;
-      const id = (screen.selectedMyCard?.card as any)?.id as string | undefined;
+      const id = (screen.selectedMyCard?.card as any)?.id as number | undefined;
       if (!id || !accessToken) {
         setTimelineHistory(screen.selectedMyCard?.card?.history || []);
         return;

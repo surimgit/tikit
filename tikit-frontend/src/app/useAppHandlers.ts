@@ -104,7 +104,7 @@ export function useAppHandlers(input: HandlersInput) {
           }
           const payload = toBackendCard(cardData);
           // PATCH 응답: { cardId, occurredAt } - 전체 데이터 아님
-          const patchResponse = await updateMyCard(accessToken, String(id), payload as any);
+          const patchResponse = await updateMyCard(accessToken, Number(id), payload as any);
           // PATCH 성공 후 전체 명함 데이터를 다시 로드해야 함 (아래에서 fetchMyCards로 처리)
           console.log('명함 수정 성공:', patchResponse);
         } else {

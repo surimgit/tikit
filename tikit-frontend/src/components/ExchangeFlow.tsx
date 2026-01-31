@@ -10,6 +10,9 @@ import { ExchangeCard } from '@/components/BusinessCard/ExchangeCard';
 import { NFCExchange } from '@/components/NFCExchange';
 import { SuccessAnimation } from '@/components/SuccessAnimation';
 import { ExchangeComplete } from '@/components/ExchangeComplete';
+import { useFCMMessaging } from '@/hooks/useFCMMessaging';
+import { useFCMReady } from '@/hooks/useFCMReady';
+
 
 interface Props {
   myCards: Partial<BusinessCard>[];
@@ -34,11 +37,13 @@ export default function ExchangeFlow({
   myUserId,
   accessToken,
 }: Props): React.JSX.Element {
+
+  const { fcmReady } = useFCMReady(!!accessToken, accessToken || null);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
   // HCE/Reader 모드 상태: 'hce'로 시작, 스와이프 시 'reader'로 전환
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('hce');
-
+  const wait = (ms:number)=>new Promise(r=>setTimeout(r, ms));
   // STOMP 연결 상태 모니터링
   const { isConnected: isStompConnected } = useStompMessaging(
     () => {}, // setCards 더미 함수
@@ -48,20 +53,18 @@ export default function ExchangeFlow({
     }
   );
 
-  const deriveMyToken = (card: Partial<BusinessCard> | undefined, index: number): string => {
-    // Format: "userId:cardId" for NFC exchange
-    const cardId = card?.id ?? `local-${index + 1}`;
+  const deriveMyToken = (card: Partial<BusinessCard> | undefined): string => {
+    // Format: "userId:cardId" for NFC exchange(NFC 태깅을 했을때 HCE쪽 교환 토큰)
+    const cardId = card?.id ?? null;
+    const userId = myUserId ?? null;
+    console.log('[ExchangeFlow] deriveMyToken - myUserId:', userId, 'cardId:', cardId);
     
-    console.log('[ExchangeFlow] deriveMyToken - myUserId:', myUserId, 'cardId:', cardId);
-    
-    if (myUserId && cardId) {
-      const token = `${myUserId}:${cardId}`;
-      console.log('[ExchangeFlow] Generated token:', token);
-      return token;
+    if (userId == null || cardId == null) {
+      return '';
     }
-    
-    console.warn('[ExchangeFlow] myUserId or cardId missing, using fallback:', cardId);
-    return String(cardId);
+
+    const token = `${userId}:${cardId}`;
+    return token;
   };
 
   const handleSwipeUp = async (): Promise<void> => {
@@ -119,49 +122,6 @@ export default function ExchangeFlow({
       Alert.alert('✅ API 응답', `상태: ${sessionResponse.status}\n응답 전체: ${JSON.stringify(sessionResponse)}`);
       Alert.alert('✅ 교환 세션 완료', '서버에 교환 요청이 성공했습니다');
 
-      const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-      // 2) wallet 재조회 (명함이 추가될 때까지 폴링)
-      /*
-      Alert.alert('3️⃣ Wallet 폴링', '명함이 추가될 때까지 확인 중...');
-      let refreshedCardId: number | undefined;
-      const maxAttempts = 10;
-      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-        const refreshedCards = await fetchWalletCards(accessToken);
-        console.log(`[Exchange] 폴링 ${attempt}/${maxAttempts} - refreshedCards:`, refreshedCards);
-        console.log(`[Exchange] 찾는 카드 ID: ${peerCardId} (type: ${typeof peerCardId})`);
-        console.log(`[Exchange] Wallet의 카드 IDs:`, refreshedCards.map(c => `${c.id}(${typeof c.id})`).join(', '));
-        
-        refreshedCardId = refreshedCards.find((card) => card.id === Number(peerCardId))?.id;
-        
-        Alert.alert(`폴링 ${attempt}/${maxAttempts}`, `Wallet: ${refreshedCards.length}개 명함\n찾는 ID: ${peerCardId}\n발견: ${refreshedCardId ? '✅' : '❌'}\n\nWallet IDs: ${refreshedCards.map(c => c.id).join(', ')}`);
-
-        if (refreshedCardId) {
-          break;
-        }
-
-        if (attempt < maxAttempts) {
-          await sleep(3000);
-        }
-      }
-
-      if (!refreshedCardId) {
-        Alert.alert('❌ 폴링 실패', '명함이 wallet에 추가되지 않았습니다');
-        throw new Error('명함이 아직 추가되지 않았습니다. 잠시 후 다시 시도해주세요.');
-      }
-      
-      Alert.alert('✅ Wallet 폴링 완료', `명함 ID: ${refreshedCardId}`);
-      */
-
-      // 3) 상세 조회
-      /*
-      Alert.alert('4️⃣ 상세 조회', '명함 상세 정보 가져오는 중...');
-      const peerCard = await fetchWalletCardDetail(accessToken, Number(refreshedCardId));
-      Alert.alert('✅ 상세 조회 완료', `이름: ${peerCard.name}\n회사: ${peerCard.company || '없음'}`);
-      
-      // NFC 태깅은 교환 의지 표현이므로 자동으로 success 상태로 진행
-      Alert.alert('5️⃣ 완료', '교환 성공 애니메이션 표시');
-      setExchangeSession({ status: 'success', matchedUser: peerCard });
-      */
     } catch (error) {
       console.error('[Exchange] peerToken 처리 실패:', error);
       Alert.alert('오류', error instanceof Error ? error.message : 'NFC 데이터 처리에 실패했습니다.');
@@ -190,6 +150,7 @@ export default function ExchangeFlow({
     setExchangeSession({ status: 'idle' });
   };
 
+  const myToken = deriveMyToken(myCards[activeMyCardIndex]);
   return (
     <>
       <View style={styles.exchangeContainer}>
@@ -202,11 +163,18 @@ export default function ExchangeFlow({
           {exchangeSession.status === 'idle' && nfcMode === 'hce' && (
             <ExchangeCard
               cards={myCards}
-              onSwipeUp={() => {
+              onSwipeUp={async() => {
+                if (!isStompConnected || !fcmReady) {
+                  await wait(800); // 잠시 대기 후 다시 확인
+                }
+                if (!isStompConnected && !fcmReady) {
+                  Alert.alert('연결 대기 중', '명함 교환을 위해 서버 연결을 기다리는 중입니다. 잠시 후 다시 시도해주세요.', [{ text: '확인' }]);
+                  return;
+                }
                 setNfcMode('reader');
                 setExchangeSession({ status: 'ready' });
               }}
-              isReady={false}
+              isReady={isStompConnected || fcmReady}
               onCardClick={(index) => onSelectMyCard(index)}
               onCardChange={setActiveMyCardIndex}
             />
@@ -232,15 +200,19 @@ export default function ExchangeFlow({
                   </View>
                 </View>
               </View>
+              {!myToken ? (
+                <Text style={{ padding: 16, color: 'red' }}>오류: 내 토큰이 준비되지 않았습니다.(userId/cardId 확인 필요)</Text>
+              ) : (
               <NFCExchange
                 visible={true}
-                myToken={deriveMyToken(myCards[activeMyCardIndex], activeMyCardIndex)}
+                myToken={ myToken}
                 onPeerToken={handlePeerToken}
                 onCancel={() => {
                   setNfcMode('hce');
                   handleCancelExchange();
                 }}
               />
+            )}
             </View>
           )}
         </View>
