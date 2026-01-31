@@ -14,12 +14,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import static com.tikit.backend.domain.pass.service.PassService.MAX_TOKEN_TTL;
 
 /**
  * 출입권 Redis 저장/조회 서비스
@@ -95,9 +95,8 @@ public class PassRedisService {
      * 출입 토큰 저장
      * @param nfcUuid  출입 토큰 원문
      * @param payload 토큰 페이로드
-     * @return 저장된 토큰 원문
      * */
-    public String storeToken(String nfcUuid, PassTokenPayload payload) {
+    public void storeToken(String nfcUuid, PassTokenPayload payload) {
         if(nfcUuid == null || nfcUuid.isBlank()){
             throw new ApiException(ErrorCode.ERR_VALIDATION,"nfcUuid","empty");
         }
@@ -109,9 +108,7 @@ public class PassRedisService {
         if(ttl.isZero() || ttl.isNegative()){
             throw new ApiException(ErrorCode.ERR_VALIDATION,"payload","expired");
         }
-        if(ttl.compareTo(MAX_TOKEN_TTL)>0){
-            ttl = MAX_TOKEN_TTL;
-        }
+
 
         String tokenHash = sha256Hex(nfcUuid);
         String key = TOKEN_PREFIX + tokenHash;
@@ -120,8 +117,6 @@ public class PassRedisService {
         String groupKey = GROUP_SET_PREFIX + payload.groupId();
         stringRedisTemplate.opsForSet().add(groupKey, tokenHash);
         extendGroupTtlIfLonger(groupKey,ttl);
-
-        return nfcUuid;
     }
 
     /**
@@ -189,7 +184,11 @@ public class PassRedisService {
     /* 내부 메서드 */
 
     private void extendGroupTtlIfLonger(String groupKey, Duration newTtl) {
-        long currentTtl = stringRedisTemplate.getExpire(groupKey, TimeUnit.SECONDS);
+
+        long currentTtl = Objects.requireNonNull(
+                stringRedisTemplate.getExpire(groupKey, TimeUnit.SECONDS),
+                "Redis unavailable"
+        );
         long newSeconds = newTtl.getSeconds();
         if (currentTtl < 0 || newSeconds > currentTtl) {
             stringRedisTemplate.expire(groupKey, newSeconds, TimeUnit.SECONDS);
