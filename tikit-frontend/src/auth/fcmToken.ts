@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-import { FCMTokenPayload, FCMTokenResponse } from '@/types/auth';
+import { FCMTokenPayload, FCMTokenResponse } from '@/types/legacy/auth_copy';
 
 export async function registerFCMToken(accessToken: string, payload: FCMTokenPayload): Promise<FCMTokenResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me/fcm-token`, {

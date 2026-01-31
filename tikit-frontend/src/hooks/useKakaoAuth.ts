@@ -4,7 +4,7 @@ import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/
 import { login as normalLogin } from '@/auth/login';
 import { getMyInfo } from '@/auth/me';
 import { logout as logoutApi } from '@/auth/logout';
-import { FCMTokenPayload } from '@/types/auth';
+import { FCMTokenPayload } from '@/types/legacy/auth_copy';
 import { registerFCMToken } from '@/auth/fcmToken';
 import { API_BASE_URL } from '@/config/api';
 

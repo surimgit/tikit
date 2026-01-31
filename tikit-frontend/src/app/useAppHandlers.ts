@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
-import { BusinessCard, Notification, ViewType } from '@/types/index';
+import { BusinessCard, Notification, ViewType } from '@/types/legacy/index';
 import { UserInfo } from '@/hooks/useKakaoAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCards } from '@/api/myCards';
 import { AppState } from './state/app.types';

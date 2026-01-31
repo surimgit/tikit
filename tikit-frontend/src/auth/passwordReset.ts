@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-import { PasswordResetPayload, PasswordResetResponse } from '@/types/auth';
+import { PasswordResetPayload, PasswordResetResponse } from '@/types/legacy/auth_copy';
 
 export async function resetPassword(payload: PasswordResetPayload): Promise<PasswordResetResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/password/reset`, {

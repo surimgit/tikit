@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, PanResponder } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
-import { BusinessCard } from '@/types/index';
+import { BusinessCard } from '@/types/legacy/index';
 import { getCardDesign } from '@/utils/cardDesign';
 import { exchangeCardStyles } from '@/styles/exchangeCard.styles';
 const styles = exchangeCardStyles;

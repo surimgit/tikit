@@ -1,4 +1,4 @@
-import { BusinessCard, ViewType } from '@/types/index';
+import { BusinessCard, ViewType } from '@/types/legacy/index';
 
 export type ModalType = 
   | 'NONE'

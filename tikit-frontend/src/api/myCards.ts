@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../config/api';
-import { BusinessCard, CardHistoryEntry } from '../types';
+import { BusinessCard, CardHistoryEntry } from '../types/legacy';
 import { MyCardSummary, MyCardListResponse, MyCardCreateRequest, MyCardCreateResponse } from '@/types/api';
 
 export async function fetchMyCards(accessToken: string): Promise<BusinessCard[]> {

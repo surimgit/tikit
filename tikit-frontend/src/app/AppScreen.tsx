@@ -1,5 +1,5 @@
 import React from 'react';
-import { BusinessCard, ViewType, Notification } from '@/types/index';
+import { BusinessCard, ViewType, Notification } from '@/types/legacy/index';
 import { AppState } from './state/app.types';
 
 // 화면 컴포넌트들

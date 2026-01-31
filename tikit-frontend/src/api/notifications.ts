@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-import { Notification } from '@/types';
+import { Notification } from '@/types/legacy';
 import { NotificationResponse } from '@/types/api';
 
 const parseList = (raw: any): NotificationResponse[] => {

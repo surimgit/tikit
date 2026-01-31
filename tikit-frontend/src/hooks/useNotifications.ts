@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Notification } from '@/types';
+import { Notification } from '@/types/legacy';
 import { deleteAllNotifications, fetchNotifications, markAllNotificationsRead } from '@/api/notifications';
 
 type Options = { isLoggedIn?: boolean; accessToken?: string | null };

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { appStyles } from '@/styles/app.styles';
-import { BusinessCard, ViewType, ExchangeSession } from '@/types';
+import { BusinessCard, ViewType, ExchangeSession } from '@/types/legacy';
 import { createExchangeSession } from '@/api/exchange';
 import { fetchWalletCards, fetchWalletCardDetail } from '@/api/wallet';
 import { useStompMessaging } from '@/hooks/useStompMessaging';
@@ -179,7 +179,7 @@ export default function ExchangeFlow({
               onCardChange={setActiveMyCardIndex}
             />
           )}
-          {exchangeSession.status === 'ready' && nfcMode === 'reader' && (
+          {exchangeSession.status === 'ready' && nfcMode === 'hce' && (
             <View>
               <View style={{ padding: 12, backgroundColor: '#f5f5f5', borderBottomWidth: 1, borderBottomColor: '#ddd' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -208,7 +208,7 @@ export default function ExchangeFlow({
                 myToken={ myToken}
                 onPeerToken={handlePeerToken}
                 onCancel={() => {
-                  setNfcMode('hce');
+                  setNfcMode('reader');
                   handleCancelExchange();
                 }}
               />

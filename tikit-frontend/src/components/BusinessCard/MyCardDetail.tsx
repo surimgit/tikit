@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { getCardDesign } from '@/utils/cardDesign';
 import { myCardDetailStyles } from '@/styles/myCardDetail.styles';
 const styles = myCardDetailStyles;

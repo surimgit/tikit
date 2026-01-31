@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 import { ScanPurpose } from '@/app/state/app.types';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
 

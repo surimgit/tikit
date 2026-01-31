@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
-import { BusinessCard } from '@/types/index';
+import { BusinessCard } from '@/types/legacy/index';
 import { fetchWalletCards } from '@/api/wallet';
 import { API_BASE_URL } from '@/config/api';
 

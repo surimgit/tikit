@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-import { MyInfoResponse, UpdateMyInfoRequest } from '@/types/auth';
+import { MyInfoResponse, UpdateMyInfoRequest } from '@/types/legacy/auth_copy';
 
 export async function getMyInfo(accessToken: string): Promise<MyInfoResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {

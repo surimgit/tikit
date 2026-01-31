@@ -1,151 +1,117 @@
-// Auth-related types
-
-export interface LoginPayload {
-  loginId: string;
+// AUTH-02 로컬 로그인 요청
+export interface LoginRequest {
+  loginId: string;  // [0, 50] characters
   password: string;
 }
 
 export interface LoginResponse {
-  id?: string;
-  loginId?: string;
-  name?: string;
-  email?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  [key: string]: any;
-}
-
-export interface SignupPayload {
-  loginId: string;
-  password: string;
-  name: string;
-  email: string;
-  phoneNumber: string;
-  deviceUuid?: string;
-}
-
-export interface SignupResponse {
-  id?: string;
-  loginId?: string;
-  name?: string;
-  email?: string;
-  phoneNumber?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  [key: string]: any;
-}
-
-export interface PasswordResetPayload {
-  email: string;
-  name: string;
-  phoneNumber: string;
-  newPassword: string;
-  verifyCode: string;
-}
-
-export interface PasswordResetResponse {
-  success?: boolean;
-  message?: string;
-  [key: string]: any;
-}
-
-export interface FindIdPayload {
-  name: string;
-  phoneNumber: string;
-}
-
-export interface FindIdResponse {
-  maskedEmail?: string;
-  [key: string]: any;
-}
-
-export interface CardDetailResponse {
-  cardId: number;
-  cardType: string;
-  nickname: string;
-  cardEmail: string;
-  personPhone: string;
-  companyPhone: string;
-  faxNum: string;
-  position: string;
-  organization: string;
-  address: string;
-  webUrl: string;
-  introduction: string;
-  profileImageUrl: string;
-  designTemplate: number;
-  isPublic: boolean;
-  isMainCard: boolean;
-  occurredAt: string;
-  [key: string]: any;
-}
-
-export interface ErrorResponse {
-  code: string;
-  message: string;
-  errors?: Array<{
-    field: string;
-    reason: string;
-  }>;
-}
-
-export interface DeleteCardResponse {
-  cardId: number;
-  occurredAt: string;
-}
-
-export interface FCMTokenPayload {
-  fcmToken: string;
-  platform: 'ANDROID' | 'IOS';
-  deviceId: string;
-}
-
-export interface FCMTokenResponse {
-  message?: string;
-  [key: string]: any;
-}
-
-export interface MyInfoResponse {
-  userId: number;
-  loginId: string;
-  email: string;
-  name: string;
-  phoneNumber: string;
-  provider: string;
-  deviceUuid: string;
-  isAdmin: boolean;
-  occurredAt: string;
-  [key: string]: any;
-}
-
-export interface UpdateMyInfoRequest {
-  name?: string;
-  phoneNumber?: string;
-  deviceUuid?: string;
-  [key: string]: any;
-}
-
-// Kakao login types
-export type KakaoLoginSuccess = {
-  success: true;
-  user: {
-    userId: number;
-    provider: 'KAKAO';
-  };
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresIn: number; // seconds
   refreshTokenExpiresIn: number; // seconds
-};
+}
 
-export type KakaoLoginFail = {
-  success: false;
-  error: string;
-};
 
-export type KakaoLoginResult = KakaoLoginSuccess | KakaoLoginFail;
+// 일반 회원가입
+export interface SignUpRequest {
+  loginId: string;  // [0, 50] characters
+  password: string;
+  name: string; // [0, 50] characters
+  email: string;    // email format, [0, 100] characters
+  phoneNumber: string;  // [0, 20] characters
+  deviceUuid?: string;  // [0, 100] characters
+}
 
-export type TokensToSave = Pick<
-  KakaoLoginSuccess,
-  'accessToken' | 'refreshToken' | 'accessTokenExpiresIn' | 'refreshTokenExpiresIn'
->;
+
+export interface SignUpResponse {
+  userId: number;   // int64
+  loginId: string;
+  email: string;    // email format, [0, 100] characters
+  name: string; // [0, 50] characters
+}
+
+
+// 토큰 재발급
+// AUTH-03 토큰 재발급 요청
+export interface RefreshRequest {
+  refreshToken: string;
+}
+
+
+// Access/Refresh 토큰 페어
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresIn: number; // seconds
+  refreshTokenExpiresIn: number; // seconds
+}
+
+
+// 비밀번호 재설정
+// AUTH-06 비밀번호 재설정 요청
+export interface PasswordResetRequest {
+  email: string;
+  name: string;
+  phoneNumber: string;
+  newPassword: string;
+  verifyCode?: string;
+}
+
+
+export interface PasswordResetSuccessResponse {
+  result: string;
+}
+
+
+export interface PasswordResetErrorItem {
+  field: string;
+  reason: string;
+}
+
+
+export interface PasswordResetErrorResponse {
+  code: string;
+  message: string;
+  errors?: PasswordResetErrorItem[];
+}
+
+
+// 로그아웃
+export interface LogoutSuccessItem {
+  roomId: number;
+  name: string;
+}
+
+
+export interface LogoutSuccessResponse {
+  code: string;
+  message: string;
+  data: LogoutSuccessItem;
+}
+
+
+export interface LogoutErrorItem {
+  field: string;
+  reason: string;
+}
+
+
+export interface LogoutErrorResponse {
+  code: string;
+  message: string;
+  errors?: LogoutErrorItem[];
+}
+
+
+// 아이디 찾기
+// AUTH-05 아이디 찾기 요청
+export interface FindIdRequest {
+  name: string;
+  phoneNumber: string;
+}
+
+
+// AUTH-05 아이디 찾기 응답 data
+export interface FindIdResponse {
+  emailMasked: string;
+}
