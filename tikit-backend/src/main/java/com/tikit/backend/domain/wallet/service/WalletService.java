@@ -90,7 +90,7 @@ public class WalletService {
     /**
      * 명함첩 업데이트 체크
      * <p>
-     * {@link WalletSyncState#getLastUpdateId() lastUpdateId}비교 후 변경 목록을 반환한다.
+     * {@code getLastUpdateId() lastUpdateId}비교 후 변경 목록을 반환한다.
      * </p>
      * */
     @Transactional(readOnly = true)
