@@ -41,8 +41,8 @@ export default function ExchangeFlow({
   const { fcmReady } = useFCMReady(!!accessToken, accessToken || null);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
-  // HCE/Reader 모드 상태: 'hce'로 시작, 스와이프 시 'reader'로 전환
-  const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('hce');
+  // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
+  const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
   const wait = (ms:number)=>new Promise(r=>setTimeout(r, ms));
   // STOMP 연결 상태 모니터링
   const { isConnected: isStompConnected } = useStompMessaging(
@@ -160,7 +160,7 @@ export default function ExchangeFlow({
           </TouchableOpacity>
         </View>
         <View style={styles.exchangeArea}>
-          {exchangeSession.status === 'idle' && nfcMode === 'hce' && (
+          {exchangeSession.status === 'idle' && nfcMode === 'reader' && (
             <ExchangeCard
               cards={myCards}
               onSwipeUp={async() => {
@@ -171,7 +171,7 @@ export default function ExchangeFlow({
                   Alert.alert('연결 대기 중', '명함 교환을 위해 서버 연결을 기다리는 중입니다. 잠시 후 다시 시도해주세요.', [{ text: '확인' }]);
                   return;
                 }
-                setNfcMode('reader');
+                setNfcMode('hce');
                 setExchangeSession({ status: 'ready' });
               }}
               isReady={isStompConnected || fcmReady}
