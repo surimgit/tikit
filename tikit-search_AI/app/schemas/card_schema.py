@@ -14,7 +14,7 @@ class CardIndexRequest(BaseModel):
 class SearchRequest(BaseModel):
     user_id: int
     query: str
-    top_k: int = 5
+    top_k: int = 8
 
 class SearchResult(BaseModel):
     card_id: int

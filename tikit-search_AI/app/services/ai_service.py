@@ -15,7 +15,6 @@ class AIService:
         base = f"{req.name}({req.company if req.company else '소속 없음'})"
         context = f"만난 곳: {req.location_name}, 일시: {req.exchange_date}"
         
-        if req.weather: context += f", 날씨: {req.weather}"
         if req.group_category: context += f", 폴더: {req.group_category}"
         if req.tags: context += f", 태그: {req.tags}"
         if req.memo: context += f", 메모: {req.memo}"

@@ -11,7 +11,7 @@ async def index_card(request: CardIndexRequest):
         # 1. 문맥 생성 및 임베딩 (OpenAI)
         context = ai.create_context_string(
             request.name, request.company, request.location_name, 
-            request.exchange_date, request.weather
+            request.exchange_date
         )
         vector = ai.get_embedding(context)
 
