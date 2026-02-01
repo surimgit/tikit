@@ -29,4 +29,8 @@ public class ChatRoom {
     @Builder.Default
     @OneToMany(mappedBy = "chatRoom", cascade = CascadeType.ALL)
     private List<ChatParticipant> participants = new ArrayList<>();
+
+    public void updateName(String name) {
+        this.name = name;
+    }
 }
