@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { BusinessCard } from '@/types';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
 import { scanCard } from '@/api/exchange';
@@ -31,24 +32,40 @@ export function CardScanner({ onScanComplete, onClose, accessToken }: CardScanne
     try {
       setIsProcessing(true);
 
-      // 이미지 크기를 줄여서 요청 크기 감소
+      // 촬영 (width/height 옵션은 CameraPictureOptions에 없음)
       const photo = await cameraRef.current.takePictureAsync({
-        base64: true,
-        quality: 0.5,  // 품질을 0.8에서 0.5로 감소
-        width: 800,    // 너비 제한
-        height: 600,   // 높이 제한
+        base64: false,
+        quality: 0.8,
       });
 
-      if (!photo || !photo.base64) {
+      if (!photo || !photo.uri) {
         Alert.alert('오류', '사진 촬영에 실패했습니다.');
         setIsProcessing(false);
         return;
       }
 
-      // base64 데이터를 data URI로 변환
-      const imageUri = `data:image/jpeg;base64,${photo.base64}`;
+      // 촬영한 이미지를 리사이즈/압축하여 base64 생성
+      let finalBase64: string | undefined;
+      try {
+        const resized = await ImageManipulator.manipulateAsync(
+          photo.uri,
+          [{ resize: { width: 800, height: 600 } }],
+          { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true }
+        );
+        finalBase64 = resized.base64 || undefined;
+      } catch (manipError) {
+        console.warn('[CardScanner] 이미지 리사이즈 실패, 원본 사용 시도', manipError);
+        // @ts-ignore - 일부 implementations may return base64 directly
+        finalBase64 = photo.base64;
+      }
 
-      // 명함 스캔 API 호출
+      if (!finalBase64) {
+        Alert.alert('오류', '이미지 처리에 실패했습니다.');
+        setIsProcessing(false);
+        return;
+      }
+
+      const imageUri = `data:image/jpeg;base64,${finalBase64}`;
       const scanResponse = await scanCard(imageUri, accessToken);
       
       // 스캔 완료 - 비동기식 처리 시작
