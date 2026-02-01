@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Animated, TextInput, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, TextInput, Alert, Image, Dimensions } from 'react-native';
 import { getStyles } from '@/styles/mainLanding.styles';
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 // LinearGradient fallback
 let LinearGradient: any = View;
@@ -63,9 +65,23 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
           </Animated.View>
         )}
 
-        <Animated.View style={[styles.content, { opacity: contentOpacity, pointerEvents: showSplash ? 'none' : 'auto' }]}>
+        <Animated.ScrollView
+          style={[styles.content, { opacity: contentOpacity }]}
+          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center' }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          pointerEvents={showSplash ? 'none' : 'auto'}
+        >
           <View style={styles.headerBlock}>
-            <Text style={styles.emoji}>✨</Text>
+            <Image 
+              source={require('@/assets/logo.png')} 
+              style={{ 
+                width: SCREEN_WIDTH * 0.6,  // 화면 너비의 60%
+                height: SCREEN_WIDTH * 0.6,  // 정사각형 유지
+                transform: [{ translateY: SCREEN_HEIGHT * 0.1 }]  // 화면 높이의 10%
+              }}
+              resizeMode="contain"
+            />
             <Text style={styles.title}>TikiT</Text>
             <Text style={styles.subtitle}>스마트 명함 플랫폼</Text>
             <Text style={styles.lead}>당신의 네트워킹을 더 빠르게, 더 안전하게.</Text>
@@ -95,17 +111,13 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
               <Text style={styles.primaryButtonText}>로그인</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.kakaoButton} onPress={onLogin}>
-              <Text style={styles.kakaoIcon}>💬</Text>
-              <Text style={styles.kakaoButtonText}>카카오 로그인</Text>
+            <TouchableOpacity style={[styles.kakaoButton, { paddingVertical: 4, paddingHorizontal: 0 }]} onPress={onLogin}>
+              <Image 
+                source={require('@/assets/kakao_logo/kakao_login_large_wide.png')} 
+                style={{ width: '100%', height: 40 }}
+                resizeMode="contain"
+              />
             </TouchableOpacity>
-
-            {onSimpleLogin && (
-              <TouchableOpacity style={styles.simpleButton} onPress={onSimpleLogin}>
-                <Text style={styles.kakaoIcon}>⚡</Text>
-                <Text style={styles.kakaoButtonText}>카카오계정 간편 로그인</Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           <View style={styles.footerLinks}>
@@ -121,7 +133,7 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
               <Text style={styles.linkText}>회원가입</Text>
             </TouchableOpacity>
           </View>
-        </Animated.View>
+        </Animated.ScrollView>
       </LinearGradient>
     </View>
   );

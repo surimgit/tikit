@@ -30,6 +30,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           selectedCard: null,
           selectedMyCard: null,
         },
+        modal: {
+          type: action.view === 'nfc_exchange' ? 'NONE' : state.modal.type,
+          payload: action.payload || state.modal.payload,
+        },
       };
 
     case 'SELECT_CARD':
@@ -68,6 +72,11 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'OPEN_MODAL':
       return {
         ...state,
+        screen: {
+          ...state.screen,
+          // payload에 editingIndex가 있으면 설정
+          editingMyCardIndex: action.payload?.editingIndex ?? state.screen.editingMyCardIndex,
+        },
         modal: { type: action.modal, payload: action.payload },
       };
 
@@ -112,6 +121,25 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         isScanning: action.value,
+      };
+
+    case 'OPEN_NFC_EXCHANGE_MODAL':
+      return {
+        ...state,
+        modal: {
+          type: 'NFC_EXCHANGE',
+          payload: {
+            session: action.session,
+            partnerCard: action.partnerCard,
+          },
+          openedAt: Date.now(),
+        },
+      };
+
+    case 'CLOSE_NFC_EXCHANGE_MODAL':
+      return {
+        ...state,
+        modal: { type: 'NONE' },
       };
 
     case 'RESET_APP':

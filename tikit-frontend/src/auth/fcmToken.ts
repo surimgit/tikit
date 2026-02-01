@@ -1,19 +1,9 @@
 import { API_BASE_URL } from '@/config/api';
-
-export interface FCMTokenPayload {
-  fcmToken: string;
-  platform: 'ANDROID' | 'IOS';
-  deviceId: string;
-}
-
-export interface FCMTokenResponse {
-  message?: string;
-  [key: string]: any;
-}
+import { FCMTokenPayload, FCMTokenResponse } from '@/types/auth';
 
 export async function registerFCMToken(accessToken: string, payload: FCMTokenPayload): Promise<FCMTokenResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me/fcm-token`, {
-    method: 'POST',
+    method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
