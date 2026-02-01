@@ -9,7 +9,7 @@ export interface ChatRoomResponseDto {
 // 채팅방 초대 요청 DTO
 export interface InviteRequestDto {
   myCardId?: number;  // int64
-  targetCardId?: number;  // int64
+  targetCardId?: number[];  // int64
 }
 
 
@@ -25,7 +25,7 @@ export interface ChatMessageResponseDto {
 
 
 // 내 채팅방 목록 조회
-export interface ViewChatRoomsRequestParams {
+export interface ChatRoomsRequestDto {
   myCardId: number;
 }
 
@@ -41,7 +41,6 @@ export interface ChatRoomListDto {
 export type ViewChatRoomsSuccessResponse = ChatRoomListDto[];
 
 
-// ------------
 // 채팅 내역 조회 (무한 스크롤)
 export type ChatMessageType = "TEXT" | "IMAGE" | "SYSTEM"; // 서버 스펙에 맞춰 추가/수정
 

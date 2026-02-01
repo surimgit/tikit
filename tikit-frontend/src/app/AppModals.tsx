@@ -4,14 +4,14 @@ import { BusinessCard, Notification } from '@/types/legacy/index';
 import { AppState } from './state/app.types';
 
 // 모달 컴포넌트들
-import { ScanModal } from '@/components/ScanModal';
-import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
-import { CreateCard } from '@/components/BusinessCard/CreateCard';
-import { EditCardForm } from '@/components/BusinessCard/EditCardForm';
-import { NotificationCenter } from '@/components/NotificationCenter';
-import { MyCardDetail } from '@/components/BusinessCard/MyCardDetail';
-import { SharedWithList } from '@/components/SharedWithList';
-import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
+import { ScanModal } from '@/components/legacy/ScanModal';
+import { CreateCardModal } from '@/components/legacy/BusinessCard/CreateCardModal';
+import { CreateCard } from '@/components/legacy/BusinessCard/CreateCard';
+import { EditCardForm } from '@/components/legacy/BusinessCard/EditCardForm';
+import { NotificationCenter } from '@/components/legacy/NotificationCenter';
+import { MyCardDetail } from '@/components/legacy/MyCardDetail';
+import { SharedWithList } from '@/components/legacy/SharedWithList';
+import { CardTimeline } from '@/components/legacy/BusinessCard/CardTimeline';
 import { fetchMyCardHistory } from '@/api/myCards';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { getMyCardById } from '@/api/myCards';
