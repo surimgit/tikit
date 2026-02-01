@@ -15,7 +15,41 @@ export type UseNotificationsReturn = {
 };
 
 export function useNotifications(initial?: Notification[], opts?: Options): UseNotificationsReturn {
-  const [notifications, setNotifications] = useState<Notification[]>(initial ?? []);
+  // 개발 모드에서만 사용되는 테스트용 더미 데이터
+  const dummyNotifications: Notification[] = __DEV__ ? [
+    {
+      id: '1',
+      title: '새로운 명함 교환 요청',
+      message: '김철수님이 명함 교환을 요청했습니다.',
+      timestamp: new Date(Date.now() - 1000 * 60 * 5), // 5분 전
+      isRead: false,
+      type: 'card_exchanged',
+      cardId: '1',
+      cardName: '김철수',
+    },
+    {
+      id: '2',
+      title: '명함 정보 업데이트',
+      message: '이영희님의 명함 정보가 업데이트되었습니다.',
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2시간 전
+      isRead: false,
+      type: 'card_updated',
+      cardId: '2',
+      cardName: '이영희',
+    },
+    {
+      id: '3',
+      title: '방명록 작성',
+      message: '박준영님이 방명록을 남겼습니다. 확인해보세요!',
+      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24), // 1일 전
+      isRead: true,
+      type: 'guestbook_added',
+      cardId: '3',
+      cardName: '박준영',
+    },
+  ] : [];
+
+  const [notifications, setNotifications] = useState<Notification[]>(initial ?? dummyNotifications);
   const unreadCount = useMemo(() => notifications.filter(n => !n.isRead).length, [notifications]);
 
   const markAsRead = (id: string): void => {

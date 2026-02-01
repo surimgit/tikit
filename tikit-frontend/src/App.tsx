@@ -1,7 +1,6 @@
 import React, { useReducer, useEffect, useState } from 'react';
-import { View, StatusBar, TouchableOpacity, Text } from 'react-native';
+import { View, StatusBar } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Ionicons } from '@expo/vector-icons';
 import { BusinessCard } from './types/index';
 import { mockCards } from '@/data/mockData';
 
@@ -12,9 +11,9 @@ import { useAppHandlers } from '@/app/useAppHandlers';
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
-import HamburgerMenu from '@/components/HamburgerMenu';
-import { BottomNav } from '@/components/BottomNav';
-import { SplashScreen } from '@/screens/SplashScreen';
+import HamburgerMenu from '@/components/layout/HamburgerMenu';
+import { BottomNav } from '@/components/layout/BottomNav';
+import { SplashScreen } from '@/screens/auth/SplashScreen';
 
 // Hooks
 import { useKakaoAuth } from '@/hooks/useKakaoAuth';
@@ -48,7 +47,10 @@ export default function App() {
   // Sync logout state
   useLogoutHandler({ isLoggedIn, state, dispatch });
 
-  // 🔥 일회성: 명함 데이터 자동 업데이트 (한 번만 실행)
+  // 🚨 [수정됨] 가짜 데이터 주입 코드 삭제함!
+  // 이제 진짜 DB 데이터와 로그인 상태에만 반응합니다.
+
+  // 명함 자동 업데이트 (로그인 시)
   useEffect(() => {
     const checkAndUpdateCards = async () => {
       try {
@@ -76,55 +78,6 @@ export default function App() {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* 상단 고정 헤더 - 교환 페이지에만 표시 */}
-      {state.screen.hasStarted && state.screen.currentView === 'exchange' && (
-        <View style={styles.header}>
-          {/* 왼쪽 - 햄버거 버튼만 */}
-          <View style={styles.headerLeft}>
-            <TouchableOpacity onPress={() => setIsHamburgerOpen(true)} style={styles.hamburgerButton}>
-              <View style={styles.hamburgerIcon}>
-                <View style={styles.hamburgerLine} />
-                <View style={styles.hamburgerLine} />
-                <View style={styles.hamburgerLine} />
-              </View>
-            </TouchableOpacity>
-          </View>
-          
-          {/* 중앙 - 탭 */}
-          <View style={styles.headerCenter}>
-            <View style={styles.headerTabContainer}>
-              <TouchableOpacity 
-                style={[styles.headerTab, state.screen.activeTab === 'card' && { backgroundColor: '#7C3AED' }]}
-                onPress={() => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'card' })}
-              >
-                <Text style={[styles.headerTabText, state.screen.activeTab === 'card' && styles.activeTabText]}>명함</Text>
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.headerTab, state.screen.activeTab === 'pass' && { backgroundColor: '#A8B2C1' }]}
-                onPress={() => dispatch({ type: 'SET_ACTIVE_TAB', tab: 'pass' })}
-              >
-                <Text style={[styles.headerTabText, state.screen.activeTab === 'pass' && styles.activeTabText]}>출입증</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          
-          {/* 오른쪽 - 알림 */}
-          <View style={styles.headerRight}>
-            <TouchableOpacity 
-              onPress={() => dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' })}
-              style={styles.notificationButton}
-            >
-              <Ionicons name="notifications" size={24} color="#E5E7EB" />
-              {unreadCount > 0 && (
-                <View style={styles.notificationBadge}>
-                  <Text style={styles.notificationBadgeText}>{unreadCount}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
       {/* 메인 콘텐츠 영역 */}
       <View style={styles.mainContent}>
         <AppScreen
@@ -138,6 +91,7 @@ export default function App() {
           handleLogin={handleLogin}
           handleNormalLogin={handleNormalLogin}
           handleSimpleLogin={handleSimpleLogin}
+          handleLogout={handleLogout}
           onScanComplete={handleScanComplete}
           onNewCardExchanged={(card) => setCards([card, ...cards])}
           onDeleteCard={handleDeleteCard}
@@ -177,7 +131,7 @@ export default function App() {
         onCompleteNFCExchange={handleCompleteNFCExchange}
       />
 
-      {/* 햄버거 메뉴 - 최상위 레벨에서 렌더링 */}
+      {/* 햄버거 메뉴 */}
       {isHamburgerOpen && (
         <HamburgerMenu
           isLoggedIn={isLoggedIn}
@@ -200,6 +154,22 @@ export default function App() {
           onOpenScanner={() => {
             setIsHamburgerOpen(false);
             dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'ADD_CARD' });
+          }}
+          onOpenUserGuide={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'USER_GUIDE' });
+          }}
+          onOpenSettings={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'SETTINGS' });
+          }}
+          onOpenAccount={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'ACCOUNT' });
+          }}
+          onOpenNotices={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'NOTICES' });
           }}
           onLogout={async (): Promise<void> => {
             setIsHamburgerOpen(false);

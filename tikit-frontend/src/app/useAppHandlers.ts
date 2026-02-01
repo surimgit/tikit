@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, Dispatch, SetStateAction } from 'react'; // ✅ Dispatch, SetStateAction 추가
 import { Alert } from 'react-native';
 import { BusinessCard, Notification, ViewType } from '@/types/index';
 import { UserInfo } from '@/hooks/useKakaoAuth';
@@ -11,8 +11,11 @@ interface HandlersInput {
   dispatch: React.Dispatch<any>;
   cards: BusinessCard[];
   setCards: (cards: BusinessCard[]) => void;
-  myCards: Partial<BusinessCard>[];
-  setMyCards: (cards: Partial<BusinessCard>[]) => void;
+  
+  // ✅ [수정됨] Partial 제거하고 React State Setter 타입으로 변경
+  myCards: BusinessCard[];
+  setMyCards: Dispatch<SetStateAction<BusinessCard[]>>; 
+
   accessToken: string | null;
   setMainCard: (id: string, token: string) => void;
   loadMyInfo: (token?: string) => Promise<UserInfo | null>;
@@ -65,8 +68,6 @@ export function useAppHandlers(input: HandlersInput) {
 
   /**
    * NFC 교환 시작
-   * 1. 교환 세션 API 호출
-   * 2. NFC_EXCHANGE 모달 열기
    */
   const handleStartNFCExchange = useCallback(
     async (scannedCard: Partial<BusinessCard>) => {
@@ -175,15 +176,16 @@ export function useAppHandlers(input: HandlersInput) {
         // 토큰이 없으면 로컬 업데이트만 수행
         if (state.screen.editingMyCardIndex !== null) {
           const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = cardData;
+          // 타입 강제 변환 (로컬 모드일 때만)
+          updatedCards[state.screen.editingMyCardIndex] = cardData as BusinessCard;
           setMyCards(updatedCards);
         } else {
-          setMyCards([...cardsArray, cardData]);
+          setMyCards([...cardsArray, cardData as BusinessCard]);
         }
       } else {
         // 토큰이 있으면 서버 반영
         if (state.screen.editingMyCardIndex !== null) {
-          // 부분 수정: PATCH 사용 (updatedSeq는 서버에서 증가)
+          // 부분 수정: PATCH 사용
           const existing = cardsArray[state.screen.editingMyCardIndex];
           const id = (existing as any)?.id ?? (existing as any)?.cardId;
           if (!id) {
@@ -191,6 +193,8 @@ export function useAppHandlers(input: HandlersInput) {
           }
           const payload = toBackendCard(cardData);
           const updated = await updateMyCard(accessToken, String(id), payload as any);
+          
+          // 상태 업데이트시 setter 함수형 업데이트 사용 권장하나 여기선 직접 할당
           const updatedCards = [...cardsArray];
           updatedCards[state.screen.editingMyCardIndex] = updated;
           setMyCards(updatedCards);

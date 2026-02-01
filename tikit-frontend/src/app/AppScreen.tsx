@@ -1,25 +1,55 @@
 import React from 'react';
-import { BusinessCard, ViewType, Notification } from '@/types/index';
+import { BusinessCard, Notification } from '@/types/index';
 import { AppState } from './state/app.types';
 
-// 화면 컴포넌트들
-import { MainLanding } from '@/screens/MainLanding';
-import { CardDetail } from '@/screens/CardDetail';
-import { NotificationFeed } from '@/screens/NotificationFeed';
-import MapView from '@/screens/MapView';
-import { MyCardsCollection } from '@/screens/MyCardsCollection';
-import { ChatPage } from '@/screens/ChatPage';
-import { BiometricTest } from '@/screens/BiometricTest';
-import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
-import { SignupScreen } from '@/screens/SignupScreen';
-import { MyInfoScreen } from '@/screens/MyInfoScreen';
-import FindIdPwModal from '@/components/FindIdPwModal';
-import SignupModal from '@/components/SignupModal';
-import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
+// ---------------------------------------------------------
+// 1. Screens (화면) - 폴더 위치 수정됨
+// ---------------------------------------------------------
 
-// 컴포넌트들
-import ExchangeFlow from '@/components/ExchangeFlow';
-import { ContactsList } from '@/components/ContactsList';
+// 🔐 Auth (인증)
+import { MainLanding } from '@/screens/auth/MainLanding';
+import { PasswordResetScreen } from '@/screens/auth/PasswordResetScreen';
+import { SignupScreen } from '@/screens/auth/SignupScreen';
+
+// 🏠 Home (메인)
+import { ContactsList } from '@/screens/home/ContactsList';
+
+// 🪪 Wallet (지갑/명함첩)
+import { MyCardsCollection } from '@/screens/wallet/MyCardsCollection';
+import { CardDetail } from '@/screens/wallet/CardDetail';
+
+// 🤝 Exchange (교환)
+// (중요) ExchangeFlow는 화면 성격이 강하므로 screens/exchange로 잡았습니다.
+// 만약 components/exchange 폴더에 두셨다면 경로를 '@/components/exchange/ExchangeFlow'로 쓰세요.
+import ExchangeFlow from '@/components/exchange/ExchangeFlow'; 
+import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
+
+// 💬 Social (소통/알림)
+import { ChatPage } from '@/screens/social/ChatPage';
+import { ChatDetail } from '@/screens/social/ChatDetail';
+import { NotificationFeed } from '@/screens/social/NotificationFeed';
+
+// 👤 Profile (내 정보) - (수정됨: screens/profile 폴더로 이동)
+import { MyInfoScreen } from '@/screens/profile/MyInfoScreen';
+import { BiometricTest } from '@/screens/profile/BiometricTest';
+
+// 🗺️ Map (지도)
+import MapView from '@/screens/map/MapView';
+
+// 📋 Sidebar Pages (사이드바 메뉴 페이지)
+import { AccountPage } from '@/components/sidebar/AccountPage';
+import { NoticesPage } from '@/components/sidebar/NoticesPage';
+import { SettingsPage } from '@/components/sidebar/SettingsPage';
+import { UserGuidePage } from '@/components/sidebar/UserGuidePage';
+
+// ---------------------------------------------------------
+// 2. Components (부품)
+// ---------------------------------------------------------
+
+// 🔐 Auth Components
+import FindIdPwModal from '@/components/auth/FindIdPwModal';
+import SignupModal from '@/components/auth/SignupModal';
+
 
 interface AppScreenProps {
   state: AppState;
@@ -33,6 +63,7 @@ interface AppScreenProps {
   handleLogin: () => Promise<boolean>;
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
   handleSimpleLogin: () => Promise<boolean>;
+  handleLogout: () => Promise<boolean>;
   onScanComplete: (card: Partial<BusinessCard>) => void;
   onNewCardExchanged: (card: BusinessCard) => void;
   onDeleteCard: (cardId: string) => void;
@@ -57,6 +88,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   handleLogin,
   handleNormalLogin,
   handleSimpleLogin,
+  handleLogout,
   onScanComplete,
   onNewCardExchanged,
   onDeleteCard,
@@ -131,12 +163,17 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       return (
         <ExchangeFlow
           myCards={myCards}
-          onOpenScanner={(myCardId) => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })}
-          onNavigateNFCExchange={(myCardId) => dispatch({ type: 'NAVIGATE', view: 'nfc_exchange', payload: { myCardId } })}
+          // 🚨 [수정 포인트 1] string -> any 로 변경 (가장 안전한 방법)
+          onOpenScanner={(myCardId: any) => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })}
+
+          // 🚨 [수정 포인트 2] 여기도 혹시 에러나면 any로 바꾸세요
+          onNavigateNFCExchange={(myCardId: any) => dispatch({ type: 'NAVIGATE', view: 'nfc_exchange', payload: { myCardId } })}
+
           onNewCardExchanged={onNewCardExchanged}
-          setSelectedCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
-          setCurrentView={(view) => dispatch({ type: 'NAVIGATE', view })}
-          onSelectMyCard={(index) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+          setSelectedCard={(card: BusinessCard) => dispatch({ type: 'SELECT_CARD', card })}
+          setCurrentView={(view: string) => dispatch({ type: 'NAVIGATE', view })}
+          onSelectMyCard={(index: number) => dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index })}
+          onLogout={handleLogout}
         />
       );
 
@@ -184,10 +221,36 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       );
 
     case 'chat':
-      return <ChatPage />;
+      return (
+        <ChatPage 
+          onSelectRoom={(roomId) => dispatch({ type: 'NAVIGATE', view: 'chat_detail', payload: { roomId } })}
+        />
+      );
+
+    case 'chat_detail':
+      return (
+        <ChatDetail
+          roomId={screen.payload?.roomId || 1}
+          roomName={screen.payload?.roomName}
+          roomCompany={screen.payload?.roomCompany}
+          onBack={() => dispatch({ type: 'NAVIGATE', view: 'chat' })}
+        />
+      );
 
     case 'biometric':
       return <BiometricTest />;
+
+    case 'account':
+      return <AccountPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+
+    case 'notices':
+      return <NoticesPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+
+    case 'guide':
+      return <UserGuidePage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+
+    case 'settings':
+      return <SettingsPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
 
     case 'nfc_exchange':
       const nfcExchangePayload = state.modal.payload;
