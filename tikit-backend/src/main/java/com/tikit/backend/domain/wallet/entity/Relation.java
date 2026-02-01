@@ -12,16 +12,16 @@ import java.time.LocalDateTime;
 /**
  * 명함첩 관계 엔티티.
  *
- * <p>{@link User owner(User)}가 {@link Card 상대 명함(Card)}을 저장한 관계를 나타낸다.</p>
- * */
+ * <p>
+ * {@link User owner(User)}가 {@link Card 상대 명함(Card)}을 저장한 관계를 나타낸다.
+ * </p>
+ */
 @Entity
-@Table(name = "relations",
-    indexes = {
-            @Index(name = "idx_relations_owner_id", columnList = "owner_id"),
-            @Index(name = "idx_relations_target_card_id", columnList = "target_card_id"),
-            @Index(name = "idx_relations_status", columnList = "status")
-    }
-)
+@Table(name = "relations", indexes = {
+        @Index(name = "idx_relations_owner_id", columnList = "owner_id"),
+        @Index(name = "idx_relations_target_card_id", columnList = "target_card_id"),
+        @Index(name = "idx_relations_status", columnList = "status")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -86,6 +86,23 @@ public class Relation {
     @Schema(description = "경도", example = "129.0756")
     private BigDecimal meetLng;
 
+    @Column(name = "meet_weather", length = 45)
+    @Schema(description = "날씨", example = "맑음")
+    private String meetWeather;
+
+    @Column(name = "meet_temp")
+    @Schema(description = "기온", example = "24.5")
+    private Double meetTemp;
+
+    @Column(name = "created_at")
+    @Schema(description = "생성 시각", example = "2026-01-01T00:00:00")
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
     public void moveToTrash() {
         this.status = RelationStatus.TRASH;
     }
@@ -94,10 +111,15 @@ public class Relation {
         this.status = RelationStatus.LINKED;
     }
 
-    public void updateMeetingContext(LocalDateTime meetAt, String meetPlaceName, BigDecimal meetLat, BigDecimal meetLng) {
+    public void updateMeetingContext(LocalDateTime meetAt, String meetPlaceName, BigDecimal meetLat, BigDecimal meetLng,
+            String meetPlaceAddr, String meetKakaoPlaceId, String meetWeather, Double meetTemp) {
         this.meetAt = meetAt;
         this.meetPlaceName = meetPlaceName;
         this.meetLat = meetLat;
         this.meetLng = meetLng;
+        this.meetPlaceAddr = meetPlaceAddr;
+        this.meetKakaoPlaceId = meetKakaoPlaceId;
+        this.meetWeather = meetWeather;
+        this.meetTemp = meetTemp;
     }
 }

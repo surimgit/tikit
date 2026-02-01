@@ -54,7 +54,7 @@ services:
     environment:
       # 배포용 yml 파일 읽어오게 프로파일 활성화
       - SPRING_PROFILES_ACTIVE=prod
-      
+
       # [AI 연결 설정] Backend -> AI Service 내부망 통신 주소
       - AI_SERVICE_URL=http://tikit-ai:8000
 
@@ -74,10 +74,12 @@ services:
 
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
-      - CDN_URL=https://dnmsu2spha214.cloudfront.net
+      - CDN_URL=${CDN_URL}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
     depends_on:
       - mysql
       - redis
+      - ai-service
     networks:
       - tikit-network
     restart: always

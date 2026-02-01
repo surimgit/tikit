@@ -30,6 +30,37 @@ pipeline {
             }
         }
 
+        // [Step 1.5] AI 서비스 배포 (변경 감지 시 수행)
+        stage('Deploy AI Service') {
+            // AI 폴더나 설정 파일이 변경되었을 때만 실행
+            when {
+                changeset "tikit-search_AI/**"
+            }
+            steps {
+                echo '=== 1.5 Deploy AI Service (Changes Detected) ==='
+                dir("${DOCKER_COMPOSE_DIR}") {
+                    withCredentials([file(credentialsId: "${ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                        script {
+                            try {
+                                // .env 준비 (AI 키가 여기에 들어 있어야 함!)
+                                sh 'cp $ENV_FILE .env'
+                                
+                                // AI 서비스만 독립적으로 재빌드 & 배포
+                                sh 'docker compose -f docker-compose.dev.yml up -d --build ai-service-dev'
+                                
+                                echo "✅ AI Service Deployed Successfully"
+                            } catch (Exception e) {
+                                echo "❌ AI Service Deploy Failed"
+                                throw e
+                            } finally {
+                                sh 'rm -f .env'
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // [Step 2] 백엔드 빌드 (테스트 제외 & Firebase 키 주입)
         stage('Build Backend') {
             steps {
