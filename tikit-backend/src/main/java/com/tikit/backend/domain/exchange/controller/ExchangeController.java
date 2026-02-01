@@ -9,6 +9,7 @@ import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
 import com.tikit.backend.domain.exchange.service.ExchangeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * 교환 API 컨트롤러
- * */
+ */
 @Tag(name = "Exchange", description = "명함 교환 API")
 @RestController
 @RequestMapping("/api/v1/exchange")
@@ -33,8 +34,7 @@ public class ExchangeController {
     /**
      * EX-01 교환 즉시 확정.
      *
-     * <p>코드 입력 없이 즉시 양측 관계를 연결하고, 알림 전송 후
-     * 클라이언트는 wallet sync/list로 명함 정보를 가져온다.</p>
+     * <p>코드 입력 없이 즉시 요청 관계를 연결하고, 알림 전송 후 확정 상태를 반환한다.</p>
      */
     @Operation(
             summary = "교환 즉시 확정",
@@ -45,23 +45,43 @@ public class ExchangeController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation =
-                            ExchangeSessionCreateResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ExchangeSessionCreateResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"status\":\"CONFIRMED\",\"confirmedAt\":\"2026-01-22T12:34:56Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 오류",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"partnerUserId\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "409", description = "이미 연결됨",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    responseCode = "409", description = "이미 교환됨",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"relation\",\"reason\":\"already_linked\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/sessions")

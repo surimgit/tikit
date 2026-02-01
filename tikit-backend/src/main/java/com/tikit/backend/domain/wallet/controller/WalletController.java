@@ -8,6 +8,7 @@ import com.tikit.backend.domain.wallet.dto.*;
 import com.tikit.backend.domain.wallet.service.WalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -21,7 +22,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 명함첩 API 컨트롤러.
  *
- * <p>명함첩 원장은 relations 테이블이며, 동기화 기준은 owner 기준 lastUpdateId이다.</p>
+ * <p>명함첩 저장은 relations 테이블이며 동기화 기준은 owner.lastUpdateId이다.</p>
  */
 @Tag(name = "Wallet", description = "명함첩 API")
 @RestController
@@ -39,15 +40,33 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletSyncResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletSyncResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"lastUpdateId\":12,\"pendingCardIds\":[2001,2002],\"cards\":[{\"cardId\":2001,\"cardType\":\"GENERAL\",\"nickname\":\"김민수\",\"organization\":\"티킷\",\"position\":\"개발자\"}],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/sync/full")
@@ -67,19 +86,43 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletSyncResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletSyncResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"lastUpdateId\":15,\"pendingCardIds\":[],\"cards\":[],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 오류",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"lastUpdateId\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/sync")
@@ -100,11 +143,23 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletCardListResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletCardListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cards\":[{\"cardId\":2001,\"cardType\":\"GENERAL\",\"nickname\":\"김민수\",\"organization\":\"티킷\",\"position\":\"개발자\"}],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/cards")
@@ -124,15 +179,33 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletCardDetailResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletCardDetailResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"cardType\":\"GENERAL\",\"nickname\":\"김민수\",\"cardEmail\":\"minsu@sample.com\",\"personPhone\":\"01012345678\",\"organization\":\"티킷\",\"position\":\"개발자\",\"address\":\"부산광역시...\",\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "명함 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/cards/{cardId}")
@@ -152,19 +225,43 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletGuestbookResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletGuestbookResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"result\":\"OK\",\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 오류",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"content\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "명함 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             )
     })
     public ApiResponse<WalletGuestbookResponse> writeGuestbook(
@@ -178,22 +275,40 @@ public class WalletController {
 
     @Operation(
             summary = "명함 삭제",
-            description = "cardId로 내 지갑에 있는 명함을 삭제한다.",
+            description = "cardId로 명함첩에 있는 명함을 삭제한다.",
             operationId = "WALL-06",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletDeleteResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletDeleteResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "명함 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @DeleteMapping("/cards/{cardId}")
@@ -207,18 +322,30 @@ public class WalletController {
 
     @Operation(
             summary = "휴지통 리스트 가져오기",
-            description = "휴지통에 들어가있는 카드목록을 가져온다.",
+            description = "휴지통에 들어가 있는 카드목록을 가져온다.",
             operationId = "WALL-07",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletTrashListResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletTrashListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cards\":[{\"cardId\":2002,\"cardType\":\"GENERAL\",\"nickname\":\"이영희\",\"organization\":\"티킷\"}],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/trash")
@@ -230,7 +357,7 @@ public class WalletController {
     }
 
     @Operation(
-            summary = "휴지통 영구 삭제",
+            summary = "휴지통 카드 삭제",
             description = "휴지통에서 명함을 영구 삭제한다.",
             operationId = "WALL-08",
             security = { @SecurityRequirement(name = "bearerAuth") }
@@ -238,15 +365,33 @@ public class WalletController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletDeleteResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletDeleteResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2002,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "명함 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @DeleteMapping("/trash/{cardId}")
@@ -259,22 +404,40 @@ public class WalletController {
 
     @Operation(
             summary = "만난 장소 조회",
-            description = "명함 교환 시 저장된 장소명/주소/카카오 장소 ID/좌표를 조회한다.",
+            description = "명함 교환 시 기록된 장소 정보를 조회한다.",
             operationId = "WALL-09",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = WalletMetLocationResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = WalletMetLocationResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"meetAt\":\"2026-01-17T10:12:11Z\",\"meetPlaceName\":\"스타벅스\",\"meetPlaceAddr\":\"부산광역시...\",\"meetKakaoPlaceId\":\"1234567890\",\"meetLat\":35.1796,\"meetLng\":129.0756,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "명함 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/cards/{cardId}/met-location")
