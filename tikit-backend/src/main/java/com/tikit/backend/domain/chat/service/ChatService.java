@@ -301,11 +301,13 @@ public class ChatService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
 
         // 1. 초대하는 사람(inviterId)이 이 방 멤버인지 확인 (보안)
-        boolean isInviterMember = room.getParticipants().stream()
-                .anyMatch(p -> p.getCard().getCardId().equals(inviterCardId));
-        if (!isInviterMember) {
-            throw new IllegalArgumentException("당신은 이 방 멤버가 아닙니다! 초대 권한이 없습니다.");
-        }
+        Card invitrCard = room.getParticipants().stream()
+                .map(ChatParticipant::getCard)
+                .filter(c -> c.getCardId().equals(inviterCardId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("해당 방의 멤버가 아닙니다."));
+
+        String inviterNickname = invitrCard.getNickname();
 
         // 2. 초대 성공한 사람들의 이름을 담을 리스트
         List<String> invitedNames = new ArrayList<>();
@@ -341,7 +343,7 @@ public class ChatService {
             String namesString = String.join(", ", invitedNames); // "철수, 영희, 훈이"
 
             // 예: "사용자 1님이 철수, 영희, 훈이님을 초대했습니다."
-            sendSystemMessage(roomId, "사용자 " + inviterCardId + "님이 " + namesString + "님을 초대했습니다.");
+            sendSystemMessage(roomId, inviterNickname + "님이 " + namesString + "님을 초대했습니다.");
         }
     }
 
