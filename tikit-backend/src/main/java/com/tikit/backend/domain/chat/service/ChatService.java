@@ -379,6 +379,16 @@ public class ChatService {
     }
 
     @Transactional
+    public void updateRoomName(Long roomId, String newName) {
+        ChatRoom room = chatRoomRepository.findById(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
+
+        room.updateName(newName);
+
+        sendSystemMessage(roomId, "채팅방 이름이 '" + newName + "'(으)로 변경되었습니다.");
+    }
+
+    @Transactional
     public List<ChatRoom> findAllRooms(){
         return chatRoomRepository.findAll();
     }

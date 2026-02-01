@@ -152,6 +152,21 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.getInviteCandidates(roomId, myCardId));
     }
 
+    @Operation(summary = "채팅방 이름 변경", description = "채팅방의 이름을 변경하고 시스템 메시지를 전송한다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(example = "{\"code\": \"200\", \"message\": \"OK\", \"data\": \"이름 변경 성공\"}")))
+    })
+    @PatchMapping("/room/{roomId}")
+    public ApiResponse<String> updateRoomName(
+            @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId,
+            @RequestBody UpdateNameRequestDto request) {
+
+        chatService.updateRoomName(roomId, request.getName());
+        return ApiResponse.ok("이름 변경 성공");
+    }
+
     @Getter
     @Setter
     @Schema(description = "채팅방 초대 요청 DTO")
@@ -161,5 +176,14 @@ public class ChatRoomController {
 
         @Schema(description = "초대받는 상대방의 카드 ID 목록", example = "[5 ,12, 33]")
         private List<Long> targetCardIds;
+    }
+
+    // 이름 변경용 DTO
+    @Getter
+    @Setter
+    @Schema(description = "채팅방 이름 변경 요청 DTO")
+    public static class UpdateNameRequestDto {
+        @Schema(description = "변경할 채팅방 이름", example = "저녁 회식 팟")
+        private String name;
     }
 }
