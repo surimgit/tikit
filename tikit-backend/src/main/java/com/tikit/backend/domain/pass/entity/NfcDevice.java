@@ -69,6 +69,10 @@ public class NfcDevice {
     @Schema(description = "기기 상태", example = "ACTIVE")
     private NfcDeviceStatus status;
 
+    @Column(name = "note", length = 255)
+    @Schema(description = "장비 메모", example = "야간에는 출입 제한")
+    private String note;
+
     @CreatedDate
     @Column(name = "created_at", updatable = false)
     @Schema(description = "등록 시각", example = "2026-01-31T12:00:00")
@@ -94,5 +98,12 @@ public class NfcDevice {
     public void changeLocation(String name, String addr) {
         this.locationName = name;
         this.locationAddr = addr;
+    }
+
+    /**
+     * 장비 메모 변경.
+     */
+    public void changeNote(String note) {
+        this.note = note;
     }
 }

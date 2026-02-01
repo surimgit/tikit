@@ -7,10 +7,7 @@ import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.notification.entity.NotificationType;
 import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.pass.dto.*;
-import com.tikit.backend.domain.pass.entity.AccessPass;
-import com.tikit.backend.domain.pass.entity.AccessPassStatus;
-import com.tikit.backend.domain.pass.entity.NfcDevice;
-import com.tikit.backend.domain.pass.entity.NfcDeviceGroup;
+import com.tikit.backend.domain.pass.entity.*;
 import com.tikit.backend.domain.pass.repository.*;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
@@ -46,6 +43,7 @@ public class PassService {
     private final AccessPassRepository accessPassRepository;
     private final NotificationService notificationService;
     private final SecurityTeamMemberRepository securityTeamMemberRepository;
+    private final SecurityAlertService securityAlertService;
 
     /**
      * 출입 티켓 발급
@@ -59,12 +57,10 @@ public class PassService {
         LocalDateTime now = LocalDateTime.now();
 
         Card card = cardRepository.findById(req.cardId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "cardId",
-                        "not_found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "cardId", "not_found"));
 
         NfcDeviceGroup group = nfcDeviceGroupRepository.findById(req.groupId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "groupId",
-                        "not_found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "groupId", "not_found"));
 
         if (!group.getOwnerUser().getUserId().equals(issuerUserId)) {
             throw new ApiException(ErrorCode.ERR_FORBIDDEN, "groupId", "not_owner");
@@ -94,8 +90,7 @@ public class PassService {
     public PassTicketExchangeResponse exchangeTicket(Long issuerUserId, PassTicketExchangeRequest req)
     {
         PassTicketPayload ticket = passRedisService.consumeTicket(req.ticketId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "ticketId",
-                        "expired_or_invalid"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "ticketId", "expired_or_invalid"));
 
         if (!ticket.issuerUserId().equals(issuerUserId)) {
             throw new ApiException(ErrorCode.ERR_FORBIDDEN, "ticketId", "not_owner");
@@ -229,27 +224,41 @@ public class PassService {
                 List.of(AccessPassStatus.ACTIVE, AccessPassStatus.PENDING)
         );
 
-        // 3) 알림 대상 수집 (중복 제거)
+        Long passOwnerId = resolveCardOwnerId(cardId);
+
+        String title = "보안 알림";
+        String message = buildSecurityAlertMessage(device, cardId, revokedCount);
+
+        // 3) 보안 알림 이벤트 저장 + relatedUrl 생성
+        SecurityAlert alert = securityAlertService.recordUnauthorizedTaggingAlert(
+                ownerUserId,
+                groupId,
+                device,
+                cardId,
+                passOwnerId,
+                nfcUuid,
+                revokedCount,
+                title,
+                message
+        );
+
+        String relatedUrl = alert.getRelatedUrl();
+
+        // 4) 알림 대상 수집 (중복 제거) - linkedHashSet 사용
         Set<Long> targets = new LinkedHashSet<>();
         targets.add(ownerUserId);
 
+
         securityTeamMemberRepository.findByOwnerUser_UserIdAndActiveTrue(ownerUserId)
-                .forEach(m -> {
+                .forEach(m->{
                     if (m.getUser() != null && m.getUser().getUserId() != null) {
                         targets.add(m.getUser().getUserId());
                     }
                 });
-
-        Long passOwnerId = resolveCardOwnerId(cardId);
-        if (passOwnerId != null) {
+        if(passOwnerId != null){
             targets.add(passOwnerId);
         }
-
-        String title = "보안 알림";
-        String message = buildSecurityAlertMessage(device, cardId, revokedCount);
-        String relatedUrl = "SECURITY_ALERT:DEVICE:" + device.getDeviceId();
-
-        for (Long targetId : targets) {
+        for(Long targetId : targets){
             notificationService.notifyUser(
                     targetId,
                     NotificationType.SECURITY_ALERT,
