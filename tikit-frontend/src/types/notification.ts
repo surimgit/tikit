@@ -1,7 +1,7 @@
-// 알림 전체 삭제
-export interface NotificationDeleteAllRequest {
-	upToOccurredAt: string;	// date-time
-}
+// // 알림 전체 삭제
+// export interface NotificationDeleteAllRequest {
+// 	upToOccurredAt: string;	// date-time
+// }
 
 
 export interface NotificationDeleteAllResponse {
@@ -11,11 +11,7 @@ export interface NotificationDeleteAllResponse {
 }
 
 
-// 알림 목록 조회
-export interface ViewNotificationsParams {
-	lastNotificationId?: number; // 없으면 최신부터
-	size?: number;               // 기본값 20
-}
+// // 알림 목록 조회
 
 
 // 알림 목록 아이템
@@ -42,6 +38,7 @@ export interface NotificationListResponse {
 	totalPages: number;		// int32
 }
 
+
 // 알림 상세 조회
 // 알림 상세 조회 응답
 export interface NotificationDetailResponse {
@@ -59,6 +56,8 @@ export interface NotificationDetailResponse {
 
 
 // 알림 모두 읽음 처리
+// upToOccurredAt(포함)까지 발생한 알림을 읽음 처리
+// 값이 없으면 전체 처리
 export interface NotificationReadAllRequest {
 	upToOccurredAt?: string;	// date-time
 }

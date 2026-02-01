@@ -1,17 +1,29 @@
+// 기본 React 및 React Native 컴포넌트/훅 임포트
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
+
+// 스타일 및 UI 컴포넌트 임포트
 import { appStyles } from '@/styles/app.styles';
-import { BusinessCard, ViewType, ExchangeSession } from '@/types/legacy';
+
+import { ExchangeCard } from '@/components/legacy/BusinessCard/ExchangeCard';
+import { NFCExchange } from '@/components/legacy/NFCExchange';
+import { SuccessAnimation } from '@/components/legacy/SuccessAnimation';
+import { ExchangeComplete } from '@/components/legacy/ExchangeComplete';
+
 import { createExchangeSession } from '@/api/exchange';
 import { fetchWalletCards, fetchWalletCardDetail } from '@/api/wallet';
-import { useStompMessaging } from '@/hooks/useStompMessaging';
+import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
+import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
+import { useFCMReady } from '@/hooks/legacy/useFCMReady';
 
-import { ExchangeCard } from '@/components/BusinessCard/ExchangeCard';
-import { NFCExchange } from '@/components/NFCExchange';
-import { SuccessAnimation } from '@/components/SuccessAnimation';
-import { ExchangeComplete } from '@/components/ExchangeComplete';
-import { useFCMMessaging } from '@/hooks/useFCMMessaging';
-import { useFCMReady } from '@/hooks/useFCMReady';
+// 수정중 (NFC 교환 관련 타입)
+import { MyCardSummary } from '@/types/mycard'
+import { UserMeResponse } from '@/types/user'
+// lecacy types
+import { BusinessCard, ViewType, ExchangeSession } from '@/types/legacy';
+
+
+type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'userId'>;
 
 
 interface Props {
@@ -95,21 +107,23 @@ export default function ExchangeFlow({
     
     try {
       // peerToken 파싱: "userId:cardId" 형식
-      const parts = peerToken.split(':');
-      const peerId = parts[0];
-      const peerCardId = parts[1];
-      const myCardId = myCards[activeMyCardIndex]?.id;
+      const [peerId, peerCardId] = peerToken.split(':');
+      const myCardId = myExchangeCard;
       
-      Alert.alert('1️⃣ 파싱 결과', `peerId: ${peerId}\npeerCardId: ${peerCardId}\nmyCardId: ${myCardId}`);
+      if (!peerId || !peerCardId || !myCardId) {
+        throw new Error(`토큰 파싱 실패: peerId=${peerId}, peerCardId=${peerCardId}, myCardId=${myCardId}`);
+      }
+
+      Alert.alert('1 파싱 결과', `peerId: ${peerId}\npeerCardId: ${peerCardId}\nmyCardId: ${myCardId}`);
       
       if (!peerCardId || !accessToken || !myCardId) {
-        throw new Error('상대방 명함 정보가 부족합니다.');
+        throw new Error(`상대방 명함 정보가 부족합니다.`);
       }
       
       console.log('[Exchange] Parsed peer info - userId:', peerId, 'cardId:', peerCardId);
 
       // 1) 교환 세션 생성
-      Alert.alert('2️⃣ 교환 세션 생성', '서버에 교환 요청 시작...');
+      Alert.alert('2 교환 세션 생성', '서버에 교환 요청 시작...');
       const sessionResponse = await createExchangeSession(
         {
           partnerUserId: Number(peerId),
@@ -205,7 +219,7 @@ export default function ExchangeFlow({
               ) : (
               <NFCExchange
                 visible={true}
-                myToken={ myToken}
+                myToken={myToken}
                 onPeerToken={handlePeerToken}
                 onCancel={() => {
                   setNfcMode('reader');

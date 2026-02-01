@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
 import { BusinessCard, Notification, ViewType } from '@/types/legacy/index';
-import { UserInfo } from '@/hooks/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCards } from '@/api/myCards';
 import { AppState } from './state/app.types';
 
@@ -77,7 +76,7 @@ export function useAppHandlers(input: HandlersInput) {
       dispatch({ type: 'CLOSE_SCAN_MODAL' });
       dispatch({ type: 'SELECT_CARD', card: newCard });
       dispatch({ type: 'NAVIGATE', view: 'contacts' });
-      Alert.alert('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
+      console.log('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
     }
   }, [cards, setCards, dispatch]);
 
@@ -123,7 +122,7 @@ export function useAppHandlers(input: HandlersInput) {
       }
     } catch (e: any) {
       console.error('명함 저장 실패:', e);
-      Alert.alert('명함 저장 실패', e?.message || '잠시 후 다시 시도해주세요.');
+      console.log('명함 저장 실패', e?.message || '잠시 후 다시 시도해주세요.');
     } finally {
       dispatch({ type: 'CLEAR_EDIT_INDEX' });
       dispatch({ type: 'CLOSE_MODAL' });
@@ -183,10 +182,9 @@ export function useAppHandlers(input: HandlersInput) {
         setIsLoggedIn(true);
         dispatch({ type: 'CLOSE_MODAL' });
 
-        Alert.alert(
+        console.log(
           '회원가입 완료',
-          `${userInfo?.nickname || userInfo?.name || '사용자'}님, 환영합니다!`,
-          [{ text: '확인' }]
+          `${userInfo?.nickname || userInfo?.name || '사용자'}님, 환영합니다!`
         );
       }
     } catch (error: any) {
@@ -200,7 +198,7 @@ export function useAppHandlers(input: HandlersInput) {
       dispatch({ type: 'SET_REFRESHING', value: true });
       await loadMyInfo();
     } catch (error: any) {
-      Alert.alert('내 정보 조회 실패', error?.message || '내 정보를 불러올 수 없습니다.');
+      console.log('내 정보 조회 실패', error?.message || '내 정보를 불러올 수 없습니다.');
     } finally {
       dispatch({ type: 'SET_REFRESHING', value: false });
     }
@@ -233,7 +231,7 @@ export function useAppHandlers(input: HandlersInput) {
     console.log('🗑️ 삭제 시도:', { index, id, target });
     
     if (!id) {
-      Alert.alert('삭제 실패', '명함 ID를 찾을 수 없습니다.');
+      console.log('삭제 실패', '명함 ID를 찾을 수 없습니다.');
       return;
     }
     
@@ -259,7 +257,7 @@ export function useAppHandlers(input: HandlersInput) {
       }
     } catch (e: any) {
       console.error('❌ 명함 삭제 실패:', e);
-      Alert.alert('명함 삭제 실패', e?.message || '잠시 후 다시 시도해주세요.');
+      console.log('명함 삭제 실패', e?.message || '잠시 후 다시 시도해주세요.');
     }
   }, [myCards, setMyCards, accessToken]);
 

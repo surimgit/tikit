@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { UserInfo } from '@/hooks/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 import { getStyles } from '@/styles/myInfoScreen.styles';
 
 interface MyInfoScreenProps {

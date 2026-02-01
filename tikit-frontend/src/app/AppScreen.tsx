@@ -1,5 +1,4 @@
 import React from 'react';
-import { BusinessCard, ViewType, Notification } from '@/types/legacy/index';
 import { AppState } from './state/app.types';
 
 // 화면 컴포넌트들
@@ -16,14 +15,19 @@ import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { FindIdScreen } from '@/screens/FindIdScreen';
 
 // 컴포넌트들
-import ExchangeFlow from '@/components/ExchangeFlow';
-import { ContactsList } from '@/components/ContactsList';
+import ExchangeFlow from '@/components/legacy/ExchangeFlow';
+import { ContactsList } from '@/components/legacy/ContactsList';
+
+// 레거시 코드 타입 수정중
+import { BusinessCard, ViewType, Notification } from '@/types/legacy/index';
+import { UserMeResponse } from '@/types/user';
+
 
 interface AppScreenProps {
   state: AppState;
   dispatch: React.Dispatch<any>;
   isLoggedIn: boolean;
-  userInfo: any;
+  userInfo: UserMeResponse;
   accessToken: string | null;
   cards: BusinessCard[];
   myCards: Partial<BusinessCard>[];

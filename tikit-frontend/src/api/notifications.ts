@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '@/config/api';
 import { Notification } from '@/types/legacy';
-import { NotificationResponse } from '@/types/api';
+import { NotificationResponse } from '@/types/notification';
 
 const parseList = (raw: any): NotificationResponse[] => {
   if (Array.isArray(raw)) return raw;

@@ -15,9 +15,10 @@ export interface WalletTrashListResponse {
 }
 
 // 명함첩 업데이트 체크
+// 최초 전체 동기화
 // 명함첩 동기화 응답
 export interface WalletSyncResponse {
-	lastUpdatedId: number; // int64
+	lastUpdateId: number; // int64
 	pendingCardIds?: number[];
 	// 변경된 명함 목록(없으면 빈 리스트)
 	cards: WalletCardSummary[];
@@ -25,7 +26,6 @@ export interface WalletSyncResponse {
 }
 
 
-// 최초 전체 동기화
 
 
 // 명함첩 목록 조회

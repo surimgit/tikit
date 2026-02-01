@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../config/api';
 import { BusinessCard } from '@/types/legacy';
-import { WalletCardResponse, WalletCardListResponse } from '@/types/api';
+import { WalletCardSummary, WalletCardListResponse } from '@/types/wallet';
 
 /**
  * GET /api/v1/wallet/cards
@@ -44,7 +44,7 @@ export async function fetchWalletCards(accessToken: string): Promise<BusinessCar
           : [];
 
   // API 응답을 BusinessCard 형식으로 변환
-  const cards: BusinessCard[] = rawCards.map((card: WalletCardResponse & Record<string, any>) => ({
+  const cards: BusinessCard[] = rawCards.map((card: WalletCardSummary & Record<string, any>) => ({
     id: card.cardId ?? card.id,
     name: card.ownerName ?? card.name ?? card.cardName ?? card.nickname ?? '',
     company: card.ownerCompany ?? card.company ?? card.organization ?? '',
@@ -115,7 +115,7 @@ export async function fetchWalletCardDetail(
   }
 
   const data = await response.json();
-  const card = (data?.data ?? data) as WalletCardResponse & Record<string, any>;
+  const card = (data?.data ?? data) as WalletCardSummary & Record<string, any>;
 
   return {
     id: card.cardId ?? card.id,

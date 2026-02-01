@@ -4,11 +4,9 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
-  accessTokenExpiresIn: number; // seconds
-  refreshTokenExpiresIn: number; // seconds
+
+// AUTH-02 로컬 로그인 응답 data
+export interface LoginResponse extends TokenPair {
 }
 
 
@@ -39,6 +37,9 @@ export interface RefreshRequest {
 
 
 // Access/Refresh 토큰 페어
+// AUTH-03 토큰 재발급 응답/로컬 로그인 응답 data
+// 로컬 로그인 응답은 LoginResponse extends TokenPair로
+// LoginResponse를 이용해 명시적으로 사용하기 편하게 정의
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
@@ -58,49 +59,10 @@ export interface PasswordResetRequest {
 }
 
 
-export interface PasswordResetSuccessResponse {
-  result: string;
-}
-
-
-export interface PasswordResetErrorItem {
-  field: string;
-  reason: string;
-}
-
-
-export interface PasswordResetErrorResponse {
-  code: string;
-  message: string;
-  errors?: PasswordResetErrorItem[];
-}
-
-
-// 로그아웃
-export interface LogoutSuccessItem {
-  roomId: number;
-  name: string;
-}
-
-
-export interface LogoutSuccessResponse {
-  code: string;
-  message: string;
-  data: LogoutSuccessItem;
-}
-
-
-export interface LogoutErrorItem {
-  field: string;
-  reason: string;
-}
-
-
-export interface LogoutErrorResponse {
-  code: string;
-  message: string;
-  errors?: LogoutErrorItem[];
-}
+// api.ts의 SimpleResultResponse로 대체
+// export interface PasswordResetSuccessResponse {
+//   result: string;
+// }
 
 
 // 아이디 찾기
