@@ -296,42 +296,53 @@ public class ChatService {
      * A가 만든 방에서 B도 C를 초대 가능함
      */
     @Transactional
-    public void inviteUser(Long roomId, Long inviterCardId, Long targetCardId) {
+    public void inviteUser(Long roomId, Long inviterCardId, List<Long> targetCardIds) {
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
 
         // 1. 초대하는 사람(inviterId)이 이 방 멤버인지 확인 (보안)
-        boolean isMember = room.getParticipants().stream()
+        boolean isInviterMember = room.getParticipants().stream()
                 .anyMatch(p -> p.getCard().getCardId().equals(inviterCardId));
-        if (!isMember) {
+        if (!isInviterMember) {
             throw new IllegalArgumentException("당신은 이 방 멤버가 아닙니다! 초대 권한이 없습니다.");
         }
 
-        // 2. 이미 들어와 있는 사람인지 확인 (중복 초대 방지)
-        if (chatParticipantRepository.existsByChatRoom_IdAndCard_CardId(roomId, targetCardId)) {
-            throw new IllegalArgumentException("이미 방에 있는 사람입니다.");
+        // 2. 초대 성공한 사람들의 이름을 담을 리스트
+        List<String> invitedNames = new ArrayList<>();
+
+        // 3. 타겟 리스트 순회
+        for (Long targetCardId : targetCardIds) {
+            // 본인을 초대하는 경우 스킵
+            if (targetCardId.equals(inviterCardId)) continue;
+
+            // 이미 방에 참여 중인지 체크 (DB 쿼리) -> 존재하면 스킵
+            if (chatParticipantRepository.existsByChatRoom_IdAndCard_CardId(roomId, targetCardId)) {
+                continue;
+            }
+
+            // 카드 정보 조회
+            Card targetCard = cardRepository.findById(targetCardId)
+                    .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카드 ID: " + targetCardId));
+
+            // 참여 정보 저장
+            ChatParticipant newMember = ChatParticipant.builder()
+                    .chatRoom(room)
+                    .card(targetCard)
+                    .lastReadMessageId(0L) // 처음 들어오면 읽은 메시지 없음
+                    .build();
+
+            chatParticipantRepository.save(newMember);
+
+            invitedNames.add(targetCard.getNickname());
         }
 
-        Card targetCard = cardRepository.findById(targetCardId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 유저입니다."));
+        // 4. 시스템 메시지 전송 (초대된 사람이 1명이라도 있을 때만)
+        if (!invitedNames.isEmpty()) {
+            String namesString = String.join(", ", invitedNames); // "철수, 영희, 훈이"
 
-        boolean alreadyJoined = room.getParticipants().stream()
-                .anyMatch(p -> p.getCard().getCardId().equals(targetCardId));
-
-        if (alreadyJoined) {
-            throw new IllegalArgumentException("이미 초대된 사람입니다.");
+            // 예: "사용자 1님이 철수, 영희, 훈이님을 초대했습니다."
+            sendSystemMessage(roomId, "사용자 " + inviterCardId + "님이 " + namesString + "님을 초대했습니다.");
         }
-
-        ChatParticipant newMember = ChatParticipant.builder()
-                .chatRoom(room)
-                .card(targetCard)
-                .lastReadMessageId(0L)
-                .build();
-
-        chatParticipantRepository.save(newMember);
-
-        // 누가 누구를 초대했는지 알 수 있게 메시지 구성
-        sendSystemMessage(roomId, "사용자 " + inviterCardId + "님이 사용자 " + targetCardId + "님을 초대했습니다.");
     }
 
     @Transactional
