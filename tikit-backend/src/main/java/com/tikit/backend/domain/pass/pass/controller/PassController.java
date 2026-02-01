@@ -199,10 +199,19 @@ public class PassController {
                     responseCode = "200", description = "성공",
                     content = @Content(
                             schema = @Schema(implementation = PassVerifyResponse.class),
-                            examples = @ExampleObject(
-                                    name = "allowed",
+                            examples = {
+                                    @ExampleObject(name = "allowed",
                                     value = "{\"allowed\":true,\"reason\":\"ALLOWED\"}"
-                            )
+                                    ),
+                                    @ExampleObject(
+                                            name = "token_not_found",
+                                            value = "{\"allowed\":false,\"reason\":\"TOKEN_NOT_FOUND\"}"
+                                    ),
+                                    @ExampleObject(
+                                            name = "unauthorized_device",
+                                            value = "{\"allowed\":false,\"reason\":\"UNAUTHORIZED_DEVICE\"}"
+                                    )
+                            }
                     )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(

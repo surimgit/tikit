@@ -74,6 +74,16 @@ public class ExchangeController {
                     )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "대상 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"partnerCardId\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409", description = "이미 교환됨",
                     content = @Content(
                             schema = @Schema(implementation = ErrorResponse.class),
