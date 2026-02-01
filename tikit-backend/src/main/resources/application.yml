@@ -19,7 +19,7 @@ spring:
         access-key: ${AWS_ACCESS_KEY:test-key}
         secret-key: ${AWS_SECRET_KEY:test-secret}
       s3:
-        bucket: ${S3_BUCKET:tikit-bucket}
+        bucket: ${S3_BUCKET_NAME:tikit-user-images}
 
   # File Upload Limits
   servlet:
@@ -30,7 +30,7 @@ spring:
 # Security (JWT)
 jwt:
   secret: ${JWT_SECRET:default-jwt-secret-key-please-change-in-production}
-  access-minutes: ${JWT_ACCESS_MINUTES:30}
+  access-minutes: ${JWT_ACCESS_MINUTES:2880}
   refresh-days: ${JWT_REFRESH_DAYS:14}
 
 # OAuth (Kakao)
@@ -54,3 +54,6 @@ springdoc:
 # classpath: src/main/resources 
 firebase:
   credentials-path: "classpath:firebase-key.json"
+
+cdn:
+  url: https://dnmsu2spha214.cloudfront.net

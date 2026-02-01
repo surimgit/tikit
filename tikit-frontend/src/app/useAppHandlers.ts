@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { BusinessCard, Notification, ViewType } from '@/types/index';
 import { UserInfo } from '@/hooks/useKakaoAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCards } from '@/api/myCards';
+import { createExchangeSession, completeExchangeNFC } from '@/api/exchange';
 import { AppState } from './state/app.types';
 
 interface HandlersInput {
@@ -13,7 +14,7 @@ interface HandlersInput {
   myCards: Partial<BusinessCard>[];
   setMyCards: (cards: Partial<BusinessCard>[]) => void;
   accessToken: string | null;
-  setMainCard: (id: string, token: string) => void;
+  setMainCard: (id: number, token: string) => void;
   loadMyInfo: (token?: string) => Promise<UserInfo | null>;
   setAccessToken: (token: string) => void;
   setRefreshToken: (token: string) => void;
@@ -34,11 +35,20 @@ export function useAppHandlers(input: HandlersInput) {
   // 프론트 카드 데이터를 백엔드 스키마로 변환
   const toBackendCard = useCallback((card: Partial<BusinessCard>): Record<string, any> => {
     return {
-      nickname: card.name ?? undefined,
-      organization: card.company ?? undefined,
-      position: card.position ?? undefined,
-      cardEmail: card.email ?? undefined,
-      personPhone: card.phone ?? undefined,
+      cardType: 'GENERAL',
+      nickname: card.name ?? '',
+      organization: card.company ?? '',
+      position: card.position ?? '',
+      cardEmail: card.email ?? '',
+      personPhone: card.phone ?? '',
+      companyPhone: '',
+      faxNum: '',
+      address: card.address ?? '',
+      webUrl: card.website ?? '',
+      introduction: card.notes ?? '',
+      profileImageUrl: card.imageUrl ?? '',
+      designTemplate: 1,
+      isPublic: true,
     };
   }, []);
 
@@ -57,20 +67,115 @@ export function useAppHandlers(input: HandlersInput) {
         });
       }, 100);
     } else {
-      // EXCHANGE: 스캔 결과를 보관함에 직접 추가
+      // EXCHANGE: 교환 세션 생성 후 NFC 모달 열기
+      handleStartNFCExchange(scannedCard);
+    }
+  }, [dispatch]);
+
+  /**
+   * NFC 교환 시작
+   * 1. 교환 세션 API 호출
+   * 2. NFC_EXCHANGE 모달 열기
+   */
+  const handleStartNFCExchange = useCallback(
+    async (scannedCard: Partial<BusinessCard>) => {
+      try {
+        if (!accessToken) {
+          Alert.alert('오류', '로그인이 필요합니다');
+          return;
+        }
+
+        // 현재 스캔 모달에서 전달받은 myCardId
+        const scanPayload = state.modal.payload;
+        const myCardId = scanPayload?.myCardId;
+
+        if (!myCardId) {
+          Alert.alert('오류', '교환할 명함을 선택해주세요');
+          return;
+        }
+
+        const partnerUserId = (scannedCard as any)?.userId || (scannedCard as any)?.id;
+        const partnerCardId = (scannedCard as any)?.cardId || (scannedCard as any)?.id;
+
+        if (!partnerUserId || !partnerCardId) {
+          Alert.alert('오류', '파트너 정보가 불완전합니다');
+          return;
+        }
+
+        dispatch({ type: 'CLOSE_SCAN_MODAL' });
+        setTimeout(async () => {
+          try {
+            // 교환 세션 생성
+            const session = await createExchangeSession(
+              {
+                partnerUserId,
+                myCardId,
+                partnerCardId,
+              },
+              accessToken
+            );
+
+            // NFC_EXCHANGE 모달 열기
+            dispatch({
+              type: 'OPEN_NFC_EXCHANGE_MODAL',
+              session,
+              partnerCard: scannedCard,
+            });
+          } catch (error) {
+            console.error('NFC 교환 세션 생성 실패:', error);
+            Alert.alert('오류', '교환 세션 생성에 실패했습니다');
+          }
+        }, 100);
+      } catch (error) {
+        console.error('NFC 교환 시작 실패:', error);
+        Alert.alert('오류', '교환을 시작할 수 없습니다');
+      }
+    },
+    [state, accessToken, dispatch]
+  );
+
+  /**
+   * NFC 교환 완료
+   */
+  const handleCompleteNFCExchange = useCallback(async () => {
+    try {
+      if (!accessToken) {
+        Alert.alert('오류', '로그인이 필요합니다');
+        return;
+      }
+
+      const session = state.modal.payload?.session;
+      const partnerCard = state.modal.payload?.partnerCard;
+
+      if (!session) {
+        Alert.alert('오류', '교환 세션이 없습니다');
+        return;
+      }
+
+      // NFC 교환 완료 API 호출
+      await completeExchangeNFC(session.sessionId, accessToken);
+
+      // 모달 닫기
+      dispatch({ type: 'CLOSE_NFC_EXCHANGE_MODAL' });
+
+      // 명함 보관함에 추가
       const newCard: BusinessCard = {
         ...scannedCard,
-        id: Date.now().toString(),
+        id: Date.now(),
         exchangedAt: new Date(),
         location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
       } as BusinessCard;
       setCards([newCard, ...cards]);
-      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+
+      // 화면 전환 및 알림
       dispatch({ type: 'SELECT_CARD', card: newCard });
       dispatch({ type: 'NAVIGATE', view: 'contacts' });
-      Alert.alert('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
+      Alert.alert('성공', `${partnerCard.name}님과 명함 교환이 완료되었습니다! 🎉`);
+    } catch (error) {
+      console.error('NFC 교환 완료 실패:', error);
+      Alert.alert('오류', '교환 완료에 실패했습니다');
     }
-  }, [cards, setCards, dispatch]);
+  }, [state, accessToken, dispatch, cards, setCards]);
 
   const handleCreateCard = useCallback(async (cardData: Partial<BusinessCard>) => {
     const cardsArray = Array.isArray(myCards) ? myCards : [];
@@ -87,24 +192,24 @@ export function useAppHandlers(input: HandlersInput) {
       } else {
         // 토큰이 있으면 서버 반영
         if (state.screen.editingMyCardIndex !== null) {
-          // 부분 수정: PATCH 사용 (updatedSeq는 서버에서 증가)
+          // 부분 수정: PATCH 사용 (cardUpdateId는 서버에서 증가)
           const existing = cardsArray[state.screen.editingMyCardIndex];
           const id = (existing as any)?.id ?? (existing as any)?.cardId;
           if (!id) {
             throw new Error('명함 ID를 찾을 수 없습니다.');
           }
           const payload = toBackendCard(cardData);
-          const updated = await updateMyCard(accessToken, String(id), payload as any);
-          const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = updated;
-          setMyCards(updatedCards);
+          // PATCH 응답: { cardId, occurredAt } - 전체 데이터 아님
+          const patchResponse = await updateMyCard(accessToken, String(id), payload as any);
+          // PATCH 성공 후 전체 명함 데이터를 다시 로드해야 함 (아래에서 fetchMyCards로 처리)
+          console.log('명함 수정 성공:', patchResponse);
         } else {
           const payload = toBackendCard(cardData);
           const created = await createMyCard(accessToken, payload as any);
           setMyCards([created, ...cardsArray]);
         }
 
-        // 서버 반영 후 최신 리스트로 새로고침
+        // 서버 반영 후 최신 리스트로 새로고침 (PATCH 후 전체 데이터 로드)
         try {
           const fresh = await fetchMyCards(accessToken);
           setMyCards(fresh);
@@ -197,12 +302,12 @@ export function useAppHandlers(input: HandlersInput) {
     }
   }, [state.isRefreshingMyInfo, loadMyInfo, dispatch]);
 
-  const handleDeleteCard = useCallback((cardId: string) => {
+  const handleDeleteCard = useCallback((cardId: number) => {
     const updatedCards = cards.map(c => c.id === cardId ? { ...c, deletedAt: new Date() } : c);
     setCards(updatedCards);
   }, [cards, setCards]);
 
-  const handleRestoreCard = useCallback((cardId: string) => {
+  const handleRestoreCard = useCallback((cardId: number) => {
     const updatedCards = cards.map(c => {
       if (c.id === cardId) {
         const { deletedAt, ...rest } = c;
@@ -213,7 +318,7 @@ export function useAppHandlers(input: HandlersInput) {
     setCards(updatedCards);
   }, [cards, setCards]);
 
-  const handlePermanentDelete = useCallback((cardId: string) => {
+  const handlePermanentDelete = useCallback((cardId: number) => {
     setCards(cards.filter(c => c.id !== cardId));
   }, [cards, setCards]);
 
@@ -266,5 +371,7 @@ export function useAppHandlers(input: HandlersInput) {
     handleRestoreCard,
     handlePermanentDelete,
     handleDeleteMyCard,
+    handleStartNFCExchange,
+    handleCompleteNFCExchange,
   };
 }

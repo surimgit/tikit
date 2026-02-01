@@ -1,5 +1,12 @@
 <resources>
+<<<<<<< HEAD
   <string name="app_name">Smart Business Card Exchange</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>
 </resources>
+=======
+    <string name="app_name">Smart Business Card Exchange</string>
+    <string name="servicedesc">NFC Business Card Exchange Service</string>
+    <string name="aiddescription">Tikit Card Exchange</string>
+</resources>
+>>>>>>> 838eef42befd5806db6d9adbba889ad94f882943

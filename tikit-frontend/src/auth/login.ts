@@ -1,19 +1,5 @@
 import { API_BASE_URL } from '@/config/api';
-
-export interface LoginPayload {
-  loginId: string;
-  password: string;
-}
-
-export interface LoginResponse {
-  id?: string;
-  loginId?: string;
-  name?: string;
-  email?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  [key: string]: any;
-}
+import { LoginPayload, LoginResponse } from '@/types/auth';
 
 export async function login(payload: LoginPayload): Promise<LoginResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {

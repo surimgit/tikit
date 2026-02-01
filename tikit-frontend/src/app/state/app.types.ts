@@ -20,7 +20,14 @@ export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
 export interface ScanModalPayload {
   purpose: ScanPurpose;
+  myCardId?: number;
   extraData?: Record<string, any>;
+}
+
+export interface ExchangeSession {
+  sessionId: string;
+  myOneTimeCode: string;
+  expiresAt: string;
 }
 
 export interface ScreenState {
@@ -52,7 +59,7 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'START_APP' }
-  | { type: 'NAVIGATE'; view: ViewType }
+  | { type: 'NAVIGATE'; view: ViewType; payload?: Record<string, any> }
   | { type: 'SELECT_CARD'; card: BusinessCard | null }
   | { type: 'SELECT_MY_CARD'; card: Partial<BusinessCard>; index: number }
   | { type: 'DESELECT_MY_CARD' }
@@ -65,4 +72,6 @@ export type AppAction =
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
   | { type: 'SET_SCANNING'; value: boolean }
+  | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<BusinessCard> }
+  | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'RESET_APP' };

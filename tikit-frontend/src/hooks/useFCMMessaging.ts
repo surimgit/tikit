@@ -1,12 +1,18 @@
 import { useEffect } from 'react';
 import messaging from '@react-native-firebase/messaging';
 import { BusinessCard } from '@/types/index';
+import { fetchWalletCards } from '@/api/wallet';
 
 interface UseFCMMessagingOptions {
   isLoggedIn?: boolean;
   accessToken?: string | null;
   onCardReceived?: (card: BusinessCard) => void;
+<<<<<<< HEAD
   onScanCompleted?: (cardData: Partial<BusinessCard>) => void;
+=======
+  isDuplicate?: (type: string, cardId?: number) => boolean;
+  recordNotification?: (type: string, cardId?: number) => void;
+>>>>>>> 838eef42befd5806db6d9adbba889ad94f882943
 }
 
 export function useFCMMessaging(
@@ -14,6 +20,22 @@ export function useFCMMessaging(
   setCards: (cards: BusinessCard[]) => void,
   options?: UseFCMMessagingOptions
 ) {
+  /**
+   * 서버에서 최신 명함 목록 가져오기
+   */
+  const refreshWalletFromServer = async () => {
+    if (!options?.accessToken) return;
+    
+    try {
+      console.log('[FCM] 📥 서버에서 최신 명함 목록 동기화 중...');
+      const latestCards = await fetchWalletCards(options.accessToken);
+      setCards(latestCards);
+      console.log('[FCM] ✅ 명함 목록 동기화 완료:', latestCards.length, '개');
+    } catch (err) {
+      console.error('[FCM] ❌ 명함 동기화 실패:', err);
+    }
+  };
+
   useEffect(() => {
     if (!options?.isLoggedIn || !options?.accessToken) return;
 
@@ -29,6 +51,7 @@ export function useFCMMessaging(
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       console.log('[FCM] 포그라운드 메시지 수신:', remoteMessage);
 
+<<<<<<< HEAD
       const data = remoteMessage.data || {} as Record<string, any>;
 
       // 명함 스캔 완료 알림 처리
@@ -75,14 +98,29 @@ export function useFCMMessaging(
 
         if (options.onCardReceived) {
           options.onCardReceived(newCard);
+=======
+      // 명함 교환 알림 처리
+      if (remoteMessage.data?.type === 'CARD_EXCHANGE') {
+        const cardId = remoteMessage.data.cardId ? Number(remoteMessage.data.cardId) : undefined;
+        
+        // 중복 확인
+        if (options.isDuplicate?.('CARD_EXCHANGE', cardId)) {
+          console.log('[FCM] ⏭️ 중복 알림 무시됨 (STOMP와 FCM 동시 수신)');
+          return;
+>>>>>>> 838eef42befd5806db6d9adbba889ad94f882943
         }
+        
+        console.log('[FCM] 🎴 명함 교환 알림 - 서버에서 최신 데이터 가져오기');
+        options.recordNotification?.('CARD_EXCHANGE', cardId);
+        await refreshWalletFromServer();
       }
     });
 
     // 2. 백그라운드에서 알림 클릭 처리 (앱을 닫았을 때)
-    const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp(remoteMessage => {
+    const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp(async remoteMessage => {
       console.log('[FCM] 백그라운드 알림 클릭:', remoteMessage);
 
+<<<<<<< HEAD
       const data = remoteMessage?.data || {} as Record<string, any>;
 
       // 명함 스캔 완료 알림 처리
@@ -123,12 +161,27 @@ export function useFCMMessaging(
 
         setCards([newCard, ...cards]);
         console.log('[FCM] ✅ 백그라운드에서 명함 추가:', newCard);
+=======
+      if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
+        const cardId = remoteMessage.data.cardId ? Number(remoteMessage.data.cardId) : undefined;
+        
+        // 중복 확인
+        if (options.isDuplicate?.('CARD_EXCHANGE', cardId)) {
+          console.log('[FCM] ⏭️ 중복 알림 무시됨');
+          return;
+        }
+        
+        console.log('[FCM] 🎴 명함 교환 알림 - 서버에서 최신 데이터 가져오기');
+        options.recordNotification?.('CARD_EXCHANGE', cardId);
+        await refreshWalletFromServer();
+>>>>>>> 838eef42befd5806db6d9adbba889ad94f882943
       }
     });
 
     // 3. 초기화 때 알림 확인 (앱이 완전히 닫혔다가 알림으로 열릴 때)
     messaging()
       .getInitialNotification()
+<<<<<<< HEAD
       .then(remoteMessage => {
         // 명함 스캔 완료 알림 처리
         const data = remoteMessage?.data || {} as Record<string, any>;
@@ -172,6 +225,22 @@ export function useFCMMessaging(
 
           setCards([newCard, ...cards]);
           console.log('[FCM] ✅ 초기화 시 명함 추가:', newCard);
+=======
+      .then(async remoteMessage => {
+        if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
+          const cardId = remoteMessage.data.cardId ? Number(remoteMessage.data.cardId) : undefined;
+          
+          // 중복 확인
+          if (options.isDuplicate?.('CARD_EXCHANGE', cardId)) {
+            console.log('[FCM] ⏭️ 중복 알림 무시됨');
+            return;
+          }
+          
+          console.log('[FCM] 초기화 알림:', remoteMessage);
+          console.log('[FCM] 🎴 명함 교환 알림 - 서버에서 최신 데이터 가져오기');
+          options.recordNotification?.('CARD_EXCHANGE', cardId);
+          await refreshWalletFromServer();
+>>>>>>> 838eef42befd5806db6d9adbba889ad94f882943
         }
       })
       .catch(error => console.error('[FCM] 초기화 알림 에러:', error));
