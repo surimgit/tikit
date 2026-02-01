@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -352,9 +353,9 @@ public class ChatService {
 
     public List<InviteCandidateDto> getInviteCandidates(Long roomId, Long myCardId) {
         // 현재 방에 초대되어 있는 멤버들의 ID 조회 (거르기 위한 용도)
-        List<Long> currentMemberIds = chatParticipantRepository.findByChatRoomId(roomId).stream()
+        Set<Long> currentMemberIds = chatParticipantRepository.findByChatRoomId(roomId).stream()
                 .map(p -> p.getCard().getCardId())
-                .toList();
+                .collect(Collectors.toSet());
 
         // Relation 테이블은 User ID로 조회하기 때문에 카드 owner 찾아줘야됨
         Card myCard = cardRepository.findById(myCardId)
