@@ -13,7 +13,8 @@ export type ModalType =
   | 'TIMELINE'
   | 'PASSWORD_RESET'
   | 'FIND_ID'
-  | 'SIGNUP';
+  | 'SIGNUP'
+  | 'NFC_EXCHANGE';
 
 export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
@@ -59,6 +60,7 @@ export type AppAction =
   | { type: 'CLEAR_EDIT_INDEX' }
   | { type: 'OPEN_MODAL'; modal: ModalType; payload?: Record<string, any> }
   | { type: 'CLOSE_MODAL' }
+  | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'SET_REFRESHING'; value: boolean }
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }

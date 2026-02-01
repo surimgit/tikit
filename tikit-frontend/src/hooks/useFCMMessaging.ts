@@ -17,21 +17,31 @@ export function useFCMMessaging(
   useEffect(() => {
     if (!options?.isLoggedIn || !options?.accessToken) return;
 
+    // helper: validate incoming designType against allowed values
+    const ALLOWED_DESIGNS = ['blue', 'purple', 'green', 'orange', 'pink', 'red'] as const;
+    type DesignType = typeof ALLOWED_DESIGNS[number];
+    const toDesignType = (v: any): DesignType | undefined => {
+      const s = String(v ?? '');
+      return (ALLOWED_DESIGNS as readonly string[]).includes(s) ? (s as DesignType) : undefined;
+    };
+
     // 1. 포그라운드 메시지 처리 (앱이 열려있을 때)
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       console.log('[FCM] 포그라운드 메시지 수신:', remoteMessage);
 
+      const data = remoteMessage.data || {} as Record<string, any>;
+
       // 명함 스캔 완료 알림 처리
-      if (remoteMessage.data?.type === 'SCAN_COMPLETED') {
-        console.log('[FCM] 명함 스캔 완료:', remoteMessage.data);
+      if (data.type === 'SCAN_COMPLETED') {
+        console.log('[FCM] 명함 스캔 완료:', data);
         
         const scannedCardData: Partial<BusinessCard> = {
-          name: remoteMessage.data.name || '',
-          company: remoteMessage.data.company || '',
-          position: remoteMessage.data.position || '',
-          email: remoteMessage.data.email || '',
-          phone: remoteMessage.data.phone || '',
-          designType: remoteMessage.data.designType || 'default',
+          name: String(data.name || ''),
+          company: String(data.company || ''),
+          position: String(data.position || ''),
+          email: String(data.email || ''),
+          phone: String(data.phone || ''),
+          designType: toDesignType(data.designType),
         };
 
         if (options.onScanCompleted) {
@@ -41,17 +51,16 @@ export function useFCMMessaging(
       }
 
       // 명함 교환 알림 처리
-      if (remoteMessage.data?.type === 'CARD_EXCHANGE') {
-        const partnerCardData = remoteMessage.data;
-        
+      if (data.type === 'CARD_EXCHANGE') {
         // 서버에서 보낸 명함 데이터를 앱 카드 형식으로 변환
         const newCard: BusinessCard = {
-          id: partnerCardData.cardId || Date.now().toString(),
-          name: partnerCardData.partnerName || '',
-          company: partnerCardData.company || '',
-          position: partnerCardData.position || '',
-          email: partnerCardData.email || '',
-          phone: partnerCardData.phone || '',
+          id: String(data.cardId || Date.now().toString()),
+          name: String(data.partnerName || ''),
+          company: String(data.company || ''),
+          position: String(data.position || ''),
+          email: String(data.email || ''),
+          phone: String(data.phone || ''),
+          designType: toDesignType(data.designType),
           exchangedAt: new Date(),
           location: {
             lat: 37.5219,
@@ -74,17 +83,19 @@ export function useFCMMessaging(
     const unsubscribeBackgroundClick = messaging().onNotificationOpenedApp(remoteMessage => {
       console.log('[FCM] 백그라운드 알림 클릭:', remoteMessage);
 
+      const data = remoteMessage?.data || {} as Record<string, any>;
+
       // 명함 스캔 완료 알림 처리
-      if (remoteMessage?.data?.type === 'SCAN_COMPLETED') {
-        console.log('[FCM] 명함 스캔 완료 (백그라운드):', remoteMessage.data);
+      if (data.type === 'SCAN_COMPLETED') {
+        console.log('[FCM] 명함 스캔 완료 (백그라운드):', data);
         
         const scannedCardData: Partial<BusinessCard> = {
-          name: remoteMessage.data.name || '',
-          company: remoteMessage.data.company || '',
-          position: remoteMessage.data.position || '',
-          email: remoteMessage.data.email || '',
-          phone: remoteMessage.data.phone || '',
-          designType: remoteMessage.data.designType || 'default',
+          name: String(data.name || ''),
+          company: String(data.company || ''),
+          position: String(data.position || ''),
+          email: String(data.email || ''),
+          phone: String(data.phone || ''),
+          designType: toDesignType(data.designType),
         };
 
         if (options.onScanCompleted) {
@@ -93,16 +104,15 @@ export function useFCMMessaging(
         console.log('[FCM] ✅ 백그라운드 스캔 완료 처리:', scannedCardData);
       }
 
-      if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
-        const partnerCardData = remoteMessage.data;
-        
+      if (data.type === 'CARD_EXCHANGE') {
         const newCard: BusinessCard = {
-          id: partnerCardData.cardId || Date.now().toString(),
-          name: partnerCardData.partnerName || '',
-          company: partnerCardData.company || '',
-          position: partnerCardData.position || '',
-          email: partnerCardData.email || '',
-          phone: partnerCardData.phone || '',
+          id: String(data.cardId || Date.now().toString()),
+          name: String(data.partnerName || ''),
+          company: String(data.company || ''),
+          position: String(data.position || ''),
+          email: String(data.email || ''),
+          phone: String(data.phone || ''),
+          designType: toDesignType(data.designType),
           exchangedAt: new Date(),
           location: {
             lat: 37.5219,
@@ -121,16 +131,18 @@ export function useFCMMessaging(
       .getInitialNotification()
       .then(remoteMessage => {
         // 명함 스캔 완료 알림 처리
-        if (remoteMessage?.data?.type === 'SCAN_COMPLETED') {
+        const data = remoteMessage?.data || {} as Record<string, any>;
+
+        if (data.type === 'SCAN_COMPLETED') {
           console.log('[FCM] 초기화 명함 스캔 완료:', remoteMessage);
           
           const scannedCardData: Partial<BusinessCard> = {
-            name: remoteMessage.data.name || '',
-            company: remoteMessage.data.company || '',
-            position: remoteMessage.data.position || '',
-            email: remoteMessage.data.email || '',
-            phone: remoteMessage.data.phone || '',
-            designType: remoteMessage.data.designType || 'default',
+            name: String(data.name || ''),
+            company: String(data.company || ''),
+            position: String(data.position || ''),
+            email: String(data.email || ''),
+            phone: String(data.phone || ''),
+            designType: toDesignType(data.designType),
           };
 
           if (options.onScanCompleted) {
@@ -139,18 +151,17 @@ export function useFCMMessaging(
           console.log('[FCM] ✅ 초기화 스캔 완료 처리:', scannedCardData);
         }
 
-        if (remoteMessage?.data?.type === 'CARD_EXCHANGE') {
+        if (data.type === 'CARD_EXCHANGE') {
           console.log('[FCM] 초기화 알림:', remoteMessage);
 
-          const partnerCardData = remoteMessage.data;
-          
           const newCard: BusinessCard = {
-            id: partnerCardData.cardId || Date.now().toString(),
-            name: partnerCardData.partnerName || '',
-            company: partnerCardData.company || '',
-            position: partnerCardData.position || '',
-            email: partnerCardData.email || '',
-            phone: partnerCardData.phone || '',
+            id: String(data.cardId || Date.now().toString()),
+            name: String(data.partnerName || ''),
+            company: String(data.company || ''),
+            position: String(data.position || ''),
+            email: String(data.email || ''),
+            phone: String(data.phone || ''),
+            designType: toDesignType(data.designType),
             exchangedAt: new Date(),
             location: {
               lat: 37.5219,
