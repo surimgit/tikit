@@ -5,6 +5,7 @@ import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.chat.dto.ChatMessageResponseDto;
 import com.tikit.backend.domain.chat.dto.ChatRoomListDto;
 import com.tikit.backend.domain.chat.dto.ChatRoomResponseDto;
+import com.tikit.backend.domain.chat.dto.InviteCandidateDto;
 import com.tikit.backend.domain.chat.service.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -132,6 +133,23 @@ public class ChatRoomController {
             @Parameter(description = "가져올 개수 (기본 20)", example = "20") @RequestParam(defaultValue = "20") int size) {
 
         return ApiResponse.ok(chatService.getChatHistory(roomId, myCardId, lastMessageId, size));
+    }
+
+    @Operation(summary = "초대 대상 목록 조회", description = "현재 방에 없는 내 지인 목록을 반환한다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = InviteCandidateDto.class)))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "내 카드를 찾을 수 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/room/{roomId}/invite-candidates")
+    public ApiResponse<List<InviteCandidateDto>> getInviteCandidates(
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "내 카드 ID (나 자신 제외용)") @RequestParam Long myCardId) {
+
+        return ApiResponse.ok(chatService.getInviteCandidates(roomId, myCardId));
     }
 
     @Getter

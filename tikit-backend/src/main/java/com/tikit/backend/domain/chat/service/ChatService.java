@@ -3,6 +3,7 @@ package com.tikit.backend.domain.chat.service;
 import com.tikit.backend.common.fcm.FcmService;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
+import com.tikit.backend.domain.card.repository.RelationRepository;
 import com.tikit.backend.domain.chat.dto.*;
 import com.tikit.backend.domain.chat.entity.ChatMessage;
 import com.tikit.backend.domain.chat.entity.ChatParticipant;
@@ -10,6 +11,7 @@ import com.tikit.backend.domain.chat.entity.ChatRoom;
 import com.tikit.backend.domain.chat.repository.ChatMessageRepository;
 import com.tikit.backend.domain.chat.repository.ChatParticipantRepository;
 import com.tikit.backend.domain.chat.repository.ChatRoomRepository;
+import com.tikit.backend.domain.wallet.entity.Relation;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -38,6 +40,7 @@ public class ChatService {
     private final RedisPublisher redisPublisher;
     private final CardRepository cardRepository;
     private final FcmService fcmService;
+    private final RelationRepository relationRepository;
 
     // 채팅방의 대화 주제(Topic)를 저장하는 메모리 저장소 (Key: roomId, Value: ChannelTopic)
     private Map<Long, ChannelTopic> topics = new ConcurrentHashMap<>();
@@ -345,6 +348,33 @@ public class ChatService {
             // 예: "사용자 1님이 철수, 영희, 훈이님을 초대했습니다."
             sendSystemMessage(roomId, inviterNickname + "님이 " + namesString + "님을 초대했습니다.");
         }
+    }
+
+    public List<InviteCandidateDto> getInviteCandidates(Long roomId, Long myCardId) {
+        // 현재 방에 초대되어 있는 멤버들의 ID 조회 (거르기 위한 용도)
+        List<Long> currentMemberIds = chatParticipantRepository.findByChatRoomId(roomId).stream()
+                .map(p -> p.getCard().getCardId())
+                .toList();
+
+        // Relation 테이블은 User ID로 조회하기 때문에 카드 owner 찾아줘야됨
+        Card myCard = cardRepository.findById(myCardId)
+                .orElseThrow(() -> new IllegalArgumentException("내 카드를 찾을 수 없습니다."));
+        Long myUserId = myCard.getOwner().getUserId();
+
+        // 명함첩 리스트 가져오기
+        List<Relation> myRelations = relationRepository.findByOwner_UserId(myUserId);
+
+        return myRelations.stream()
+                .map(Relation::getTargetCard)
+                .filter(friendCard -> !friendCard.getCardId().equals(myCardId)) // 나 제외
+                .filter(friendCard -> !currentMemberIds.contains(friendCard.getCardId())) // 이미 방에 있는 사람 제외
+                .map(card -> InviteCandidateDto.builder()
+                        .cardId(card.getCardId())
+                        .profileImage(card.getProfileImageUrl())
+                        .organization(card.getOrganization())
+                        .position(card.getPosition())
+                        .build())
+                .toList();
     }
 
     @Transactional
