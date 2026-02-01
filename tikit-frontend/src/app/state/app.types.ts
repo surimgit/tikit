@@ -1,6 +1,6 @@
 import { BusinessCard, ViewType } from '@/types/index';
 
-export type ModalType = 
+export type ModalType =
   | 'NONE'
   | 'SCANNER'
   | 'CREATE_MODAL'
@@ -14,7 +14,11 @@ export type ModalType =
   | 'PASSWORD_RESET'
   | 'FIND_ID'
   | 'SIGNUP'
-  | 'NFC_EXCHANGE';
+  | 'NFC_EXCHANGE'
+  | 'USER_GUIDE'
+  | 'SETTINGS'
+  | 'ACCOUNT'
+  | 'NOTICES';
 
 export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
@@ -37,6 +41,7 @@ export interface ScreenState {
   selectedCard: BusinessCard | null;
   selectedMyCard: { card: Partial<BusinessCard>; index: number } | null;
   editingMyCardIndex: number | null;
+  payload?: Record<string, any>;
 }
 
 export interface ModalState {

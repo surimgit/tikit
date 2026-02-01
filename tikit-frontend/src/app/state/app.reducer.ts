@@ -8,6 +8,7 @@ export const initialState: AppState = {
     selectedCard: null,
     selectedMyCard: null,
     editingMyCardIndex: null,
+    payload: undefined,
   },
   modal: { type: 'NONE' },
   isRefreshingMyInfo: false,
@@ -30,6 +31,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           currentView: action.view,
           selectedCard: null,
           selectedMyCard: null,
+          payload: action.payload,
         },
         modal: {
           type: action.view === 'nfc_exchange' ? 'NONE' : state.modal.type,

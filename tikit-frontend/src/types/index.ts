@@ -10,7 +10,7 @@ export interface BusinessCard {
   address?: string;
   website?: string;
   notes?: string;
-  designType?: 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
+  designType?: 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red' | 'brown';
   imageUrl?: string;
   voiceMemoUrl?: string;
   isMainCard?: boolean;
@@ -27,6 +27,7 @@ export interface BusinessCard {
   history?: CardHistoryEntry[];
   deletedAt?: Date;
   tags?: string[];
+  category?: 'work' | 'school' | 'fan' | 'game' | string;
 }
 
 export interface CardHistoryEntry {
@@ -82,4 +83,4 @@ export interface ExchangeSession {
   matchedUser?: BusinessCard;
 }
 
-export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat' | 'biometric' | 'nfc_exchange';
+export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat' | 'chat_detail' | 'biometric' | 'nfc_exchange' | 'account' | 'notices' | 'guide' | 'settings' | 'login';
