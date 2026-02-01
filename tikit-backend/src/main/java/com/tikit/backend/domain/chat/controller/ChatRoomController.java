@@ -73,7 +73,7 @@ public class ChatRoomController {
             @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId,
             @RequestBody InviteRequestDto request) {
 
-        chatService.inviteUser(roomId, request.getMyCardId(), request.getTargetCardId());
+        chatService.inviteUser(roomId, request.getMyCardId(), request.getTargetCardIds());
         return ApiResponse.ok("초대 성공");
     }
 
@@ -141,7 +141,7 @@ public class ChatRoomController {
         @Schema(description = "초대하는 사람(나)의 카드 ID", example = "1")
         private Long myCardId;
 
-        @Schema(description = "초대받는 상대방의 카드 ID", example = "5")
-        private Long targetCardId;
+        @Schema(description = "초대받는 상대방의 카드 ID 목록", example = "[5 ,12, 33]")
+        private List<Long> targetCardIds;
     }
 }
