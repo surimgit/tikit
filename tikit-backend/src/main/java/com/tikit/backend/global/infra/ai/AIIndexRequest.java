@@ -13,6 +13,7 @@ public class AIIndexRequest {
     private String company;
     private String location_name;
     private String exchange_date;
+    private String content; // 명함 내용 (직책 + 소개 등)
     private String weather;
     private String group_category;
     private String tags;

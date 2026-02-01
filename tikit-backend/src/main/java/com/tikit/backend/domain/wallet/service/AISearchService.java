@@ -24,6 +24,11 @@ public class AISearchService {
 
     @Transactional(readOnly = true)
     public List<WalletCardSummary> searchMyCards(Long userId, String query) {
+        // [방어 로직] 쿼리가 비어있으면 검색하지 않고 빈 리스트 반환
+        if (query == null || query.isBlank()) {
+            return Collections.emptyList();
+        }
+
         // 1. AI에서 검색 결과(Card ID 리스트) 가져오기
         List<Long> cardIds = aiServiceClient.searchCardIds(userId, query);
 

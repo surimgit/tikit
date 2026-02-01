@@ -4,14 +4,18 @@ from app.services.ai_service import AIService
 from app.services.redis_service import RedisService
 
 router = APIRouter()
-redis_service = RedisService()
-ai_service = AIService(redis_service.client)
+redis = RedisService()
+ai = AIService(redis.client)
 
 @router.post("/search")
 async def search_cards(request: SearchRequest):
     try:
-        # AI 서비스가 임베딩 변환 및 검색을 모두 수행
-        results = await ai_service.search_cards(request.user_id, request.query, request.top_k)
+        # 1. 검색어 벡터화
+        query_vector = ai.get_embedding(request.query)
+
+        # 2. Redis 유사도 검색 (Hybrid Search 적용)
+        # request.query를 텍스트 검색어로도 전달
+        results = redis.search(request.user_id, query_vector, request.top_k, query_text=request.query)
 
         return {
             "code": "SU",
@@ -19,6 +23,4 @@ async def search_cards(request: SearchRequest):
             "data": {"results": results}
         }
     except Exception as e:
-        import traceback
-        traceback.print_exc()
         raise HTTPException(status_code=500, detail={"code": "ERR_INTERNAL", "message": str(e)})

@@ -23,8 +23,10 @@ import java.util.Map;
 
 /**
  * 알림 저장 및 전송 서비스
- * <p>처리순서 : db저장 -> WS 전송 -> FCM전송</p>
- * */
+ * <p>
+ * 처리순서 : db저장 -> WS 전송 -> FCM전송
+ * </p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -36,16 +38,17 @@ public class NotificationService {
 
     /**
      * 알림 저장 및 전송
-     * @param userId 대상 사용자ID
-     * @param type 알림 타입
-     * @param title 알림 제목
-     * @param message 알림 메세지
+     * 
+     * @param userId     대상 사용자ID
+     * @param type       알림 타입
+     * @param title      알림 제목
+     * @param message    알림 메세지
      * @param relatedUrl 관련 URL/ID
      */
     @Transactional
-    public void notifyUser(long userId, NotificationType type, String title, String message, String relatedUrl){
+    public void notifyUser(long userId, NotificationType type, String title, String message, String relatedUrl) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userId", "not_found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "userId", "not_found"));
 
         NotificationEntity saved = notificationRepository.save(
                 NotificationEntity.builder()
@@ -56,8 +59,7 @@ public class NotificationService {
                         .relatedUrl(relatedUrl)
                         .read(false)
                         .createdAt(LocalDateTime.now())
-                        .build()
-        );
+                        .build());
         log.info("NOTI_DB_OK userId={}, type={}, notificationId={}, relatedUrl={}",
                 userId, type, saved.getNotificationId(), relatedUrl);
 
@@ -67,40 +69,39 @@ public class NotificationService {
                 saved.getTitle(),
                 saved.getMessage(),
                 saved.getRelatedUrl(),
-                saved.getCreatedAt().toString()
-        );
+                saved.getCreatedAt().toString());
 
-        //WS 전송 (구독 경로 : /user/queue/notificaions)
+        // WS 전송 (구독 경로 : /user/queue/notificaions)
         messagingTemplate.convertAndSendToUser(
                 String.valueOf(userId),
                 "/queue/notifications",
-                payload
-        );
+                payload);
         log.info("NOTI_WS_SEND userId={}, notificationId={}", userId, saved.getNotificationId());
 
-        //FCM 전송
-        if(user.getFcmToken() != null && !user.getFcmToken().isBlank()){
+        // FCM 전송
+        if (user.getFcmToken() != null && !user.getFcmToken().isBlank()) {
             Map<String, String> data = new HashMap<>();
-            data.put("type",saved.getNotiType().name());
-            data.put("notificationId",String.valueOf(saved.getNotificationId()));
+            data.put("type", saved.getNotiType().name());
+            data.put("notificationId", String.valueOf(saved.getNotificationId()));
             if (saved.getRelatedUrl() != null) {
-                data.put("relatedUrl",saved.getRelatedUrl());
+                data.put("relatedUrl", saved.getRelatedUrl());
             }
-            try{
-                String messageId = fcmService.sendToToken(user.getFcmToken(),title,message,data);
+            try {
+                String messageId = fcmService.sendToToken(user.getFcmToken(), title, message, data);
                 log.info("NOTI_FCM_OK userId={}, notificationId={}, messageId={}",
                         userId, saved.getNotificationId(), messageId);
-            }catch(ApiException e){
+            } catch (ApiException e) {
                 log.warn("NOTI_FCM_FAIL userId={}, notificationId={}, cause={}",
                         userId, saved.getNotificationId(), e.getMessage());
-                if(e.getCause() instanceof FirebaseMessagingException fme){
-                    if(fme.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED){
+                if (e.getCause() instanceof FirebaseMessagingException fme) {
+                    if (fme.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
                         user.changeFcmToken(null);
                     }
                 }
-                throw e;
+                // FCM 전송 실패는 비즈니스 로직(교환) 실패로 이어지지 않게 함 (로그만 남김)
+                // throw e;
             }
-        } else{
+        } else {
             log.info("NOTI_FCM_SKIP userId={}, notificationId={}, reason=no_token",
                     userId, saved.getNotificationId());
         }
