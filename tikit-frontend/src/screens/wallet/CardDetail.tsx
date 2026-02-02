@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 
@@ -10,7 +10,7 @@ interface CardDetailProps {
 }
 
 export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
-  const [memo, setMemo] = useState('');
+  const [memo, setMemo] = useState(card.notes || '');
 
   // 이니셜 가져오기
   const getInitials = (name: string) => {
@@ -129,7 +129,12 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
         <View style={styles.buttonContainer}>
           <TouchableOpacity 
             style={[styles.editButton, { backgroundColor: '#7C3AED' }]}
-            onPress={() => onUpdate && onUpdate(card)}
+            onPress={() => {
+              if (onUpdate) {
+                onUpdate({ ...card, notes: memo });
+                Alert.alert('수정 완료', '메모 내용이 수정되었습니다!');
+              }
+            }}
           >
             <Text style={styles.editButtonText}>명함 정보 수정하기</Text>
           </TouchableOpacity>
