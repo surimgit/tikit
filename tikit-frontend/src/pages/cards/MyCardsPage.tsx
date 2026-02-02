@@ -7,6 +7,7 @@ import { contactsListStyles as styles } from '@/styles/contactsList.styles';
 
 interface MyCardsPageProps {
   accessToken: string | null;
+  cards?: Partial<MyCardSummary>[];
   onCardPress?: (cardId: number) => void;
   onCreateCard?: () => void;
   onClose?: () => void;
@@ -14,11 +15,12 @@ interface MyCardsPageProps {
 
 export function MyCardsPage({
   accessToken,
+  cards: propCards,
   onCardPress,
   onCreateCard,
   onClose,
 }: MyCardsPageProps) {
-  const [cards, setCards] = useState<MyCardSummary[]>([]);
+  const [cards, setCards] = useState<MyCardSummary[]>(() => (propCards as MyCardSummary[]) || []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,8 +36,13 @@ export function MyCardsPage({
   };
 
   useEffect(() => {
+    if (propCards && propCards.length > 0) {
+      setCards(propCards as MyCardSummary[]);
+      setLoading(false);
+      return;
+    }
     loadCards();
-  }, []);
+  }, [propCards]);
 
   const loadCards = async () => {
     if (!accessToken) {

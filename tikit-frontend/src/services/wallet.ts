@@ -6,6 +6,7 @@ import type {
     WalletCardListResponse,
     WalletSyncResponse,
     MetPlaceLocationResponse,
+    WalletRestoreResponse
 } from '@/types/wallet';
 
 
@@ -13,6 +14,14 @@ import type {
 export const deleteWalletCard = (accessToken: string, cardId: number) =>
   apiFetch<WalletDeleteResponse>(`/api/v1/wallet/cards/${cardId}`, {
     method: 'DELETE',
+    accessToken,
+  });
+
+
+// 명함 복구
+export const restoreWalletCard = (accessToken: string, cardId: number) =>
+  apiFetch<WalletRestoreResponse>(`/api/v1/wallet/restore/${cardId}`, {
+    method: 'PATCH',
     accessToken,
   });
 
