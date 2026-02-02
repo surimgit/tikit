@@ -68,7 +68,7 @@ export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, 
 
         <Animated.ScrollView
           style={[styles.content, { opacity: contentOpacity }]}
-          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center' }}
+          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center', justifyContent: 'center', flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           pointerEvents={showSplash ? 'none' : 'auto'}
