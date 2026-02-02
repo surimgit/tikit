@@ -7,8 +7,7 @@ import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 // 화면 컴포넌트들
 import { MainLandingPage } from '@/pages/landing/MainLandingPage';
 import { PasswordResetScreen } from '@/screens/auth/PasswordResetScreen';
-// import { SignupScreen } from '@/screens/SignupScreen';
-import { SignupScreen } from '@/screens/auth/SignupScreen';
+import { SignupPage } from '@/pages/auth/SignupPage';
 // import { CardDetail } from '@/screens/CardDetail';
 import { CardDetail } from '@/screens/wallet/CardDetail';
 // import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
@@ -42,7 +41,6 @@ import { NoticesPage } from '@/components/sidebar/NoticesPage';
 import { SettingsPage } from '@/components/sidebar/SettingsPage';
 import { UserGuidePage } from '@/components/sidebar/UserGuidePage';
 import FindIdPwModal from '@/components/auth/FindIdPwModal';
-import SignupModal from '@/components/auth/SignupModal';
 
 
 
@@ -140,9 +138,11 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     }
     if (modal.type === 'SIGNUP') {
       return (
-        <SignupModal
-          visible={modal.type === 'SIGNUP'}
-          onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+        <SignupPage
+          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+          onSignupSuccess={async () => {
+            dispatch({ type: 'OPEN_MODAL', modal: 'NONE' });
+          }}
         />
       );
     }
