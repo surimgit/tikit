@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, PanResponder } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
-import { BusinessCard } from '@/types/legacy/index';
 import { getCardDesign } from '@/utils/cardDesign';
 import { exchangeCardStyles } from '@/styles/exchangeCard.styles';
+import type { MyCardSummary } from '@/types/mycard';
+
 const styles = exchangeCardStyles;
+
 interface ExchangeCardProps {
-  cards: Partial<BusinessCard>[];
+  cards: Partial<MyCardSummary>[];
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
@@ -19,13 +21,13 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
   const translateX = useSharedValue(0);
 
   const currentCard = cards[currentIndex] || {
-    name: '홍길동',
-    company: 'Smart Connect',
+    nickname: '홍길동',
+    organization: 'Smart Connect',
     position: '프로덕트 매니저',
-    designType: 'blue' as const,
+    cardType: 'blue' as const,
   };
 
-  const cardDesign = getCardDesign(currentCard?.designType || 'blue');
+  const cardDesign = getCardDesign(currentCard.cardType || 'blue');
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -97,9 +99,9 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
             style={[styles.cardContent, { backgroundColor: cardDesign.bg }]}
           >
             <View style={styles.cardInfo}>
-              <Text style={styles.name}>{currentCard.name}</Text>
+              <Text style={styles.name}>{currentCard.nickname}</Text>
               <Text style={styles.position}>{currentCard.position}</Text>
-              <Text style={styles.company}>{currentCard.company}</Text>
+              <Text style={styles.company}>{currentCard.organization}</Text>
             </View>
 
             <View style={styles.cardFooter}>

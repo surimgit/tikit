@@ -3,10 +3,12 @@
 // (모두 ApiResponse<T>의 data 필드 타입)
 // ============================================
 
+import type { CardDesignType } from '@/utils/cardDesign';
+
 // 내 명함 요약
 export interface MyCardSummary {
   cardId: number; // int64
-  cardType?: string;
+  cardType?: CardDesignType;
 	nickname?: string;
 	cardEmail?: string;
 	personPhone?: string;
@@ -74,8 +76,9 @@ export interface MyCardPatchResponse {
 
 
 // 내 명함 생성 요청
+export type cardTypes = CardDesignType;
 export interface MyCardCreateRequest extends MyCardPatchRequest {
-	cardType?: string;
+  cardType?: CardDesignType;
 }
 
 

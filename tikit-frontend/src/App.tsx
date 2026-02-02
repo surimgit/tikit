@@ -4,7 +4,6 @@ import React, { useReducer, useEffect, useState, useRef } from 'react';
 import { View, StatusBar } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import { getUniqueId } from 'react-native-device-info';
-import { BusinessCard } from './types/legacy/index';
 
 // State & Handlers
 import { appReducer, initialState } from '@/app/state/app.reducer';
@@ -13,8 +12,8 @@ import { useAppHandlers } from '@/app/useAppHandlers';
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
-import HamburgerMenu from '@/components/legacy/HamburgerMenu';
-import { BottomNav } from '@/components/legacy/BottomNav';
+import HamburgerMenu from '@/components/HamburgerMenu';
+import { BottomNav } from '@/components/BottomNav';
 
 // Hooks
 import { useKakaoAuth } from '@/hooks/legacy/useKakaoAuth';
@@ -204,8 +203,9 @@ export default function App() {
           onPermanentDelete={handlePermanentDelete}
           onDeleteMyCard={handleDeleteMyCard}
           onUpdateCard={handleUpdateCard}
+          onCreateCard={handleCreateCard}
           onNotificationClick={handleNotificationClick}
-          onMarkAsRead={markAsRead}
+          onMarkAsRead={(id: number) => markAsRead(id)}
           onMarkAllAsRead={markAllAsRead}
           onLoginSuccess={handleLoginSuccess}
         />

@@ -4,8 +4,8 @@ import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/
 import { login as normalLogin } from '@/auth/login';
 import { getMyInfo } from '@/auth/me';
 import { logout as logoutApi } from '@/auth/logout';
-import { FCMTokenPayload } from '@/types/legacy/auth_copy';
 import { registerFCMToken } from '@/auth/fcmToken';
+import { FCMTokenRequest } from '@/types/fcm';
 import { API_BASE_URL } from '@/config/api';
 
 const registerFCMTokenApi = registerFCMToken;
@@ -110,14 +110,14 @@ export const useKakaoAuth = () => {
     return mapped;
   };
 
-  const registerFCMToken = async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceId: string) => {
+  const registerFCMToken = async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceUuid: string) => {
     if (!accessToken) {
       console.warn('액세스 토큰이 없어 FCM 토큰을 등록할 수 없습니다.');
       return;
     }
 
     try {
-      const payload: FCMTokenPayload = { fcmToken, platform, deviceId };
+      const payload: FCMTokenRequest = { fcmToken, platform, deviceUuid };
       const result = await registerFCMTokenApi(accessToken, payload);
       console.log('FCM 토큰 등록 성공:', result);
       return result;

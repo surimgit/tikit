@@ -1,11 +1,13 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { BusinessCard } from '@/types/legacy';
 import { getCardDesign } from '@/utils/cardDesign';
 import { myCardDetailStyles } from '@/styles/myCardDetail.styles';
+import type { MyCardSummary } from '@/types/mycard';
+
 const styles = myCardDetailStyles;
+
 interface MyCardDetailProps {
-  card: Partial<BusinessCard>;
+  card: Partial<MyCardSummary> | null;
   onBack: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -23,9 +25,12 @@ export function MyCardDetail({
   onViewTimeline,
   onSetMainCard,
 }: MyCardDetailProps) {
-  const design = getCardDesign(card?.designType || 'blue');
-  const sharedCount = card?.sharedWith?.filter(s => !s.deletedAt).length || 0;
-  const historyCount = card?.history?.length || 0;
+  if (!card) return null;
+
+  const design = getCardDesign(card.cardType || 'blue');
+  // TODO: 서버에서 공유 횟수 API 추가 필요
+  const sharedCount = 0; // 임시로 0으로 설정
+  const historyCount = 0; // 임시로 0으로 설정
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: design.bg }]}>
@@ -44,9 +49,9 @@ export function MyCardDetail({
         </View>
 
         <View style={styles.cardSection}>
-          <Text style={styles.name}>{card?.name}</Text>
+          <Text style={styles.name}>{card?.nickname}</Text>
           <Text style={styles.position}>{card?.position}</Text>
-          <Text style={styles.company}>{card?.company}</Text>
+          <Text style={styles.company}>{card?.organization}</Text>
         </View>
 
         <View style={styles.actions}>

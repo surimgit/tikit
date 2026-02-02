@@ -20,11 +20,11 @@ export const useBiometric = () => {
 
         if (success) {
           setIsAuthenticated(true);
-          Alert.alert('인증 성공', '출입증이 활성화되었습니다.');
+          console.log('인증 성공: 출입증이 활성화되었습니다.');
           return true;
         }
       } else {
-        Alert.alert('오류', '이 기기에서는 생체 인증을 사용할 수 없습니다.');
+        console.warn('오류: 이 기기에서는 생체 인증을 사용할 수 없습니다.');
       }
     } catch (error) {
       console.error(error);

@@ -1,5 +1,8 @@
 import React from 'react';
 import { AppState } from './state/app.types';
+import { MyCardSummary } from '@/types/mycard';
+import { CardScanResultResponse } from '@/types/cardscan';
+import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 
 // 화면 컴포넌트들
 import { MainLandingPage } from '@/pages/landing/MainLandingPage';
@@ -13,39 +16,36 @@ import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 import { SignupScreen } from '@/screens/SignupScreen';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { FindIdScreen } from '@/screens/FindIdScreen';
+import { MainLanding } from '@/screens/MainLanding';
 
 // 컴포넌트들
-import ExchangeFlow from '@/components/legacy/ExchangeFlow';
-import { ContactsList } from '@/components/legacy/ContactsList';
-
-// 레거시 코드 타입 수정중
-import { BusinessCard, ViewType, Notification } from '@/types/legacy/index';
-import { UserMeResponse } from '@/types/user';
-import { MainLanding } from '@/screens/MainLanding';
+import ExchangeFlow from '@/components/ExchangeFlow';
+import { ContactsList } from '@/components/ContactsList';
 
 
 interface AppScreenProps {
   state: AppState;
   dispatch: React.Dispatch<any>;
   isLoggedIn: boolean;
-  userInfo: UserMeResponse;
+  userInfo: UserInfo | null;
   accessToken: string | null;
-  cards: BusinessCard[];
-  myCards: Partial<BusinessCard>[];
-  notifications: Notification[];
+  cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
+  myCards: Partial<MyCardSummary>[];
+  notifications: any[];
   // Handlers
   handleLogin: () => Promise<boolean>;
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
   handleSimpleLogin: () => Promise<boolean>;
-  onScanComplete: (card: Partial<BusinessCard>) => void;
-  onNewCardExchanged: (card: BusinessCard) => void;
+  onScanComplete: (card: CardScanResultResponse) => void;
+  onNewCardExchanged: (card: any) => void;
   onDeleteCard: (cardId: number) => void;
   onRestoreCard: (cardId: number) => void;
   onPermanentDelete: (cardId: number) => void;
   onDeleteMyCard: (index: number) => void;
-  onUpdateCard: (card: BusinessCard) => void;
-  onNotificationClick: (notification: Notification) => void;
-  onMarkAsRead: (id: string) => void;
+  onUpdateCard: (card: any) => void;
+  onCreateCard: (card: Partial<MyCardSummary>) => void;
+  onNotificationClick: (notification: any) => void;
+  onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void;
   onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
 }

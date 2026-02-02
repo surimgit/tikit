@@ -1,43 +1,52 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Notification } from '@/types/legacy';
-import { deleteAllNotifications, fetchNotifications, markAllNotificationsRead } from '@/api/notifications';
+import { NotificationItem } from '@/types/notification';
+import { deleteAllNotifications, getNotifications, markAllNotificationsAsRead } from '@/services/notification';
+import { isSuccess } from '@/utils/http';
 
 type Options = { isLoggedIn?: boolean; accessToken?: string | null };
 
 export type UseNotificationsReturn = {
-  notifications: Notification[];
-  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  notifications: NotificationItem[];
+  setNotifications: React.Dispatch<React.SetStateAction<NotificationItem[]>>;
   unreadCount: number;
-  markAsRead: (id: string) => void;
+  markAsRead: (id: number) => void;
   markAllAsRead: () => Promise<void>;
   deleteAll: () => Promise<void>;
   refresh: () => Promise<void>;
 };
 
-export function useNotifications(initial?: Notification[], opts?: Options): UseNotificationsReturn {
-  const [notifications, setNotifications] = useState<Notification[]>(initial ?? []);
+export function useNotifications(initial?: NotificationItem[], opts?: Options): UseNotificationsReturn {
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initial ?? []);
   const unreadCount = useMemo(() => notifications.filter(n => !n.isRead).length, [notifications]);
 
-  const markAsRead = (id: string): void => {
-    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, isRead: true } : n)));
+  const markAsRead = (id: number): void => {
+    setNotifications(prev => prev.map(n => (n.notificationId === id ? { ...n, isRead: true } : n)));
   };
 
   const refresh = async (): Promise<void> => {
     if (!opts?.isLoggedIn || !opts?.accessToken) return;
-    const list = await fetchNotifications(opts.accessToken);
-    setNotifications(list);
+    const result = await getNotifications(opts.accessToken);
+    if (isSuccess(result)) {
+      setNotifications(result.data.items);
+    }
   };
 
   const markAllAsRead = async (): Promise<void> => {
     if (opts?.accessToken) {
-      await markAllNotificationsRead(opts.accessToken);
+      const result = await markAllNotificationsAsRead(opts.accessToken, {});
+      if (isSuccess(result)) {
+        console.log('모든 알림 읽음 처리 성공');
+      }
     }
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
   };
 
   const deleteAll = async (): Promise<void> => {
     if (opts?.accessToken) {
-      await deleteAllNotifications(opts.accessToken);
+      const result = await deleteAllNotifications(opts.accessToken, new Date().toISOString());
+      if (isSuccess(result)) {
+        console.log('모든 알림 삭제 성공');
+      }
     }
     setNotifications([]);
   };

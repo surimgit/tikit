@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 
+// style 분리전 임시 import
+import { StyleSheet } from 'react-native';
+
 interface DebugLog {
   timestamp: string;
   level: 'log' | 'warn' | 'error';

@@ -5,13 +5,14 @@ import { View, Text, TouchableOpacity } from 'react-native';
 // 스타일 및 UI 컴포넌트 임포트
 import { appStyles } from '@/styles/app.styles';
 
-import { ExchangeCard } from '@/components/legacy/BusinessCard/ExchangeCard';
-import { NFCExchange } from '@/components/legacy/NFCExchange';
-import { SuccessAnimation } from '@/components/legacy/SuccessAnimation';
-import { ExchangeComplete } from '@/components/legacy/ExchangeComplete';
+import { ExchangeCard } from '@/components/BusinessCard/ExchangeCard';
+import { NFCExchange } from '@/components/NFCExchange';
+import { SuccessAnimation } from '@/components/SuccessAnimation';
+import { ExchangeComplete } from '@/components/ExchangeComplete';
 
-import { createExchangeSession } from '@/api/exchange';
-import { fetchWalletCards, fetchWalletCardDetail } from '@/api/wallet';
+import { createExchangeSession } from '@/services/exchange';
+import { fetchWalletCardDetail } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
 import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
 import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
 import { useFCMReady } from '@/hooks/legacy/useFCMReady';
@@ -19,18 +20,21 @@ import { useFCMReady } from '@/hooks/legacy/useFCMReady';
 // 수정중 (NFC 교환 관련 타입)
 import { MyCardSummary } from '@/types/mycard'
 import { UserMeResponse } from '@/types/user'
-// lecacy types
-import { BusinessCard, ViewType, ExchangeSession } from '@/types/legacy';
 
+export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards';
+
+export interface ExchangeSession {
+  status: 'idle' | 'ready' | 'success' | 'completed';
+  matchedUser?: MyCardSummary | null;
+}
 
 type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'userId'>;
 
-
 interface Props {
-  myCards: Partial<BusinessCard>[];
+  myCards: Partial<MyCardSummary>[];
   onOpenScanner: () => void;
-  onNewCardExchanged: (card: BusinessCard) => void;
-  setSelectedCard: (card: BusinessCard) => void;
+  onNewCardExchanged: (card: MyCardSummary) => void;
+  setSelectedCard: (card: MyCardSummary | Partial<MyCardSummary>) => void;
   setCurrentView: (view: ViewType) => void;
   onSelectMyCard: (index: number) => void;
   myUserId?: number;
@@ -65,9 +69,9 @@ export default function ExchangeFlow({
     }
   );
 
-  const deriveMyToken = (card: Partial<BusinessCard> | undefined): string => {
+  const deriveMyToken = (card: Partial<MyCardSummary> | undefined): string => {
     // Format: "userId:cardId" for NFC exchange(NFC 태깅을 했을때 HCE쪽 교환 토큰)
-    const cardId = card?.id ?? null;
+    const cardId = card?.cardId ?? null;
     const userId = myUserId ?? null;
     console.log('[ExchangeFlow] deriveMyToken - myUserId:', userId, 'cardId:', cardId);
     
@@ -81,13 +85,13 @@ export default function ExchangeFlow({
 
   const handleSwipeUp = async (): Promise<void> => {
     if (!myCards.length) {
-      Alert.alert('내 명함이 없습니다', '먼저 내 명함을 만들어주세요.', [{ text: '확인' }]);
+      console.warn('[ExchangeFlow] ⚠️ 내 명함이 없습니다');
       return;
     }
 
     // Debug: Show myUserId and cardId before starting NFC
     const currentCard = myCards[activeMyCardIndex];
-    const cardId = currentCard?.id;
+    const cardId = currentCard?.cardId;
     console.log('[ExchangeFlow] NFC 교환 시작 - myUserId:', myUserId, 'cardId:', cardId, 'accessToken:', accessToken ? '있음' : 'NULL');
     
     setExchangeSession({ status: 'ready' });
@@ -100,7 +104,7 @@ export default function ExchangeFlow({
     try {
       // peerToken 파싱: "userId:cardId" 형식
       const [peerId, peerCardId] = peerToken.split(':');
-      const myCardId = myExchangeCard;
+      const myCardId = myCards[activeMyCardIndex]?.cardId;
       
       if (!peerId || !peerCardId || !myCardId) {
         throw new Error(`토큰 파싱 실패: peerId=${peerId}, peerCardId=${peerCardId}, myCardId=${myCardId}`);
@@ -116,27 +120,45 @@ export default function ExchangeFlow({
 
       // 1) 교환 세션 생성
       console.log('[Exchange] 교환 세션 생성 중...');
-      const sessionResponse = await createExchangeSession(
-        {
-          partnerUserId: Number(peerId),
-          myCardId: Number(myCardId),
-          partnerCardId: Number(peerCardId),
-        },
-        accessToken
-      );
-      console.log('[Exchange] API 응답:', JSON.stringify(sessionResponse, null, 2));
-      console.log('[Exchange] ✅ 교환 세션 완료 - 서버에 교환 요청이 성공했습니다');
+      const sessionResponse = await createExchangeSession(accessToken, {
+        partnerUserId: Number(peerId),
+        myCardId: Number(myCardId),
+        partnerCardId: Number(peerCardId),
+      });
+
+      if (!isSuccess(sessionResponse)) {
+        console.error('[Exchange] ⚠️ 교환 세션 생성 실패:', sessionResponse.message);
+        throw new Error(sessionResponse.message);
+      }
+
+      console.log('[Exchange] ✅ 교환 세션 완료:', sessionResponse.data);
+
+      // 2) 상대방 명함 상세 조회
+      const cardDetailResponse = await fetchWalletCardDetail(accessToken, Number(peerCardId));
+      
+      if (!isSuccess(cardDetailResponse)) {
+        console.error('[Exchange] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
+        throw new Error(cardDetailResponse.message);
+      }
+
+      console.log('[Exchange] ✅ 명함 조회 완료:', cardDetailResponse.data);
+      
+      // 성공 애니메이션 표시
+      setExchangeSession({ 
+        status: 'success', 
+        matchedUser: cardDetailResponse.data as any // WalletCardDetailResponse → MyCardSummary 호환
+      });
 
     } catch (error) {
       console.error('[Exchange] peerToken 처리 실패:', error);
-      Alert.alert('오류', error instanceof Error ? error.message : 'NFC 데이터 처리에 실패했습니다.');
+      console.warn('[Exchange] 💥 NFC 데이터 처리 오류:', error instanceof Error ? error.message : '알 수 없는 오류');
       setExchangeSession({ status: 'idle' });
     }
   };
 
   const handleSuccessAnimationComplete = (): void => {
     if (exchangeSession.matchedUser) {
-      const newCard: BusinessCard = exchangeSession.matchedUser as BusinessCard;
+      const newCard = exchangeSession.matchedUser;
       onNewCardExchanged(newCard);
       setExchangeSession({ status: 'completed', matchedUser: newCard });
     }
@@ -173,7 +195,7 @@ export default function ExchangeFlow({
                   await wait(800); // 잠시 대기 후 다시 확인
                 }
                 if (!isStompConnected && !fcmReady) {
-                  Alert.alert('연결 대기 중', '명함 교환을 위해 서버 연결을 기다리는 중입니다. 잠시 후 다시 시도해주세요.', [{ text: '확인' }]);
+                  console.warn('[ExchangeFlow] ⚠️ 서버 연결 대기 중');
                   return;
                 }
                 setNfcMode('hce');

@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { SharedWithEntry } from '@/types/legacy';
 import { sharedWithListStyles as styles } from '@/styles/sharedWithList.styles';
+import type { MyCardSummary } from '@/types/mycard';
 
 interface SharedWithListProps {
   cardName: string;
-  sharedWith: SharedWithEntry[];
+  sharedWith: any[];
   onBack: () => void;
   onRemoveUser: (userId: string) => void;
   onRestoreUser: (userId: string) => void;
