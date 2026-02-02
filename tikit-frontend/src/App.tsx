@@ -42,7 +42,7 @@ export default function App() {
 
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useKakaoAuth();
-  const { myCards, setMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
+  const { myCards, setMyCards, setMainCard, loadMyCards } = useMyCards(isLoggedIn, accessToken);
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
 
@@ -254,6 +254,11 @@ export default function App() {
           onMarkAsRead={(id: number) => markAsRead(id)}
           onMarkAllAsRead={markAllAsRead}
           onLoginSuccess={handleLoginSuccess}
+          onRefreshMyCards={() => {
+            if (accessToken) {
+              loadMyCards(accessToken);
+            }
+          }}
         />
       </View>
 

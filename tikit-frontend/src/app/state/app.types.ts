@@ -7,6 +7,7 @@ export type ViewType =
   | 'chat_detail'
   | 'biometric'
   | 'mycards'
+  | 'mycard_detail'
   | 'map'
   | 'notifications'
   | 'nfc_exchange'

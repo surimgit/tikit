@@ -134,16 +134,16 @@ export function ExchangeCard({
         if (isHorizontalSwipe && Math.abs(gesture.dx) > 50) {
           const currentIdx = currentIndexRef.current; // ref에서 최신 값 가져오기
           const direction = gesture.dx > 0 ? 1 : -1;
-          const targetIndex = direction > 0 ? currentIdx + 1 : currentIdx - 1;
+          let targetIndex = direction > 0 ? currentIdx + 1 : currentIdx - 1;
 
-          if (targetIndex >= 0 && targetIndex < cards.length) {
-            animateCardTransition(targetIndex, direction);
-          } else {
-            Animated.spring(position, {
-              toValue: { x: 0, y: 0 },
-              useNativeDriver: false,
-            }).start();
+          // 순환 로직: 1->2->3->1, 3<-2<-1<-3
+          if (targetIndex >= cards.length) {
+            targetIndex = 0; // 마지막 카드 다음 -> 첫 번째 카드
+          } else if (targetIndex < 0) {
+            targetIndex = cards.length - 1; // 첫 번째 카드 이전 -> 마지막 카드
           }
+
+          animateCardTransition(targetIndex, direction);
           return;
         }
 
