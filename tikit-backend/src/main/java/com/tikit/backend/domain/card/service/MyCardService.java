@@ -8,6 +8,8 @@ import com.tikit.backend.domain.card.dto.create.MyCardCreateResponse;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.mapper.CardMapper;
 import com.tikit.backend.domain.card.repository.CardRepository;
+import com.tikit.backend.domain.notification.entity.NotificationType;
+import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class MyCardService {
 
     private final CardRepository cardRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     /**
      * 내 명함 목록 조회
@@ -120,6 +123,15 @@ public class MyCardService {
         }
 
         cardRepository.delete(card);
+
+        notificationService.notifyUser(
+                userId,
+                NotificationType.CARD_DELETED,
+                "명함 삭제",
+                "내 명함이 삭제되었습니다.",
+                "CARD:" + cardId
+        );
+
         return new MyCardDeleteResponse(cardId, nowUtc());
     }
 
