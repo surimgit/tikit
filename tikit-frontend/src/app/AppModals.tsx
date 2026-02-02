@@ -288,6 +288,8 @@ export const AppModals: React.FC<AppModalsProps> = ({
           <NFCExchangeModal
             session={modal.payload.session}
             partnerCard={modal.payload.partnerCard}
+            partnerUserId={modal.payload.partnerUserId}
+            accessToken={modal.payload.accessToken}
             onCancel={() => dispatch({ type: 'CLOSE_NFC_EXCHANGE_MODAL' })}
           />
         )}

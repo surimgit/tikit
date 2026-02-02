@@ -162,11 +162,21 @@ export function useAppHandlers(input: HandlersInput) {
   }, [cards, setCards, dispatch]);
 
   const handleNotificationClick = useCallback((notification: any) => {
-    const card = cards.find(c => c.id === notification.cardId);
-    if (card) {
-      dispatch({ type: 'SELECT_CARD', card });
-      dispatch({ type: 'NAVIGATE', view: 'contacts' });
-      dispatch({ type: 'CLOSE_MODAL' });
+    try {
+      if (!notification || !notification.cardId) {
+        console.warn('알림 정보가 유효하지 않음:', notification);
+        return;
+      }
+      const card = cards?.find(c => c?.id === notification.cardId);
+      if (card) {
+        dispatch({ type: 'SELECT_CARD', card });
+        dispatch({ type: 'NAVIGATE', view: 'contacts' });
+        dispatch({ type: 'CLOSE_MODAL' });
+      } else {
+        console.warn('해당 카드를 찾을 수 없습니다:', notification.cardId);
+      }
+    } catch (error: any) {
+      console.error('알림 클릭 중 에러:', error);
     }
   }, [cards, dispatch]);
 

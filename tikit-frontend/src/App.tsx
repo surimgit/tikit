@@ -67,9 +67,21 @@ export default function App() {
     };
     console.log('[App] 알림 처리 기록:', { type, cardId, timestamp: Date.now() });
   };
+
+  const handleCardReceived = (card: any): void => {
+    dispatch({ type: 'SELECT_CARD', card });
+    dispatch({ type: 'NAVIGATE', view: 'contacts' });
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
   
   // FCM 메시지 리스너 - 명함 교환 알림 자동 처리
-  useFCMMessaging(walletCards, setWalletCards, { isLoggedIn, accessToken, isDuplicate, recordNotification });
+  useFCMMessaging(walletCards, setWalletCards, {
+    isLoggedIn,
+    accessToken,
+    isDuplicate,
+    recordNotification,
+    onCardReceived: handleCardReceived,
+  });
   
   // STOMP 메시지 리스너 - WS 실시간 알림 처리 + wallet sync
   useStompMessaging(setWalletCards, {

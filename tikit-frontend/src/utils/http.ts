@@ -127,8 +127,11 @@ export async function apiFetch<T>(
     },
   };
 
+  console.log(`[API] ${method} ${path}`, { body, params, hasToken: !!accessToken });
+
   try {
     const response = await apiClient.request<T>(config);
+    console.log(`[API] ✅ 응답 ${response.status}:`, response.data);
     
     return {
       success: true,
@@ -139,6 +142,7 @@ export async function apiFetch<T>(
   } catch (error) {
     // 인터셉터에서 ErrorResponse로 변환됨
     const err = error as ErrorResponse;
+    console.error(`[API] ❌ 에러:`, err);
     return {
       success: false,
       code: err.code || "UNKNOWN_ERROR",
