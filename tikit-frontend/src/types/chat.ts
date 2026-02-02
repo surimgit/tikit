@@ -14,8 +14,25 @@ export interface ChatRoomResponseDto {
 // 채팅방 초대 요청 DTO
 export interface InviteRequestDto {
   myCardId?: number;  // int64
-  targetCardId?: number[];  // int64
+  targetCardIds?: number[];  // int64
 }
+
+
+// 채팅방 이름 변경 요청 DTO
+export interface UpdateNameRequestDto {
+  name?: string;
+}
+
+
+// 초대 대상 후보 DTO
+export interface InviteCandidateDto {
+  cardId?: number;  // int64
+  nickname?: string;
+  profileImage?: string;
+  organization?: string;
+  position?: string;
+}
+export type InviteCandidatesResponse = InviteCandidateDto[];
 
 
 // 채팅 메세지 응답 DTO
