@@ -4,8 +4,8 @@ import type {
     WalletDeleteResponse,
     WalletTrashListResponse,
     WalletCardListResponse,
-    WalletCardSummary,
-    WalletSyncResponse
+    WalletSyncResponse,
+    MetPlaceLocationResponse,
 } from '@/types/wallet';
 
 
@@ -65,4 +65,9 @@ export const fetchWalletCardDetail = (accessToken: string, cardId: number) =>
 	});
 
 
-// 만난 장소 조회
+// WALL-09 만난 장소 조회
+export const fetchMetLocation = (accessToken: string, cardId: number) =>
+	apiFetch<MetPlaceLocationResponse>(`/api/v1/wallet/cards/${cardId}/met-location`, {
+		method: 'GET',
+		accessToken,
+	});
