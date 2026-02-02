@@ -1,69 +1,114 @@
-import { StyleSheet } from 'react-native';
+// src/styles/myCardsCollection.styles.ts
 
-export const styles = StyleSheet.create({
-  container: { flex: 1 },
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
+const SPACING = 16;
+const CARD_WIDTH = (width - SPACING * 3) / 2;
+const CARD_ASPECT_RATIO = 1.58;
+
+export const myCardsCollectionStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   header: {
+    padding: 16,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  listContent: {
+    padding: SPACING,
+    paddingBottom: 40,
+  },
+  columnWrapper: {
+    justifyContent: 'space-between',
+    marginBottom: SPACING,
+  },
+  cardContainer: {
+    width: CARD_WIDTH,
+    height: CARD_WIDTH * CARD_ASPECT_RATIO,
+    borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  cardGradient: {
+    flex: 1,
+    borderRadius: 16,
+    padding: 12,
+    justifyContent: 'space-between',
+  },
+  cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
+    alignItems: 'flex-start',
   },
-  title: { fontSize: 28, fontWeight: 'bold' },
-  addButton: {
-    backgroundColor: '#3B82F6',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  addButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  themeSelector: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 20,
-    marginBottom: 16,
-  },
-  themeButton: {
-    flex: 1,
-    backgroundColor: '#1F2937',
-    paddingVertical: 10,
-    borderRadius: 12,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  themeButtonActive: {
-    borderColor: '#3B82F6',
-  },
-  themeText: { fontSize: 14, color: '#FFFFFF' },
-  list: { flex: 1, paddingHorizontal: 20 },
-  card: {
+  iconCircle: {
+    width: 32,
+    height: 32,
     borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
-    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cardBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '600',
-    marginBottom: 8,
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  actionBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardContent: {
+    marginTop: 'auto',
   },
   cardName: {
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: 'white',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0,0,0,0.1)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
-  cardPosition: {
-    fontSize: 16,
+  cardDetails: {
+    gap: 2,
+  },
+  cardText: {
+    fontSize: 12,
     color: 'rgba(255,255,255,0.9)',
   },
-  cardCompany: {
+  cardSubText: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  addCardContainer: {
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  addIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '600',
   },
 });

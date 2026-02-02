@@ -1,6 +1,6 @@
-import { BusinessCard } from '@/types/legacy';
+import { WalletCardSummary } from '@/types/wallet';
 
-export const mockCards: BusinessCard[] = [
+export const mockCards: WalletCardSummary[] = [
   {
     id: 1,
     name: '김민수',

@@ -4,6 +4,7 @@ import React, { useReducer, useEffect, useState, useRef } from 'react';
 import { View, StatusBar } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import { getUniqueId } from 'react-native-device-info';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // State & Handlers
 import { appReducer, initialState } from '@/app/state/app.reducer';
@@ -12,8 +13,9 @@ import { useAppHandlers } from '@/app/useAppHandlers';
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
-import HamburgerMenu from '@/components/HamburgerMenu';
-import { BottomNav } from '@/components/BottomNav';
+import HamburgerMenu from '@/components/layout/HamburgerMenu';
+import { BottomNav } from '@/components/layout/BottomNav';
+import { SplashScreen } from '@/screens/auth/SplashScreen';
 
 // Hooks
 import { useKakaoAuth } from '@/hooks/legacy/useKakaoAuth';
@@ -42,6 +44,11 @@ export default function App() {
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useKakaoAuth();
   const { myCards, setMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
+  const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
+
+  // // Hooks
+  // const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn } = useKakaoAuth();
+  // const { myCards, setMyCards, setMainCard, updateAllCardsWithData } = useMyCards(isLoggedIn, accessToken);
   const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotifications(undefined, { isLoggedIn, accessToken });
   
   // 중복 알림 확인 함수
@@ -102,11 +109,22 @@ export default function App() {
     state, dispatch, cards: walletCards, setCards: setWalletCards, myCards, setMyCards, accessToken, setMainCard, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, handleLogin, handleNormalLogin, handleSimpleLogin, handleLogout, notifications, markAsRead, markAllAsRead,
   });
 
+  const handleCompleteNFCExchange = (): void => {
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
+
   // Sync login state
   useLoginHandler({ isLoggedIn, state, dispatch });
 
   // Sync logout state
   useLogoutHandler({ isLoggedIn, state, dispatch });
+
+  // App 시작 (로드 완료 시)
+  useEffect(() => {
+    if (!state.screen.hasStarted) {
+      dispatch({ type: 'START_APP' });
+    }
+  }, []);
 
   // FCM 토큰 초기화 (로그인 후)
   useEffect(() => {
@@ -175,24 +193,39 @@ export default function App() {
     };
   }, [isLoggedIn, accessToken, registerFCMToken]);
 
+  // // 🚨 [수정됨] 가짜 데이터 주입 코드 삭제함!
+  // // 이제 진짜 DB 데이터와 로그인 상태에만 반응합니다.
+
+  // // 명함 자동 업데이트 (로그인 시)
+  // useEffect(() => {
+  //   const checkAndUpdateCards = async () => {
+  //     try {
+  //       const hasUpdated = await AsyncStorage.getItem('cardsUpdated');
+        
+  //       if (isLoggedIn && accessToken && myCards.length === 4 && !hasUpdated) {
+  //         console.log('🔥 명함 자동 업데이트 시작...');
+  //         await updateAllCardsWithData(accessToken);
+  //         await AsyncStorage.setItem('cardsUpdated', 'true');
+  //       }
+  //     } catch (error) {
+  //       console.error('❌ 명함 업데이트 확인 실패:', error);
+  //     }
+  //   };
+
+  //   checkAndUpdateCards();
+  // }, [isLoggedIn, accessToken, myCards.length]);
+
+  // // 스플래시 화면 표시
+  // if (showSplash) {
+  //   return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  // }
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
 
+      {/* 메인 콘텐츠 영역 */}
       <View style={styles.mainContent}>
-        {state.screen.hasStarted && state.screen.currentView !== 'chat' && (
-          <HamburgerMenu
-            isLoggedIn={isLoggedIn}
-            userInfo={userInfo}
-            unreadCount={unreadCount}
-            onOpenNotifications={() => dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' })}
-            onOpenMyInfo={() => dispatch({ type: 'OPEN_MODAL', modal: 'MY_INFO' })}
-            onOpenMyCards={() => dispatch({ type: 'NAVIGATE', view: 'mycards' })}
-            onLogout={async (): Promise<void> => { await handleLogout(); }}
-          />
-        )}
-
         <AppScreen
           state={state}
           dispatch={dispatch}
@@ -205,6 +238,7 @@ export default function App() {
           handleLogin={handleLogin}
           handleNormalLogin={handleNormalLogin}
           handleSimpleLogin={handleSimpleLogin}
+          handleLogout={handleLogout}
           onScanComplete={handleScanComplete}
           onNewCardExchanged={(card) => {
             setWalletCards([card, ...walletCards]);
@@ -245,7 +279,55 @@ export default function App() {
         onDeleteAllNotifications={deleteAll}
         onRefreshMyInfo={handleRefreshMyInfo}
         onDeleteMyCard={handleDeleteMyCard}
+        onCompleteNFCExchange={handleCompleteNFCExchange}
       />
+
+      {/* 햄버거 메뉴 */}
+      {isHamburgerOpen && (
+        <HamburgerMenu
+          isLoggedIn={isLoggedIn}
+          userInfo={userInfo}
+          unreadCount={unreadCount}
+          isOpen={isHamburgerOpen}
+          onClose={() => setIsHamburgerOpen(false)}
+          onOpenNotifications={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
+          }}
+          onOpenMyInfo={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'MY_INFO' });
+          }}
+          onOpenMyCards={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'NAVIGATE', view: 'mycards' });
+          }}
+          onOpenScanner={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'ADD_CARD' });
+          }}
+          onOpenUserGuide={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'USER_GUIDE' });
+          }}
+          onOpenSettings={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'SETTINGS' });
+          }}
+          onOpenAccount={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'ACCOUNT' });
+          }}
+          onOpenNotices={() => {
+            setIsHamburgerOpen(false);
+            dispatch({ type: 'OPEN_MODAL', modal: 'NOTICES' });
+          }}
+          onLogout={async (): Promise<void> => {
+            setIsHamburgerOpen(false);
+            await handleLogout();
+          }}
+        />
+      )}
     </View>
   );
 }

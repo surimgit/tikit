@@ -1,8 +1,21 @@
 import type { MyCardSummary } from '@/types/mycard';
 
-export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications' | 'nfc_exchange';
+export type ViewType =
+  | 'exchange'
+  | 'contacts'
+  | 'chat'
+  | 'chat_detail'
+  | 'biometric'
+  | 'mycards'
+  | 'map'
+  | 'notifications'
+  | 'nfc_exchange'
+  | 'account'
+  | 'notices'
+  | 'guide'
+  | 'settings';
 
-export type ModalType = 
+export type ModalType =
   | 'NONE'
   | 'SCANNER'
   | 'CREATE_MODAL'
@@ -16,7 +29,11 @@ export type ModalType =
   | 'PASSWORD_RESET'
   | 'FIND_ID'
   | 'SIGNUP'
-  | 'NFC_EXCHANGE';
+  | 'NFC_EXCHANGE'
+  | 'USER_GUIDE'
+  | 'SETTINGS'
+  | 'ACCOUNT'
+  | 'NOTICES';
 
 export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
@@ -35,9 +52,11 @@ export interface ExchangeSession {
 export interface ScreenState {
   hasStarted: boolean;
   currentView: ViewType;
-  selectedCard: any | null; // TODO: WalletCardSummary
+  activeTab: 'card' | 'pass';
+  selectedCard: MyCardSummary | null;
   selectedMyCard: { card: Partial<MyCardSummary>; index: number } | null;
   editingMyCardIndex: number | null;
+  payload?: Record<string, any>;
 }
 
 export interface ModalState {
@@ -61,7 +80,8 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'START_APP' }
-  | { type: 'NAVIGATE'; view: ViewType }
+  | { type: 'NAVIGATE'; view: ViewType; payload?: Record<string, any> }
+  | { type: 'SET_ACTIVE_TAB'; tab: 'card' | 'pass' }
   | { type: 'SELECT_CARD'; card: MyCardSummary | null }
   | { type: 'SELECT_MY_CARD'; card: Partial<MyCardSummary>; index: number }
   | { type: 'DESELECT_MY_CARD' }
