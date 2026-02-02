@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Animated, TextInput, Image, Dimensions } from 'react-native';
-import { getStyles } from '@/styles/mainLanding.styles';
+import { mainLandingStyles } from '@/styles/mainLanding.styles';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -24,7 +24,7 @@ interface MainLandingPageProps {
 }
 
 export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, onFindId, onSignup }: MainLandingPageProps) {
-  const styles = getStyles();
+  const styles = mainLandingStyles;
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showSplash, setShowSplash] = useState<boolean>(!didPlayIntro);

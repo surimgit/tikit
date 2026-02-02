@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { getCardDesign } from '@/utils/cardDesign';
+import { getAllCardDesigns } from '@/utils/cardDesign';
 import type { MyCardSummary } from '@/types/mycard';
 
 interface ExchangeCompleteProps {
@@ -11,7 +11,8 @@ interface ExchangeCompleteProps {
 export function ExchangeComplete({ card, onClose }: ExchangeCompleteProps) {
   if (!card) return null;
 
-  const cardDesign = getCardDesign(card.cardType || 'blue');
+  const cardDesign = getAllCardDesigns().find((design) => design.id === (card.cardType || 'blue')) ??
+    getAllCardDesigns()[0];
 
   return (
     <Modal visible={true} transparent={false} animationType="slide">

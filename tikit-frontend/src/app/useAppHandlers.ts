@@ -95,6 +95,7 @@ export function useAppHandlers(input: HandlersInput) {
       console.log('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
     }
   }, [state, accessToken, dispatch, cards, setCards]);
+  // }, [dispatch, cards, setCards]);
 
   const handleCreateCard = useCallback(async (cardData: Partial<MyCardSummary>) => {
     const cardsArray = Array.isArray(myCards) ? myCards : [];
@@ -103,10 +104,11 @@ export function useAppHandlers(input: HandlersInput) {
         // 토큰이 없으면 로컬 업데이트만 수행
         if (state.screen.editingMyCardIndex !== null) {
           const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = cardData;
+          // 타입 강제 변환 (로컬 모드일 때만)
+          updatedCards[state.screen.editingMyCardIndex] = cardData as Partial<MyCardSummary>;
           setMyCards(updatedCards);
         } else {
-          setMyCards([...cardsArray, cardData]);
+          setMyCards([...cardsArray, cardData as Partial<MyCardSummary>]);
         }
       } else {
         // 토큰이 있으면 서버 반영

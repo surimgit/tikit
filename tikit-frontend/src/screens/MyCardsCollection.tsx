@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { MyCardSummary } from '@/types/mycard';
-import { getCardDesign } from '@/utils/cardDesign';
-import { styles } from '@/styles/myCardsCollection.styles';
+import { getAllCardDesigns, CardDesign } from '@/utils/cardDesign';
+import { myCardsCollectionStyles as styles } from '@/styles/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
   myCards: Partial<MyCardSummary>[];
@@ -21,28 +21,33 @@ export function MyCardsCollection({
 }: MyCardsCollectionProps) {
   console.log('🎴 MyCardsCollection 렌더링됨, myCards:', JSON.stringify(myCards, null, 2));
 
+  const allDesigns = getAllCardDesigns();
+  const getCardDesign = (cardType?: string): CardDesign => {
+    return allDesigns.find(d => d.id === cardType) || allDesigns[0];
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: '#111827' }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: '#FFFFFF' }]}>내 명함</Text>
-        <TouchableOpacity style={styles.addButton} onPress={onAddCard}>
-          <Text style={styles.addButtonText}>+ 추가</Text>
+        <Text style={[styles.headerTitle, { color: '#FFFFFF' }]}>내 명함</Text>
+        <TouchableOpacity style={styles.addCardContainer} onPress={onAddCard}>
+          <Text style={styles.addText}>+ 추가</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.list}>
+      <ScrollView style={styles.listContent}>
         {Array.isArray(myCards) && myCards.length > 0 ? (
           myCards.map((card, index) => {
             const design = getCardDesign(card.cardType || 'blue');
             return (
               <TouchableOpacity
                 key={index}
-                style={[styles.card, { backgroundColor: design.bg }]}
+                style={[styles.cardContainer, { backgroundColor: design.bg }]}
                 onPress={() => onViewCard(index)}
               >
                 <Text style={styles.cardName}>{card.nickname}</Text>
-                <Text style={styles.cardPosition}>{card.position}</Text>
-                <Text style={styles.cardCompany}>{card.organization}</Text>
+                <Text style={styles.cardText}>{card.position}</Text>
+                <Text style={styles.cardSubText}>{card.organization}</Text>
               </TouchableOpacity>
             );
           })
