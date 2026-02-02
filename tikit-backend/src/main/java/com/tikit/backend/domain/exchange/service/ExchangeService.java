@@ -222,7 +222,7 @@ public class ExchangeService {
         if(session.getStatus() != ExchangeGroupSessionStatus.ACTIVE){
             throw new ApiException(ErrorCode.ERR_CONFLICT, "session", "not_active");
         }
-        if(!Objects.equals(participantUserId,session.getHostUserId())){
+        if(Objects.equals(participantUserId,session.getHostUserId())){
             throw new ApiException(ErrorCode.ERR_FORBIDDEN, "participantUserId", "host_not_allowed");
         }
 
