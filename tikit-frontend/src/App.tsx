@@ -1,5 +1,7 @@
+// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
+
 import React, { useReducer, useEffect, useState, useRef } from 'react';
-import { View, StatusBar, Alert } from 'react-native';
+import { View, StatusBar } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
 import { getUniqueId } from 'react-native-device-info';
 import { BusinessCard } from './types/index';
@@ -16,14 +18,14 @@ import HamburgerMenu from '@/components/HamburgerMenu';
 import { BottomNav } from '@/components/BottomNav';
 
 // Hooks
-import { useKakaoAuth } from '@/hooks/useKakaoAuth';
-import { useNotifications } from '@/hooks/useNotifications';
-import { useFCMMessaging } from '@/hooks/useFCMMessaging';
-import { useStompMessaging } from '@/hooks/useStompMessaging';
-import { useMyCards } from '@/hooks/useMyCards';
-import { useWalletCards } from '@/hooks/useWalletCards';
-import { useLoginHandler } from '@/hooks/useLoginHandler';
-import { useLogoutHandler } from '@/hooks/useLogoutHandler';
+import { useKakaoAuth } from '@/hooks/legacy/useKakaoAuth';
+import { useNotifications } from '@/hooks/legacy/useNotifications';
+import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
+import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
+import { useMyCards } from '@/hooks/legacy/useMyCards';
+import { useWalletCards } from '@/hooks/legacy/useWalletCards';
+import { useLoginHandler } from '@/hooks/legacy/useLoginHandler';
+import { useLogoutHandler } from '@/hooks/legacy/useLogoutHandler';
 import { appStyles } from '@/styles/app.styles';
 
 const styles = appStyles;
@@ -90,8 +92,20 @@ export default function App() {
         console.log('[App] 알림 처리 기록:', { type, cardId, timestamp: Date.now() });
     };
 
+    const handleCardReceived = (card: any): void => {
+        dispatch({ type: 'SELECT_CARD', card });
+        dispatch({ type: 'NAVIGATE', view: 'contacts' });
+        dispatch({ type: 'CLOSE_MODAL' });
+    };
+
     // FCM 메시지 리스너 - 명함 교환 알림 자동 처리
-    useFCMMessaging(walletCards, setWalletCards, { isLoggedIn, accessToken, isDuplicate, recordNotification });
+    useFCMMessaging(walletCards, setWalletCards, {
+        isLoggedIn,
+        accessToken,
+        isDuplicate,
+        recordNotification,
+        onCardReceived: handleCardReceived,
+    });
 
     // STOMP 메시지 리스너 - WS 실시간 알림 처리 + wallet sync
     useStompMessaging(setWalletCards, {
@@ -101,8 +115,7 @@ export default function App() {
         isDuplicate,
         recordNotification,
         onNotificationReceived: (notification) => {
-            // 임시: 알림 수신 시 Alert 표시
-            Alert.alert(
+            console.log(
                 `[알림] ${notification.type}`,
                 `${notification.title || ''}\n${notification.message || ''}\n관련: ${notification.relatedUrl || ''}`.trim(),
             );
@@ -168,46 +181,66 @@ export default function App() {
         const initFCM = async () => {
             try {
                 console.log('[FCM] 초기화 시작');
-                Alert.alert('[FCM] 초기화 시작', '로그인 완료 - FCM 설정 중...');
 
                 // 1. FCM 권한 요청
                 console.log('[FCM] 권한 요청 중...');
                 const authStatus = await messaging().requestPermission();
                 console.log('[FCM] 권한 상태:', authStatus);
-                Alert.alert('[FCM] 권한 상태', `${authStatus}`);
 
                 // 2. FCM 토큰 획득
                 console.log('[FCM] 토큰 획득 중...');
-                Alert.alert('[FCM] 진행 중', '토큰 획득 중...');
                 const fcmToken = await messaging().getToken();
                 console.log('[FCM] 토큰 획득 완료:', fcmToken);
-                Alert.alert('[FCM] 토큰 획득', `${fcmToken}`);
 
                 if (!fcmToken) {
                     console.warn('[FCM] 토큰 획득 실패 - 토큰이 null');
-                    Alert.alert('[FCM] ❌ 실패', '토큰이 null입니다');
+                    return;
+                }
+                if (!fcmToken) {
+                    console.warn('[FCM] 토큰 획득 실패 - 토큰이 null');
                     return;
                 }
 
                 // 3. 백엔드에 등록
                 const deviceId = await getUniqueId();
                 console.log('[FCM] 디바이스 ID:', deviceId);
-                Alert.alert('[FCM] 디바이스 ID', `${deviceId}`);
                 console.log('[FCM] 백엔드에 등록 중...');
-                Alert.alert('[FCM] 진행 중', '백엔드에 등록 중...');
 
                 await registerFCMToken(fcmToken, 'ANDROID', deviceId);
                 console.log('[FCM] ✅ 백엔드 등록 완료');
-                Alert.alert('[FCM] ✅ 완료', '백엔드 등록 성공!');
             } catch (error) {
                 console.error('[FCM] ❌ 초기화 실패:', error);
-                Alert.alert('[FCM] ❌ 초기화 실패', `${error instanceof Error ? error.message : '알 수 없는 에러'}`);
                 // 에러가 발생해도 앱은 계속 실행되도록 함
             }
         };
 
         initFCM();
     }, [isLoggedIn, accessToken]);
+
+    // FCM 토큰 갱신 리스너 (로그인 상태에서만)
+    useEffect(() => {
+        if (!isLoggedIn || !accessToken) return;
+
+        const unsub = messaging().onTokenRefresh(async (newToken) => {
+            try {
+                console.log('[FCM] 🔄 토큰 갱신 감지:', newToken);
+
+                if (!newToken) return;
+
+                const deviceId = await getUniqueId();
+                console.log('[FCM] 디바이스 ID(갱신):', deviceId);
+
+                await registerFCMToken(newToken, 'ANDROID', deviceId);
+                console.log('[FCM] ✅ 갱신 토큰 백엔드 재등록 완료');
+            } catch (e) {
+                console.error('[FCM] ❌ 토큰 갱신 처리 실패:', e);
+            }
+        });
+
+        return () => {
+            unsub();
+        };
+    }, [isLoggedIn, accessToken, registerFCMToken]);
 
     return (
         <View style={styles.container}>
@@ -250,8 +283,9 @@ export default function App() {
                     onPermanentDelete={handlePermanentDelete}
                     onDeleteMyCard={handleDeleteMyCard}
                     onUpdateCard={handleUpdateCard}
+                    onCreateCard={handleCreateCard}
                     onNotificationClick={handleNotificationClick}
-                    onMarkAsRead={markAsRead}
+                    onMarkAsRead={(id: number) => markAsRead(id)}
                     onMarkAllAsRead={markAllAsRead}
                     onLoginSuccess={handleLoginSuccess}
                 />
@@ -279,7 +313,6 @@ export default function App() {
                 onDeleteAllNotifications={deleteAll}
                 onRefreshMyInfo={handleRefreshMyInfo}
                 onDeleteMyCard={handleDeleteMyCard}
-                onCompleteNFCExchange={handleCompleteNFCExchange}
             />
         </View>
     );

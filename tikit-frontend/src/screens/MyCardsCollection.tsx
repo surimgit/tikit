@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { BusinessCard } from '@/types';
+import { MyCardSummary } from '@/types/mycard';
 import { getCardDesign } from '@/utils/cardDesign';
 import { styles } from '@/styles/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
-  myCards: Partial<BusinessCard>[];
+  myCards: Partial<MyCardSummary>[];
   onAddCard: () => void;
   onEditCard: (index: number) => void;
   onDeleteCard: (index: number) => void;
@@ -33,16 +33,16 @@ export function MyCardsCollection({
       <ScrollView style={styles.list}>
         {Array.isArray(myCards) && myCards.length > 0 ? (
           myCards.map((card, index) => {
-            const design = getCardDesign(card.designType || 'blue');
+            const design = getCardDesign(card.cardType || 'blue');
             return (
               <TouchableOpacity
                 key={index}
                 style={[styles.card, { backgroundColor: design.bg }]}
                 onPress={() => onViewCard(index)}
               >
-                <Text style={styles.cardName}>{card.name}</Text>
+                <Text style={styles.cardName}>{card.nickname}</Text>
                 <Text style={styles.cardPosition}>{card.position}</Text>
-                <Text style={styles.cardCompany}>{card.company}</Text>
+                <Text style={styles.cardCompany}>{card.organization}</Text>
               </TouchableOpacity>
             );
           })

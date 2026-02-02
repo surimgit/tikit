@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { BusinessCard } from '@/types';
 import { matchConfirmationStyles as styles } from '@/styles/matchConfirmation.styles';
+import type { MyCardSummary } from '@/types/mycard';
 
 interface MatchConfirmationProps {
-  matchedCard: BusinessCard | null;
+  matchedCard: MyCardSummary | null;
   onConfirm: () => void;
   onReject: () => void;
 }
@@ -19,15 +19,15 @@ export function MatchConfirmation({ matchedCard, onConfirm, onReject }: MatchCon
           <Text style={styles.title}>명함을 받으시겠습니까?</Text>
           
           <View style={styles.card}>
-            <Text style={styles.name}>{matchedCard.name}</Text>
+            <Text style={styles.name}>{matchedCard.nickname}</Text>
             <Text style={styles.position}>{matchedCard.position}</Text>
-            <Text style={styles.company}>{matchedCard.company}</Text>
+            <Text style={styles.company}>{matchedCard.organization}</Text>
             
-            {matchedCard.email && (
-              <Text style={styles.info}>📧 {matchedCard.email}</Text>
+            {matchedCard.cardEmail && (
+              <Text style={styles.info}>📧 {matchedCard.cardEmail}</Text>
             )}
-            {matchedCard.phone && (
-              <Text style={styles.info}>📱 {matchedCard.phone}</Text>
+            {matchedCard.personPhone && (
+              <Text style={styles.info}>📱 {matchedCard.personPhone}</Text>
             )}
           </View>
 

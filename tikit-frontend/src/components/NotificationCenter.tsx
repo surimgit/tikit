@@ -1,13 +1,12 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { Notification } from '@/types';
+import { View, Text, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { NotificationCenterStyles as styles } from '@/styles/notificationCenter.styles';
 
 interface NotificationCenterProps {
-  notifications: Notification[];
+  notifications: any[];
   onClose: () => void;
-  onNotificationClick: (notification: Notification) => void;
-  onMarkAsRead: (id: string) => void;
+  onNotificationClick: (notification: any) => void;
+  onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void | Promise<void>;
   onDeleteAll?: () => void | Promise<void>;
 }

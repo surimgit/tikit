@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { WebView } from 'react-native-webview';
 import * as Location from 'expo-location';
-import { BusinessCard } from '@/types';
+import { BusinessCard } from '@/types/legacy';
 
 interface MapViewScreenProps {
   cards?: BusinessCard[];

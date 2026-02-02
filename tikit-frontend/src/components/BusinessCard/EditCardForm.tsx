@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
-import { BusinessCard } from '@/types';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import type { MyCardSummary } from '@/types/mycard';
 
 const styles = createCardFormStyles;
 
 interface EditCardFormProps {
-  initialData?: Partial<BusinessCard>;
-  onSave: (card: Partial<BusinessCard>) => void;
+  initialData?: Partial<MyCardSummary>;
+  onSave: (card: Partial<MyCardSummary>) => void;
   onBack: () => void;
 }
 
@@ -44,11 +44,11 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
     setEmail(n.email);
     setPhone(n.phone);
     setDesignType(n.designType);
-  }, [initialData?.id, (initialData as any)?.cardId]);
+  }, [initialData?.cardId, (initialData as any)?.cardId]);
 
   const handleSave = () => {
     if (!name) {
-      alert('이름을 입력해주세요');
+      console.warn('[EditCardForm] ⚠️ 이름을 입력해주세요');
       return;
     }
 
@@ -62,6 +62,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
       designType,
     };
     
+    console.log('[EditCardForm] 명함 수정:', cardData);
     onSave(cardData);
   };
 

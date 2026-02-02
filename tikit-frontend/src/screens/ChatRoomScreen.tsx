@@ -12,6 +12,18 @@ import {
     Image,
 } from 'react-native';
 import { chatApi } from '@/api/chatApi';
+import {
+    View,
+    Text,
+    TextInput,
+    ScrollView,
+    TouchableOpacity,
+    StyleSheet,
+    KeyboardAvoidingView,
+    Platform,
+    Alert,
+} from 'react-native';
+import { getChatMessages, sendChatMessage } from '@/services/chat';
 import { getAccessToken } from '@/auth/tokenStorage';
 import { Client } from '@stomp/stompjs';
 import * as ImagePicker from 'expo-image-picker';
