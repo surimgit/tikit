@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
 import { appStyles } from '@/styles/app.styles';
-import { UserInfo } from '@/hooks/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 
 interface Props {
   isLoggedIn: boolean;

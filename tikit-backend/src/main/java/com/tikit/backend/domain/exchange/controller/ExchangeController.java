@@ -4,8 +4,7 @@ import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateRequest;
-import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
+import com.tikit.backend.domain.exchange.dto.*;
 import com.tikit.backend.domain.exchange.service.ExchangeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -100,51 +99,139 @@ public class ExchangeController {
         return ApiResponse.ok(exchangeService.createSession(userId, req));
     }
 
-    // EX-02 교환 확정(상대 1회 코드 검증) - 비활성
-    // @Operation(
-    // summary = "교환 확정",
-    // description = "상대 1회 코드를 검증해 세션을 확정한다.",
-    // operationId = "EX-02",
-    // security = { @SecurityRequirement(name = "bearerAuth") }
-    // )
-    // @ApiResponses({
-    // @io.swagger.v3.oas.annotations.responses.ApiResponse(
-    // responseCode = "200", description = "성공",
-    // content = @Content(schema = @Schema(implementation =
-    // ExchangeConfirmResponse.class))
-    // ),
-    // @io.swagger.v3.oas.annotations.responses.ApiResponse(
-    // responseCode = "400", description = "요청 오류",
-    // content = @Content(schema = @Schema(implementation =
-    // ErrorResponse.class))
-    // ),
-    // @io.swagger.v3.oas.annotations.responses.ApiResponse(
-    // responseCode = "401", description = "인증 실패",
-    // content = @Content(schema = @Schema(implementation =
-    // ErrorResponse.class))
-    // ),
-    // @io.swagger.v3.oas.annotations.responses.ApiResponse(
-    // responseCode = "404", description = "세션 없음",
-    // content = @Content(schema = @Schema(implementation =
-    // ErrorResponse.class))
-    // ),
-    // @io.swagger.v3.oas.annotations.responses.ApiResponse(
-    // responseCode = "409", description = "이미 확정/만료",
-    // content = @Content(schema = @Schema(implementation =
-    // ErrorResponse.class))
-    // )
-    // })
-    // @PostMapping("/sessions/{sessionId}/confirm")
-    // public ApiResponse<ExchangeConfirmResponse> confirmSession(
-    // @AuthenticationPrincipal Jwt jwt,
-    // @PathVariable String sessionId,
-    // @Valid @RequestBody ExchangeConfirmRequest req
-    // ){
-    // long userId = parseUserId(jwt);
-    //
-    // return ApiResponse.ok(exchangeService.confirmSession(userId, sessionId,
-    // req));
-    // }
+    @Operation(
+                summary = "오픈 그룹 교환 세션 생성",
+                description = "호스트가 오픈 그룹 교환 세션을 생성하고 코드 1개를 발급한다.",
+                operationId = "EX-02",
+                security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = ExchangeGroupSessionCreateResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"sessionId\":\"exg_9wQ7sG2dLk\",\"expiresAt\":\"2026-02-02T10:15:00Z\",\"code\":\"a9Zk2P\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 오류",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"durationMinutes\",\"reason\":\"invalid\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "대상 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"hostCardId\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "충돌",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\"}"
+                            )
+                    )
+            )
+    })
+    @PostMapping("/sessions/group")
+    public ApiResponse<ExchangeGroupSessionCreateResponse> createGroupSession(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ExchangeGroupSessionCreateRequest req
+    ){
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(exchangeService.createGroupSession(userId, req));
+    }
+
+    @Operation(
+            summary = "오픈 그룹 교환 확정(코드 입력)",
+            description = "참여자가 1회용 코드를 입력해 교환을 확정한다.",
+            operationId = "EX-03",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = ExchangeGroupConfirmResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"sessionId\":\"exg_9wQ7sG2dLk\",\"status\":\"CONFIRMED\",\"confirmedAt\":\"2026-02-02T10:06:30Z\",\"hostCardId\":101}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 오류",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"code\",\"reason\":\"required\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "코드/세션 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"code\",\"reason\":\"invalid\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "세션 만료/종료/참여자 제한",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"session\",\"reason\":\"expired\"}]}"
+                            )
+                    )
+            )
+    })
+    @PostMapping("/sessions/group/confirm")
+    public ApiResponse<ExchangeGroupConfirmResponse> confirmGroup(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody ExchangeGroupConfirmRequest req
+    ){
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(exchangeService.confirmGroupByCode(userId, req));
+    }
 
     /**
      * jwt(sub)에서 userId 추출해주는 메서드
