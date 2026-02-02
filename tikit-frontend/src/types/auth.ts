@@ -5,7 +5,8 @@ export interface LoginRequest {
 }
 
 
-// AUTH-02 로컬 로그인 응답 data
+// AUTH-02 로컬 로그인 응답
+// ApiResponse<LoginResponse>의 data 필드
 export interface LoginResponse extends TokenPair {
 }
 
@@ -21,6 +22,8 @@ export interface SignUpRequest {
 }
 
 
+// 일반 회원가입 응답
+// ApiResponse<SignUpResponse>의 data 필드
 export interface SignUpResponse {
   userId: number;   // int64
   loginId: string;
@@ -73,7 +76,8 @@ export interface FindIdRequest {
 }
 
 
-// AUTH-05 아이디 찾기 응답 data
+// AUTH-05 아이디 찾기 응답
+// ApiResponse<FindIdResponse>의 data 필드
 export interface FindIdResponse {
   emailMasked: string;
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import { AppState } from './state/app.types';
 
 // 화면 컴포넌트들
-import { MainLanding } from '@/screens/MainLanding';
+import { MainLandingPage } from '@/pages/landing/MainLandingPage';
 import { CardDetail } from '@/screens/CardDetail';
 import { NotificationFeed } from '@/screens/NotificationFeed';
 import MapView from '@/screens/MapView';
@@ -21,6 +21,7 @@ import { ContactsList } from '@/components/legacy/ContactsList';
 // 레거시 코드 타입 수정중
 import { BusinessCard, ViewType, Notification } from '@/types/legacy/index';
 import { UserMeResponse } from '@/types/user';
+import { MainLanding } from '@/screens/MainLanding';
 
 
 interface AppScreenProps {
@@ -111,16 +112,14 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       );
     }
     return (
-      <MainLanding 
-        onStart={() => dispatch({ type: 'START_APP' })}
-        onLogin={handleLogin}
+      <MainLandingPage 
+        onKakaoLogin={handleLogin}
         onNormalLogin={async (email, password) => {
           const success = await handleNormalLogin(email, password);
           if (success) {
             dispatch({ type: 'START_APP' });
           }
         }}
-        onSimpleLogin={handleSimpleLogin}
         onPasswordReset={() => dispatch({ type: 'OPEN_MODAL', modal: 'PASSWORD_RESET' })}
         onFindId={() => dispatch({ type: 'OPEN_MODAL', modal: 'FIND_ID' })}
         onSignup={() => dispatch({ type: 'OPEN_MODAL', modal: 'SIGNUP' })}

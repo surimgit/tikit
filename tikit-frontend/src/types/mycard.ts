@@ -1,3 +1,8 @@
+// ============================================
+// 내 명함 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+
 // 내 명함 요약
 export interface MyCardSummary {
   cardId: number; // int64
@@ -15,7 +20,8 @@ export interface MyCardSummary {
 }
 
 
-// 내 명함 상세 응답
+// 내 명함 상세 조회 응답
+// ApiResponse<MyCardDetailResponse>의 data 필드
 export interface MyCardDetailResponse extends MyCardSummary {
 	address?: string;
 	webUrl?: string;
@@ -26,6 +32,7 @@ export interface MyCardDetailResponse extends MyCardSummary {
 
 
 // 내 명함 목록 조회 응답
+// ApiResponse<MyCardListResponse>의 data 필드
 export interface MyCardListResponse {
 	cards: MyCardSummary[];
 	occurredAt: string;
@@ -33,6 +40,7 @@ export interface MyCardListResponse {
 
 
 // 내 명함 삭제 응답
+// ApiResponse<MyCardDeleteResponse>의 data 필드
 export interface MyCardDeleteResponse {
 	cardId: number; // int64
 	occurredAt: string;
@@ -58,6 +66,7 @@ export interface MyCardPatchRequest {
 
 
 // 내 명함 수정 응답
+// ApiResponse<MyCardPatchResponse>의 data 필드
 export interface MyCardPatchResponse {
 	cardId: number; // int64
 	occurredAt: string;
@@ -71,6 +80,7 @@ export interface MyCardCreateRequest extends MyCardPatchRequest {
 
 
 // 내 명함 생성 응답
+// ApiResponse<MyCardCreateResponse>의 data 필드
 export interface MyCardCreateResponse {
 	mainCardId: number; // int64
 	occurredAt: string;

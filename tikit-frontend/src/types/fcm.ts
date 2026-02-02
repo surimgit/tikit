@@ -8,7 +8,8 @@ export interface FCMTokenRequest {
 }
 
 
-// USER-03 FCM 토큰 등록/갱신 응답 data
+// FCM 토큰 등록/갱신 응답
+// ApiResponse<FCMTokenResponse>의 data 필드
 export interface FCMTokenResponse {
 	result: string;
 }

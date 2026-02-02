@@ -1,12 +1,18 @@
-// 회원 탈퇴
+// ============================================
+// 사용자 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+
+// 회원 탈퇴 응답
+// ApiResponse<UserWithdrawResponse>의 data 필드
 export interface UserWithdrawResponse {
   userId: number; // int64
   occurredAt: string;
 }
 
 
-// 내 정보 조회
-// 내 정보 조회/수정 응답
+// 내 정보 조회 응답
+// ApiResponse<UserMeResponse>의 data 필드
 export interface UserMeResponse extends UserMePatchResponse {
     loginId: string;
     email?: string;
@@ -28,7 +34,8 @@ export interface UserMePatchRequest {
 }
 
 
-// USER-02 내 정보 수정 응답 data
+// 내 정보 수정 응답
+// ApiResponse<UserMePatchResponse>의 data 필드
 export interface UserMePatchResponse {
     userId: number; // int64
     name: string;

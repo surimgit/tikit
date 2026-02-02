@@ -3,8 +3,6 @@ import type {
 	ShareDecisionResponse,
 	NewCardShareRequest,
 	NewCardShareCreateResponse,
-	NewCardShareDecisionRequest,
-	NewCardShareDecisionResponse,
 	ShareCodeCreateRequest,
 	ShareCodeCreateResponse,
 	ShareRedeemResponse,
@@ -31,7 +29,7 @@ export const createNewCardShare = (accessToken: string, data: NewCardShareReques
 
 // 새 명함 공유 요청 수락/거절
 export const decideNewCardShare = (accessToken: string, requestId: string, data: ShareDecisionRequest) =>
-	apiFetch<NewCardShareDecisionResponse>(`/api/v1/shares/requests/new-card/${requestId}/decision`, {
+	apiFetch<ShareDecisionResponse>(`/api/v1/shares/requests/new-card/${requestId}/decision`, {
 		method: "POST",
 		accessToken,
 		body: JSON.stringify(data),
