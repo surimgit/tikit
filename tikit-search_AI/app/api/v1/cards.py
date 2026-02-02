@@ -11,12 +11,21 @@ async def index_card(request: CardIndexRequest):
         # 1. 문맥 생성 및 임베딩 (OpenAI)
         context = ai.create_context_string(
             request.name, request.company, request.location_name, 
-            request.exchange_date, request.weather
+            request.exchange_date
         )
         vector = ai.get_embedding(context)
 
-        # 2. Redis 저장 (Upsert)
-        redis.upsert_card(request.user_id, request.card_id, request.version, vector)
+        # 2. Redis 저장 (Upsert) - 텍스트 필드 포함 저장
+        redis.upsert_card(
+            request.user_id, 
+            request.card_id, 
+            request.version, 
+            vector,
+            request.name,
+            request.company,
+            request.location_name,
+            context
+        )
 
         return {
             "code": "SU",

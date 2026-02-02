@@ -5,8 +5,11 @@ from app.core.config import settings
 
 class AIService:
     def __init__(self, redis_client):
-        # OpenAI 클라이언트 초기화
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        # OpenAI 클라이언트 초기화 (GMS Proxy 설정 적용)
+        self.client = OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            base_url=settings.OPENAI_BASE_URL
+        )
         self.redis = redis_client
         self.model = "text-embedding-3-large"
 
@@ -15,7 +18,6 @@ class AIService:
         base = f"{req.name}({req.company if req.company else '소속 없음'})"
         context = f"만난 곳: {req.location_name}, 일시: {req.exchange_date}"
         
-        if req.weather: context += f", 날씨: {req.weather}"
         if req.group_category: context += f", 폴더: {req.group_category}"
         if req.tags: context += f", 태그: {req.tags}"
         if req.memo: context += f", 메모: {req.memo}"
