@@ -67,7 +67,7 @@ export function MainLanding({ onStart, onLogin, onNormalLogin, onSimpleLogin, on
 
         <Animated.ScrollView
           style={[styles.content, { opacity: contentOpacity }]}
-          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center' }}
+          contentContainerStyle={{ paddingVertical: 24, alignItems: 'center', flexGrow: 1, justifyContent: 'center' }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           pointerEvents={showSplash ? 'none' : 'auto'}
