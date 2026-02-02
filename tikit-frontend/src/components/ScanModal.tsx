@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
 import { BusinessCard } from '@/types';
 import { ScanPurpose } from '@/app/state/app.types';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { analyzeCardImage, OCRResult } from '@/api/ocr';
+import { getAccessToken } from '@/auth/tokenStorage';
 
 const styles = cardScannerStyles;
 
@@ -12,30 +15,112 @@ interface ScanModalProps {
   onClose: () => void;
 }
 
-/**
- * ScanModal: 단일 스캔 모달 컴포넌트
- * - UI와 스캔 로직만 담당
- * - 결과 처리 로직 없음 (AppModals에서 관리)
- * - purpose에 따라 UI 텍스트만 다를 수 있음
- */
 export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) {
-  const [isScanning, setIsScanning] = useState(true);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [isProcessing, setIsProcessing] = useState(false);
+  const cameraRef = useRef<CameraView>(null);
+  const [facing, setFacing] = useState<CameraType>('back');
+  const [flash, setFlash] = useState<FlashMode>('off');
 
-  const handleSimulateScan = () => {
-    const mockCard: Partial<BusinessCard> = {
-      name: '김영희',
-      company: 'Tech Startup',
-      position: 'CTO',
-      email: 'younghee@techstartup.com',
-      phone: '010-1111-2222',
-      designType: 'purple',
+  useEffect(() => {
+    if (!permission?.granted) {
+      requestPermission();
+    }
+  }, [permission]);
+
+  const mapOcrToCard = (results: OCRResult[]): Partial<BusinessCard> => {
+    const card: Partial<BusinessCard> = {
+        name: '',
+        company: '',
+        position: '',
+        email: '',
+        phone: '',
+        // Initialize other fields if necessary
     };
-
-    setIsScanning(false);
-    setTimeout(() => {
-      onScanComplete(mockCard);
-    }, 500);
+    
+    // Simple mapping strategy: take the highest confidence result for each field?
+    // Or just overwrite. The list usually comes sorted or we iterate.
+    // For phone/mobile, 'mobile' takes precedence over 'tel' usually.
+    
+    results.forEach(item => {
+        const val = item.text;
+        switch(item.label) {
+            case 'name': 
+              // Don't overwrite if existing is better? For now just take it
+              card.name = val; 
+              break;
+            case 'company': card.company = val; break;
+            case 'position': card.position = val; break;
+            case 'email': card.email = val; break;
+            case 'mobile': card.phone = val; break;
+            case 'tel': 
+                if (!card.phone) card.phone = val; // fallback phone
+                break;
+            // Add address mapping if BusinessCard has address field
+            // case 'address': card.address = val; break; 
+        }
+    });
+    return card;
   };
+
+  const handleCapture = async () => {
+    if (!cameraRef.current || isProcessing) return;
+
+    try {
+      setIsProcessing(true);
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,
+        skipProcessing: true, // faster capture
+      });
+
+      if (!photo) {
+          throw new Error('사진 촬영 실패');
+      }
+
+      const token = await getAccessToken();
+      if (!token) {
+        Alert.alert("오류", "로그인 정보가 없습니다.");
+        onClose();
+        return;
+      }
+
+      console.log("Analyzing image:", photo.uri);
+      const data = await analyzeCardImage(token, photo.uri);
+      
+      if (data.status === 'success' && data.results) {
+          const mappedCard = mapOcrToCard(data.results);
+          console.log("OCR Success, Mapped:", mappedCard);
+          onScanComplete(mappedCard);
+      } else {
+          Alert.alert("인식 실패", "명함 정보를 읽을 수 없습니다.");
+      }
+
+    } catch (error: any) {
+      console.error("Camera/OCR Error:", error);
+      Alert.alert("오류", "스캔 중 문제가 발생했습니다: " + error.message);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  if (!permission) {
+    // Camera permissions are still loading.
+    return <View style={styles.container} />;
+  }
+
+  if (!permission.granted) {
+    return (
+      <View style={styles.container}>
+        <Text style={{color:'white', marginBottom: 20}}>카메라 권한이 필요합니다.</Text>
+        <TouchableOpacity onPress={requestPermission} style={{padding:10, backgroundColor:'white'}}>
+          <Text>권한 요청</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <Text style={styles.closeText}>✕</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   const titleText = purpose === 'ADD_CARD' ? '내 명함 스캔' : '명함 스캔';
   const instructionText = purpose === 'ADD_CARD' 
@@ -44,38 +129,42 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
 
   return (
     <View style={styles.container}>
+      <CameraView 
+        style={StyleSheet.absoluteFill} 
+        facing={facing}
+        flash={flash}
+        ref={cameraRef}
+      />
+      
+      {/* Overlay UI */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
           <Text style={styles.closeText}>✕</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>{titleText}</Text>
-        <View style={{ width: 40 }} />
       </View>
 
-      <View style={styles.scanArea}>
-        <View style={styles.frame}>
-          <View style={[styles.corner, styles.topLeft]} />
-          <View style={[styles.corner, styles.topRight]} />
-          <View style={[styles.corner, styles.bottomLeft]} />
-          <View style={[styles.corner, styles.bottomRight]} />
+      <View style={styles.overlay}>
+        <Text style={styles.title}>{titleText}</Text>
+        <Text style={styles.subtitle}>{instructionText}</Text>
+        
+        <View style={styles.scanFrame}>
+            <View style={styles.cornerTL} />
+            <View style={styles.cornerTR} />
+            <View style={styles.cornerBL} />
+            <View style={styles.cornerBR} />
         </View>
 
-        <Text style={styles.instruction}>
-          {isScanning ? instructionText : '스캔 중...'}
-        </Text>
-      </View>
-
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.scanButton}
-          onPress={handleSimulateScan}
-          disabled={!isScanning}
-        >
-          <Text style={styles.scanButtonText}>
-            {isScanning ? '스캔 시뮬레이션' : '처리 중...'}
-          </Text>
-        </TouchableOpacity>
+        <View style={styles.controls}>
+             {isProcessing ? (
+                 <ActivityIndicator size="large" color="#fff" />
+             ) : (
+                <TouchableOpacity onPress={handleCapture} style={styles.captureButton}>
+                    <View style={styles.captureInner} />
+                </TouchableOpacity>
+             )}
+        </View>
       </View>
     </View>
   );
+}
 }

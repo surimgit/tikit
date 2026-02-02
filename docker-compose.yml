@@ -40,6 +40,8 @@ services:
       - REDIS_HOST=tikit-redis
       - REDIS_PORT=6379
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - CLOVA_OCR_URL=${CLOVA_OCR_URL}
+      - CLOVA_OCR_KEY=${CLOVA_OCR_KEY}
     networks:
       - tikit-network
     depends_on:

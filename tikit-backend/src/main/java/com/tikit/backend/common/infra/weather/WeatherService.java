@@ -70,4 +70,43 @@ public class WeatherService {
     // DTOs for OpenMeteo Response
     private record OpenMeteoResponse(Current current) {}
     private record Current(double temperature_2m, int weather_code) {}
+
+    // Nominatim Response (JSON Array -> choose first)
+    private record NominatimResponse(String lat, String lon) {}
+
+    /**
+     * 주소 문자열로 좌표(Lat, Lng)를 조회 (Geocoding)
+     * Using OpenStreetMap Nominatim API (Free, but rate limited & User-Agent required)
+     */
+    public GeoPoint getGeoLocation(String address) {
+        if (address == null || address.isBlank()) return null;
+
+        try {
+            URI uri = UriComponentsBuilder.fromHttpUrl("https://nominatim.openstreetmap.org/search")
+                    .queryParam("q", address)
+                    .queryParam("format", "json")
+                    .queryParam("limit", 1)
+                    .build()
+                    .toUri();
+
+            // Nominatim requires a valid User-Agent
+            NominatimResponse[] responses = restClient.get()
+                    .uri(uri)
+                    .header("User-Agent", "TikitBackend/1.0")
+                    .retrieve()
+                    .body(NominatimResponse[].class);
+
+            if (responses != null && responses.length > 0) {
+                double lat = Double.parseDouble(responses[0].lat());
+                double lon = Double.parseDouble(responses[0].lon());
+                log.info("Geocoded '{}' to {}, {}", address, lat, lon);
+                return new GeoPoint(BigDecimal.valueOf(lat), BigDecimal.valueOf(lon));
+            }
+        } catch (Exception e) {
+            log.warn("Geocoding failed for '{}': {}", address, e.getMessage());
+        }
+        return null;
+    }
+
+    public record GeoPoint(BigDecimal lat, BigDecimal lng) {}
 }

@@ -1,5 +1,22 @@
 package com.tikit.backend.domain.exchange.service;
 
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
@@ -9,8 +26,6 @@ import com.tikit.backend.domain.ai.AIServiceClient;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.card.repository.RelationRepository;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmRequest;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmResponse;
 import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateRequest;
 import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
 import com.tikit.backend.domain.exchange.entity.ExchangeSession;
@@ -25,19 +40,6 @@ import com.tikit.backend.domain.wallet.entity.WalletSyncState;
 import com.tikit.backend.domain.wallet.repository.WalletSyncStateRepository;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
 
 /**
  * Redis 기반 교환 세션 서비스
@@ -96,31 +98,65 @@ public class ExchangeService {
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
 
         // 4) 이미 연결된 관계면 409
-        // 이미 연결된 관계라면 재요청으로 간주하고 200 OK + CONFIRMED 반환
+        // 이미 연결된 관계라면 재요청으로 간주하고 업데이트 수행
         Optional<Relation> existingRelA = relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId,
                 partnerCard.getCardId());
-        if (existingRelA.isPresent()) {
+        
+        Optional<Relation> existingRelB = relationRepository.findByOwner_UserIdAndTargetCard_CardId(req.partnerUserId(),
+                myCard.getCardId());
 
-            // AI 인덱싱 누락 방지를 위한 재요청 (Self-Healing)
-            triggerAIIndexing(existingRelA.get());
-            relationRepository.findByOwner_UserIdAndTargetCard_CardId(req.partnerUserId(), myCard.getCardId())
-                    .ifPresent(this::triggerAIIndexing);
+        if (existingRelA.isPresent() || existingRelB.isPresent()) {
+            User userA = userRepository.findById(userId).orElseThrow();
+            User userB = userRepository.findById(req.partnerUserId()).orElseThrow();
+            
+            // 위치 정보 등 추출 (업데이트용)
+            String place = req.placeName();
+            String placeAddr = req.placeAddr();
+            String kakaoPlaceId = req.kakaoPlaceId();
+            
+            BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
+            BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
 
-            // 본인 알람
+            if ((lat == null || lng == null) && placeAddr != null && !placeAddr.isBlank()) {
+                WeatherService.GeoPoint geo = weatherService.getGeoLocation(placeAddr);
+                if (geo != null) {
+                    lat = geo.lat();
+                    lng = geo.lng();
+                }
+            }
+
+            String weather = req.weather();
+            Double temp = req.temp();
+
+            if ((weather == null || weather.isBlank()) && lat != null && lng != null) {
+                WeatherService.WeatherInfo info = weatherService.getWeather(lat, lng);
+                weather = info.description();
+                temp = info.temperature();
+            }
+
+            // 양쪽 다 업데이트
+            Relation relA = upsertRelation(userA, partnerCard, place, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+            Relation relB = upsertRelation(userB, myCard, place, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+
+            // AI 인덱싱 재실행 (업데이트 반영)
+            triggerAIIndexing(relA);
+            triggerAIIndexing(relB);
+            
+            // 알림 로직
             notificationService.notifyUser(
                     userId,
                     NotificationType.CARD_UPDATED,
-                    "명함 교환 완료",
-                    "이미 교환된 명함입니다.",
+                    "명함 정보 업데이트", // 문구 변경
+                    "교환 정보가 최신화되었습니다.",
                     "EXCHANGE:" + partnerCard.getCardId());
 
-            // 파트너 알람
             notificationService.notifyUser(
                     req.partnerUserId(),
                     NotificationType.CARD_UPDATED,
-                    "명함 교환 완료",
-                    "이미 교환된 명함입니다.",
+                    "명함 정보 업데이트",
+                    "교환 정보가 최신화되었습니다.",
                     "EXCHANGE:" + myCard.getCardId());
+
             return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
         }
 
@@ -137,6 +173,15 @@ public class ExchangeService {
         
         BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
         BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
+
+        // 좌표 없이 주소만 왔다면 지오코딩으로 좌표 확보 시도
+        if ((lat == null || lng == null) && placeAddr != null && !placeAddr.isBlank()) {
+            WeatherService.GeoPoint geo = weatherService.getGeoLocation(placeAddr);
+            if (geo != null) {
+                lat = geo.lat();
+                lng = geo.lng();
+            }
+        }
 
         String weather = req.weather();
         Double temp = req.temp();
@@ -361,8 +406,19 @@ public class ExchangeService {
                     ? relation.getMeetAt().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"))
                     : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"));
 
-            String content = (card.getPosition() != null ? card.getPosition() : "") +
-                    (card.getIntroduction() != null ? " " + card.getIntroduction() : "");
+            // [Search Quality Fix] 검색 정확도를 위해 주요 키워드를 content에 명시적으로 포함
+            StringBuilder contentBuilder = new StringBuilder();
+            if (card.getNickname() != null) contentBuilder.append(card.getNickname()).append(" ");
+            if (card.getOrganization() != null) contentBuilder.append(card.getOrganization()).append(" ");
+            if (card.getPosition() != null) contentBuilder.append(card.getPosition()).append(" ");
+            if (card.getIntroduction() != null) contentBuilder.append(card.getIntroduction()).append(" ");
+            // 관계 정보 추가 (메모, 장소명, 주소, 태그)
+            if (relation.getMemo() != null) contentBuilder.append(relation.getMemo()).append(" ");
+            if (relation.getMeetPlaceName() != null) contentBuilder.append(relation.getMeetPlaceName()).append(" ");
+            if (relation.getMeetPlaceAddr() != null) contentBuilder.append(relation.getMeetPlaceAddr()).append(" ");
+            if (relation.getTags() != null) contentBuilder.append(relation.getTags()).append(" ");
+            
+            String content = contentBuilder.toString().trim();
 
             AIIndexRequest request = AIIndexRequest.builder()
                     .user_id(relation.getOwner().getUserId())
@@ -371,11 +427,11 @@ public class ExchangeService {
                     .name(card.getNickname())
                     .company(card.getOrganization())
                     .content(content.trim())
-                    .location_name(relation.getMeetPlaceName() != null ? relation.getMeetPlaceName() : "장소 미상")
+                    .location_name(relation.getMeetPlaceName() != null ? relation.getMeetPlaceName() : (relation.getMeetPlaceAddr() != null ? relation.getMeetPlaceAddr() : "장소 미상"))
                     .exchange_date(dateStr)
                     .memo(relation.getMemo())
                     .tags(relation.getTags())
-                    .weather(relation.getMeetWeather())
+                    .weather(relation.getMeetWeather() + (relation.getMeetTemp() != null ? ", " + relation.getMeetTemp() + "°C" : ""))
                     .build();
 
             aiServiceClient.indexCardAsync(request);
