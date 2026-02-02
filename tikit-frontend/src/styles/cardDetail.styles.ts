@@ -25,6 +25,11 @@ export const cardDetailStyles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
+  card: {
+    borderRadius: 16,
+    padding: 24,
+    gap: 12,
+  },
   mainCard: {
     backgroundColor: '#7C3AED',
     borderRadius: 16,
@@ -97,6 +102,9 @@ export const cardDetailStyles = StyleSheet.create({
   infoGrid: {
     gap: 12,
   },
+  infoIcon: {
+    fontSize: 20,
+  },
   infoItem: {
     gap: 4,
   },
@@ -107,6 +115,22 @@ export const cardDetailStyles = StyleSheet.create({
   infoValue: {
     fontSize: 14,
     color: '#FFFFFF',
+  },
+  label: {
+    color: '#9CA3AF',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#1F1B24',
+    color: '#FFFFFF',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#374151',
+    fontSize: 16,
   },
   tags: {
     flexDirection: 'row',

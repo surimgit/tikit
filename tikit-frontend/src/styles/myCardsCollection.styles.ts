@@ -19,7 +19,28 @@ export const myCardsCollectionStyles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
   },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  addButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#3B82F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   listContent: {
+    padding: SPACING,
+    paddingBottom: 40,
+  },
+  list: {
     padding: SPACING,
     paddingBottom: 40,
   },
@@ -31,6 +52,15 @@ export const myCardsCollectionStyles = StyleSheet.create({
     width: CARD_WIDTH,
     height: CARD_WIDTH * CARD_ASPECT_RATIO,
     borderRadius: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  card: {
+    borderRadius: 16,
+    padding: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -87,7 +117,15 @@ export const myCardsCollectionStyles = StyleSheet.create({
     fontSize: 12,
     color: 'rgba(255,255,255,0.9)',
   },
+  cardPosition: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.9)',
+  },
   cardSubText: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  cardCompany: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.8)',
   },

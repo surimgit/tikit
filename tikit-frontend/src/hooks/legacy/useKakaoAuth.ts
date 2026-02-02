@@ -92,8 +92,8 @@ export const useKakaoAuth = () => {
     console.log('내 정보 조회 API 응답:', profile);
 
     const mapped: UserInfo = {
-      id: profile.userId ?? profile.id,
-      userId: profile.userId ?? profile.id,
+      // id: profile.userId ?? profile.id,
+      userId: profile.userId,
       loginId: profile.loginId,
       nickname: profile.name || profile.loginId,
       name: profile.name,
@@ -330,6 +330,8 @@ export const useKakaoAuth = () => {
 
       // 백엔드 응답이 data 객체로 감싸져 있는 경우 처리
       const responseData = response.data || response;
+
+      console.log('일반 로그인 accessToken:', responseData.accessToken);
 
       setAccessToken(responseData.accessToken || null);
       setRefreshToken(responseData.refreshToken || null);
