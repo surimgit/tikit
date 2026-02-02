@@ -131,7 +131,7 @@ export function ExchangeCard({
       onPanResponderRelease: (_, gesture) => {
         if (Math.abs(gesture.dy) < 10 && Math.abs(gesture.dx) < 10) {
           if (onCardClick) {
-            onCardClick(currentIndex);
+            onCardClick(currentIndexRef.current);
           }
           return;
         }
