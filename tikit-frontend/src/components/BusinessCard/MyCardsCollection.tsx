@@ -9,7 +9,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
-import { myCardsCollectionStyles as styles, CARD_WIDTH, CARD_ASPECT_RATIO } from '@/styles/myCardsCollection.styles';
+import { myCardsCollectionStyles as styles, CARD_WIDTH, CARD_ASPECT_RATIO } from '@/styles/screens/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
   myCards: Partial<BusinessCard>[];

@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Alert, SafeAreaView, Platform, StatusBar 
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard, ViewType, ExchangeSession } from '@/types';
 import { API_BASE_URL } from '@/config/api';
-import { exchangeFlowStyles as styles } from '@/styles/exchangeFlow.styles';
+import { exchangeFlowStyles as styles } from '@/styles/screens/exchangeFlow.styles';
 
 import { ExchangeCard } from '@/screens/exchange/ExchangeCard';
 import { NFCExchange } from '@/screens/exchange/NFCExchange';

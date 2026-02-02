@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { signupModalStyles as styles } from '@/styles/signupModal.styles';
+import { signupModalStyles as styles } from '@/styles/auth/signupModal.styles';
 
 interface SignupModalProps {
   visible: boolean;

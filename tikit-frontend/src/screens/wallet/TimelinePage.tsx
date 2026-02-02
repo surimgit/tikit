@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { timelinePageStyles as styles } from '@/styles/timelinePage.styles';
+import { timelinePageStyles as styles } from '@/styles/screens/timelinePage.styles';
 
 interface TimelineChange {
   field: string;

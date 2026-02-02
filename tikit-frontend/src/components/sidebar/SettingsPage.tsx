@@ -11,7 +11,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import { settingsPageStyles as styles } from '@/styles/settingsPage.styles';
+import { settingsPageStyles as styles } from '@/styles/screens/settingsPage.styles';
 
 interface SettingsPageProps {
   onBack: () => void;

@@ -3,8 +3,8 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.85;
-const CARD_HEIGHT = CARD_WIDTH * 1.58;
+export const CARD_WIDTH = width * 0.85;
+export const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 export const accessPassScreenStyles = StyleSheet.create({
   container: {

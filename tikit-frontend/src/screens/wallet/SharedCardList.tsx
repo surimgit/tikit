@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { sharedCardListStyles as styles } from '@/styles/sharedCardList.styles';
+import { sharedCardListStyles as styles } from '@/styles/screens/sharedCardList.styles';
 
 interface SharedCard {
   id: string;

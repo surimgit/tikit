@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { userGuidePageStyles as styles } from '@/styles/userGuidePage.styles';
+import { userGuidePageStyles as styles } from '@/styles/screens/userGuidePage.styles';
 
 // 타입 정의
 interface GuideItem {

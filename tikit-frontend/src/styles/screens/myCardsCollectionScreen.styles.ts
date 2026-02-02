@@ -4,9 +4,9 @@ import { StyleSheet, Dimensions } from 'react-native';
 
 // 화면 너비에 맞춰 카드 크기 계산 (여백 제외)
 const { width } = Dimensions.get('window');
-const CARD_GAP = 16;
-const CARD_WIDTH = (width - (CARD_GAP * 3)) / 2; // (화면너비 - 여백3개) / 2
-const CARD_HEIGHT = CARD_WIDTH * 1.85; // 피그마처럼 세로로 길게
+export const CARD_GAP = 16;
+export const CARD_WIDTH = (width - (CARD_GAP * 3)) / 2; // (화면너비 - 여백3개) / 2
+export const CARD_HEIGHT = CARD_WIDTH * 1.85; // 피그마처럼 세로로 길게
 
 export const myCardsCollectionScreenStyles = StyleSheet.create({
   container: {

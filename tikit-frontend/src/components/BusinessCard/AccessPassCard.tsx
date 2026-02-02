@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { accessPassCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/accessPassCard.styles';
+import { accessPassCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/components/accessPassCard.styles';
 
 interface AccessPassCardProps {
   cards: any[];

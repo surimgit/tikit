@@ -4,7 +4,7 @@ import { BusinessCard } from '@/types';
 import { CreateCardModal } from './CreateCardModal';
 import { CreateCardForm } from './CreateCardForm';
 import { API_BASE_URL } from '@/config/api';
-import { addMyCardStyles as styles } from '@/styles/addMyCard.styles';
+import { addMyCardStyles as styles } from '@/styles/screens/addMyCard.styles';
 
 type Mode = 'idle' | 'chooser' | 'manual';
 

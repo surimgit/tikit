@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
 // Local Authentication 관련 모듈
 import * as LocalAuthentication from 'expo-local-authentication';
-import { biometricTestStyles, getInfoRowStyles } from '@/styles/biometricTest.styles';
+import { biometricTestStyles, infoRowStyles } from '@/styles/screens/biometricTest.styles';
 
 interface BiometricTestProps {
   
@@ -107,8 +107,7 @@ export function BiometricTest({}: BiometricTestProps) {
     }
   };
 
-  const styles = biometricTestStyles();
-  const infoRowStyles = getInfoRowStyles();
+  const styles = biometricTestStyles;
 
   return (
     <View style={styles.container}>
@@ -184,7 +183,6 @@ export function BiometricTest({}: BiometricTestProps) {
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
-  const infoRowStyles = getInfoRowStyles();
   return (
     <View style={infoRowStyles.row}>
       <Text style={infoRowStyles.label}>{label}:</Text>

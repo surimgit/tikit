@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { findIdPwModalStyles as styles } from '@/styles/findIdPwModal.styles';
+import { findIdPwModalStyles as styles } from '@/styles/auth/findIdPwModal.styles';
 
 interface FindIdPwModalProps {
   visible: boolean;

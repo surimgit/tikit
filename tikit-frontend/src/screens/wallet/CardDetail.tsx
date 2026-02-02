@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
-import { cardDetailStyles as styles } from '@/styles/cardDetail.styles';
+import { cardDetailStyles as styles } from '@/styles/screens/cardDetail.styles';
 
 interface CardDetailProps {
   card: BusinessCard;

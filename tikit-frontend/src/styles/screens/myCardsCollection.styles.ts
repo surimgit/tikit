@@ -4,8 +4,8 @@ import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
 const SPACING = 16;
-const CARD_WIDTH = (width - SPACING * 3) / 2;
-const CARD_ASPECT_RATIO = 1.58;
+export const CARD_WIDTH = (width - SPACING * 3) / 2;
+export const CARD_ASPECT_RATIO = 1.58;
 
 export const myCardsCollectionStyles = StyleSheet.create({
   container: {

@@ -3,7 +3,7 @@ import { Modal, View, Text, TouchableOpacity, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import NfcManager, { Ndef, NfcTech } from 'react-native-nfc-manager';
-import { nfcExchangeStyles as styles } from '@/styles/nfcExchange.styles';
+import { nfcExchangeStyles as styles } from '@/styles/screens/nfcExchange.styles';
 
 interface NFCExchangeProps {
 	visible: boolean;

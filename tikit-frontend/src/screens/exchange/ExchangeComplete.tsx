@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 import { getCategoryDesign } from '@/utils/cardDesign';
-import { exchangeCompleteStyles as styles, SCREEN_WIDTH, SCREEN_HEIGHT } from '@/styles/exchangeComplete.styles';
+import { exchangeCompleteStyles as styles, SCREEN_WIDTH, SCREEN_HEIGHT } from '@/styles/screens/exchangeComplete.styles';
 
 interface ExchangeCompleteProps {
   card: BusinessCard | null;

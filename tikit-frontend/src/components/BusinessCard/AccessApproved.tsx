@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { accessApprovedStyles as styles } from '@/styles/accessApproved.styles';
+import { accessApprovedStyles as styles } from '@/styles/components/accessApproved.styles';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

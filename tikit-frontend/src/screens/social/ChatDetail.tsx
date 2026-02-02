@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { chatDetailStyles as styles } from '@/styles/chatDetail.styles';
+import { chatDetailStyles as styles } from '@/styles/screens/chatDetail.styles';
 
 interface Message {
   id: number;

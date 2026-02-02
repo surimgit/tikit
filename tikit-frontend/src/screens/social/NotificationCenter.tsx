@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { Notification } from '@/types';
-import { NotificationCenterStyles as styles } from '@/styles/notificationCenter.styles';
+import { NotificationCenterStyles as styles } from '@/styles/screens/notificationCenter.styles';
 
 interface NotificationCenterProps {
   notifications: Notification[];

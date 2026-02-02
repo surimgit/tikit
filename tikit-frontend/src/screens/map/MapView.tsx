@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { BusinessCard } from '@/types';
-import { mapViewStyles as styles } from '@/styles/mapView.styles';
+import { mapViewStyles as styles } from '@/styles/screens/mapView.styles';
 
 interface MapViewScreenProps {
   cards?: BusinessCard[];
@@ -318,38 +318,5 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
     </View>
   );
 };
-
-    backgroundColor: '#3B3547',
-    marginVertical: 15,
-  },
-  cardDetail: {
-    fontSize: 14,
-    color: '#D1D5DB',
-    marginBottom: 8,
-    lineHeight: 20,
-  },
-  notesLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  notesText: {
-    fontSize: 14,
-    color: '#9CA3AF',
-    lineHeight: 20,
-  },
-  viewDetailButton: {
-    backgroundColor: '#7C3AED',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  viewDetailButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
 
 export default MapViewScreen;

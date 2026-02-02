@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { CardHistoryEntry } from '@/types';
-import { cardTimelineStyles } from '@/styles/cardTimeline.styles';
+import { cardTimelineStyles } from '@/styles/screens/cardTimeline.styles';
 
 const styles = cardTimelineStyles;
 interface CardTimelineProps {

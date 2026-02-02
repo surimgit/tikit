@@ -3,7 +3,7 @@
 import { StyleSheet, Dimensions, Platform } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
-const SIDEBAR_WIDTH = width * 0.8;
+export const SIDEBAR_WIDTH = width * 0.8;
 
 export const sidebarMenuStyles = StyleSheet.create({
   overlayContainer: {

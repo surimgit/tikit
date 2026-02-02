@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
-import { matchConfirmationStyles as styles } from '@/styles/matchConfirmation.styles';
+import { matchConfirmationStyles as styles } from '@/styles/screens/matchConfirmation.styles';
 
 interface MatchConfirmationProps {
   matchedCards: BusinessCard[]; // 여러 명 지원
