@@ -1,9 +1,11 @@
 import React from 'react';
-import { BusinessCard, ViewType, Notification } from '@/types/index';
 import { AppState } from './state/app.types';
+import { MyCardSummary } from '@/types/mycard';
+import { CardScanResultResponse } from '@/types/cardscan';
+import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 
 // 화면 컴포넌트들
-import { MainLanding } from '@/screens/MainLanding';
+import { MainLandingPage } from '@/pages/landing/MainLandingPage';
 import { CardDetail } from '@/screens/CardDetail';
 import { NotificationFeed } from '@/screens/NotificationFeed';
 import MapView from '@/screens/MapView';
@@ -14,34 +16,37 @@ import { PasswordResetScreen } from '@/screens/PasswordResetScreen';
 import { SignupScreen } from '@/screens/SignupScreen';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { FindIdScreen } from '@/screens/FindIdScreen';
+import { MainLanding } from '@/screens/MainLanding';
 import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
 
 // 컴포넌트들
 import ExchangeFlow from '@/components/ExchangeFlow';
 import { ContactsList } from '@/components/ContactsList';
 
+
 interface AppScreenProps {
   state: AppState;
   dispatch: React.Dispatch<any>;
   isLoggedIn: boolean;
-  userInfo: any;
+  userInfo: UserInfo | null;
   accessToken: string | null;
-  cards: BusinessCard[];
-  myCards: Partial<BusinessCard>[];
-  notifications: Notification[];
+  cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
+  myCards: Partial<MyCardSummary>[];
+  notifications: any[];
   // Handlers
   handleLogin: () => Promise<boolean>;
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
   handleSimpleLogin: () => Promise<boolean>;
-  onScanComplete: (card: Partial<BusinessCard>) => void;
-  onNewCardExchanged: (card: BusinessCard) => void;
+  onScanComplete: (card: CardScanResultResponse) => void;
+  onNewCardExchanged: (card: any) => void;
   onDeleteCard: (cardId: number) => void;
   onRestoreCard: (cardId: number) => void;
   onPermanentDelete: (cardId: number) => void;
   onDeleteMyCard: (index: number) => void;
-  onUpdateCard: (card: BusinessCard) => void;
-  onNotificationClick: (notification: Notification) => void;
-  onMarkAsRead: (id: string) => void;
+  onUpdateCard: (card: any) => void;
+  onCreateCard: (card: Partial<MyCardSummary>) => void;
+  onNotificationClick: (notification: any) => void;
+  onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void;
   onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
 }
@@ -108,16 +113,14 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       );
     }
     return (
-      <MainLanding 
-        onStart={() => dispatch({ type: 'START_APP' })}
-        onLogin={handleLogin}
+      <MainLandingPage 
+        onKakaoLogin={handleLogin}
         onNormalLogin={async (email, password) => {
           const success = await handleNormalLogin(email, password);
           if (success) {
             dispatch({ type: 'START_APP' });
           }
         }}
-        onSimpleLogin={handleSimpleLogin}
         onPasswordReset={() => dispatch({ type: 'OPEN_MODAL', modal: 'PASSWORD_RESET' })}
         onFindId={() => dispatch({ type: 'OPEN_MODAL', modal: 'FIND_ID' })}
         onSignup={() => dispatch({ type: 'OPEN_MODAL', modal: 'SIGNUP' })}

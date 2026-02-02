@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
-import { BusinessCard } from '@/types';
 import { contactsListStyles as styles } from '@/styles/contactsList.styles';
 
 interface ContactsListProps {
-  cards: BusinessCard[];
-  onSelectCard: (card: BusinessCard) => void;
+  cards: any[];
+  onSelectCard: (card: any) => void;
   onDeleteCard?: (cardId: number) => void;
   onRestoreCard?: (cardId: number) => void;
   onPermanentDelete?: (cardId: number) => void;

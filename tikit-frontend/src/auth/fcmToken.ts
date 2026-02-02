@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '@/config/api';
-import { FCMTokenPayload, FCMTokenResponse } from '@/types/auth';
+import { FCMTokenRequest, FCMTokenResponse } from '@/types/fcm';
 
-export async function registerFCMToken(accessToken: string, payload: FCMTokenPayload): Promise<FCMTokenResponse> {
+export async function registerFCMToken(accessToken: string, payload: FCMTokenRequest): Promise<FCMTokenResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me/fcm-token`, {
     method: 'PUT',
     headers: {

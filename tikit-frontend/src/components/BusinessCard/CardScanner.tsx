@@ -1,37 +1,121 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
-import { BusinessCard } from '@/types';
+import React, { useState, useRef } from 'react';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { getCardScanResult } from '@/services/cardscan';
+import { isSuccess } from '@/utils/http';
+import type { CardScanResponse, CardScanResultResponse, CardScanStatus } from '@/types/cardscan';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
 
 const styles = cardScannerStyles;
+
 interface CardScannerProps {
-  onScanComplete: (card: Partial<BusinessCard>, source?: string) => void;
+  accessToken: string | null;
+  onScanComplete: (result: CardScanResultResponse) => void;
   onClose: () => void;
 }
 
-export function CardScanner({ onScanComplete, onClose }: CardScannerProps) {
-  const [isScanning, setIsScanning] = useState(true); // 명함 스캐닝 중 여부
+export function CardScanner({ accessToken, onScanComplete, onClose }: CardScannerProps) {
+  const [scanning, setScanning] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [status, setStatus] = useState<CardScanStatus>('PENDING');
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleSimulateScan = () => {
-    const mockCard: Partial<BusinessCard> = {
-      name: '김영희',
-      company: 'Tech Startup',
-      position: 'CTO',
-      email: 'younghee@techstartup.com',
-      phone: '010-1111-2222',
-      designType: 'purple',
-    };
+  // 스캔 결과 폴링
+  const pollScanResult = async (pollJobId: string) => {
+    if (!accessToken) {
+      console.warn('⚠️ accessToken 없음');
+      return;
+    }
 
-    setIsScanning(false);
-    setTimeout(() => {
-      onScanComplete(mockCard);
-    }, 500);
+    try {
+      const response = await getCardScanResult(accessToken, pollJobId);
+
+      if (isSuccess(response)) {
+        const data = response.data;
+        setStatus(data.status);
+
+        if (data.status === 'COMPLETED') {
+          console.log('✅ 명함 스캔 완료:', data);
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+          }
+          onScanComplete(data);
+        } else if (data.status === 'FAILED') {
+          console.error('❌ 명함 스캔 실패');
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+          }
+          setScanning(false);
+          setJobId(null);
+        }
+      } else {
+        console.error('⚠️ 스캔 결과 조회 실패:', response.message);
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+        }
+        setScanning(false);
+      }
+    } catch (error) {
+      console.error('💥 폴링 오류:', error);
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+      setScanning(false);
+    }
+  };
+
+  // 스캔 시뮬레이션 (실제로는 카메라/이미지에서 jobId를 받음)
+  const handleSimulateScan = async () => {
+    setScanning(true);
+    setStatus('IN_PROGRESS');
+
+    // 실제 구현: 카메라 또는 이미지 업로드에서 jobId를 받음
+    // 여기서는 테스트용 jobId 시뮬레이션
+    const mockJobId = `scan-${Date.now()}`;
+    setJobId(mockJobId);
+
+    // 폴링 시작 (1초 간격)
+    pollIntervalRef.current = setInterval(() => {
+      pollScanResult(mockJobId);
+    }, 1000);
+
+    // 5초 후 완료로 시뮬레이션 (테스트용)
+    setTimeout(async () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+
+      // 테스트용 완료 데이터
+      const mockResult: CardScanResultResponse = {
+        jobId: mockJobId,
+        status: 'COMPLETED',
+        name: '김영희',
+        email: 'younghee@techstartup.com',
+        phoneNumber: '010-1111-2222',
+        organization: 'Tech Startup',
+        position: 'CTO',
+        occurredAt: new Date().toISOString(),
+      };
+
+      console.log('✅ 스캔 시뮬레이션 완료:', mockResult);
+      setScanning(false);
+      onScanComplete(mockResult);
+    }, 5000);
+  };
+
+  const handleCancel = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    setScanning(false);
+    setJobId(null);
+    setStatus('PENDING');
+    onClose();
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+        <TouchableOpacity onPress={handleCancel} style={styles.closeButton}>
           <Text style={styles.closeText}>✕</Text>
         </TouchableOpacity>
         <Text style={styles.title}>명함 스캔</Text>
@@ -46,19 +130,33 @@ export function CardScanner({ onScanComplete, onClose }: CardScannerProps) {
           <View style={[styles.corner, styles.bottomRight]} />
         </View>
 
-        <Text style={styles.instruction}>
-          {isScanning ? '명함을 프레임 안에 맞춰주세요' : '스캔 중...'}
-        </Text>
+        {scanning ? (
+          <>
+            <Text style={styles.instruction}>
+              {status === 'IN_PROGRESS' ? '명함을 인식 중입니다...' : '명함을 프레임 안에 맞춰주세요'}
+            </Text>
+            {status === 'IN_PROGRESS' && (
+              <View style={{ marginTop: 20, alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#3B82F6" />
+                <Text style={[styles.instruction, { marginTop: 12 }]}>처리 중...</Text>
+              </View>
+            )}
+          </>
+        ) : (
+          <Text style={styles.instruction}>명함을 프레임 안에 맞춰주세요</Text>
+        )}
       </View>
 
       <View style={styles.actions}>
         <TouchableOpacity
-          style={styles.scanButton}
+          style={[styles.scanButton,
+            // scanning&& styles.scanButtonDisabled
+          ]}
           onPress={handleSimulateScan}
-          disabled={!isScanning}
+          disabled={scanning}
         >
           <Text style={styles.scanButtonText}>
-            {isScanning ? '스캔 시뮬레이션' : '처리 중...'}
+            {scanning ? '처리 중...' : '스캔 시뮬레이션'}
           </Text>
         </TouchableOpacity>
       </View>
