@@ -33,12 +33,14 @@ public class ExchangeController {
     /**
      * EX-01 교환 즉시 확정.
      *
-     * <p>
-     * 코드 입력 없이 즉시 요청 관계를 연결하고, 알림 전송 후 확정 상태를 반환한다.
-     * </p>
+     * <p>코드 입력 없이 즉시 요청 관계를 연결하고, 알림 전송 후 확정 상태를 반환한다.</p>
      */
-    @Operation(summary = "교환 즉시 확정", description = "요청 즉시 양측 명함을 교환하고 CONFIRMED 상태를 반환한다.", operationId = "EX-01", security = {
-            @SecurityRequirement(name = "bearerAuth") })
+    @Operation(
+            summary = "교환 즉시 확정",
+            description = "요청 즉시 양측 명함을 교환하고 CONFIRMED 상태를 반환한다.",
+            operationId = "EX-01",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
@@ -94,7 +96,8 @@ public class ExchangeController {
     @PostMapping("/sessions")
     public ApiResponse<ExchangeSessionCreateResponse> createSession(
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody ExchangeSessionCreateRequest req) {
+            @Valid @RequestBody ExchangeSessionCreateRequest req
+    ){
         long userId = parseUserId(jwt);
         return ApiResponse.ok(exchangeService.createSession(userId, req));
     }
@@ -235,7 +238,7 @@ public class ExchangeController {
 
     /**
      * jwt(sub)에서 userId 추출해주는 메서드
-     */
+     * */
     private long parseUserId(Jwt jwt) {
         if (jwt == null || jwt.getSubject() == null) {
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);

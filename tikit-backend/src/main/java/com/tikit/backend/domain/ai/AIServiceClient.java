@@ -41,7 +41,7 @@ public class AIServiceClient {
     /**
      * AI 검색 요청. 동기 호출 권장 (사용자가 결과 기다림)
      */
-    public java.util.List<Long> searchCardIds(Long userId, String query) {
+    public java.util.List<AISearchResponse.Result> searchCards(Long userId, String query) {
         AISearchRequest req = AISearchRequest.builder()
                 .user_id(userId)
                 .query(query)
@@ -75,11 +75,10 @@ public class AIServiceClient {
             // [Filtering] Score threshold to remove irrelevant results
             // 벡터 검색 점수가 매우 낮게 나옴 (약 0.1). 모델 특성상 점수 분포가 낮은 것으로 추정.
             // 검색 필터를 매우 낮게(0.0) 유지하되, 약간의 노이즈 필터링만 적용 (0.05)
-            double threshold = 0.05; 
+            double threshold = 0.05;
 
             return resp.data().results().stream()
                     .filter(r -> r.score() != null && r.score() >= threshold)
-                    .map(AISearchResponse.Result::card_id)
                     .toList();
 
         } catch (Exception e) {

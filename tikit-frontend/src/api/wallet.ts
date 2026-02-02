@@ -1,6 +1,5 @@
 import { API_BASE_URL } from '../config/api';
-import { BusinessCard } from '@/types';
-import { WalletCardResponse, WalletCardListResponse } from '@/types/api';
+import { WalletCardSummary, WalletCardDetailResponse } from '@/types/wallet';
 
 /**
  * GET /api/v1/wallet/cards
@@ -9,7 +8,7 @@ import { WalletCardResponse, WalletCardListResponse } from '@/types/api';
  * @param accessToken - 사용자 인증 토큰
  * @returns 받은 명함 목록
  */
-export async function fetchWalletCards(accessToken: string): Promise<BusinessCard[]> {
+export async function fetchWalletCards(accessToken: string): Promise<WalletCardSummary[]> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다. EXPO_PUBLIC_API_BASE를 확인하세요.');
   }
@@ -33,7 +32,8 @@ export async function fetchWalletCards(accessToken: string): Promise<BusinessCar
 
   const data = await response.json();
   
-  const rawCards: any[] = Array.isArray(data)
+  // 다양한 응답 구조 대응
+  const rawCards = Array.isArray(data)
     ? data
     : Array.isArray(data?.data?.cards)
       ? data.data.cards
@@ -43,54 +43,14 @@ export async function fetchWalletCards(accessToken: string): Promise<BusinessCar
           ? data.data
           : [];
 
-  // API 응답을 BusinessCard 형식으로 변환
-  const cards: BusinessCard[] = rawCards.map((card: WalletCardResponse & Record<string, any>) => ({
-    id: card.cardId ?? card.id,
-    name: card.ownerName ?? card.name ?? card.cardName ?? card.nickname ?? '',
-    company: card.ownerCompany ?? card.company ?? card.organization ?? '',
-    position: card.ownerPosition ?? card.position ?? '',
-    email: card.ownerEmail ?? card.email ?? '',
-    phone: card.ownerPhone ?? card.phone ?? '',
-    address: card.ownerAddress ?? card.address ?? '',
-    exchangedAt: card.receivedAt
-      ? new Date(card.receivedAt)
-      : card.exchangedAt
-        ? new Date(card.exchangedAt)
-        : undefined,
-    location: card.metLocation
-      ? {
-          lat: card.metLocation.latitude,
-          lng: card.metLocation.longitude,
-          address: card.metLocation.address,
-        }
-      : card.location
-        ? {
-            lat: card.location.latitude ?? card.location.lat,
-            lng: card.location.longitude ?? card.location.lng,
-            address: card.location.address,
-          }
-        : undefined,
-    notes: card.memo ?? card.notes ?? '',
-    tags: card.tags ?? [],
-  }));
-
-  return cards;
+  return rawCards as WalletCardSummary[];
 }
-
-/**
- * GET /api/v1/wallet/cards/{cardId}
- * 받은 명함의 상세 정보를 조회합니다.
- *
- * @param accessToken - 사용자 인증 토큰
- * @param cardId - 명함 ID (number)
- * @returns 명함 상세 정보
- */
 
 /**
  * GET /api/v1/wallet/search?query=...
  * 받은 명함들을 검색합니다 (AI Semantic Search).
  */
-export async function searchWallet(accessToken: string, query: string): Promise<BusinessCard[]> {
+export async function searchWallet(accessToken: string, query: string): Promise<WalletCardSummary[]> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다.');
   }
@@ -120,19 +80,27 @@ export async function searchWallet(accessToken: string, query: string): Promise<
   const data = await response.json();
   
   // 응답 구조 대응
-  const rawCards: any[] = Array.isArray(data)
+  const rawCards = Array.isArray(data)
     ? data
     : Array.isArray(data?.data)
       ? data.data
       : [];
 
-  return rawCards.map(mapToBusinessCard);
+  return rawCards as WalletCardSummary[];
 }
 
+/**
+ * GET /api/v1/wallet/cards/{cardId}
+ * 받은 명함의 상세 정보를 조회합니다.
+ *
+ * @param accessToken - 사용자 인증 토큰
+ * @param cardId - 명함 ID (number)
+ * @returns 명함 상세 정보
+ */
 export async function fetchWalletCardDetail(
   accessToken: string,
   cardId: number
-): Promise<BusinessCard> {
+): Promise<WalletCardDetailResponse> {
   if (!API_BASE_URL) {
     throw new Error('API base URL이 설정되지 않았습니다.');
   }
@@ -159,67 +127,7 @@ export async function fetchWalletCardDetail(
   }
 
   const data = await response.json();
-  const card = (data?.data ?? data) as WalletCardResponse & Record<string, any>;
+  const card = (data?.data ?? data) as WalletCardDetailResponse;
 
-  return {
-    id: card.cardId ?? card.id,
-    name: card.ownerName ?? card.name ?? card.cardName ?? card.nickname ?? '',
-    company: card.ownerCompany ?? card.company ?? card.organization ?? '',
-    position: card.ownerPosition ?? card.position ?? '',
-    email: card.ownerEmail ?? card.email ?? '',
-    phone: card.ownerPhone ?? card.phone ?? '',
-    address: card.ownerAddress ?? card.address ?? '',
-    exchangedAt: card.receivedAt
-      ? new Date(card.receivedAt)
-      : card.exchangedAt
-        ? new Date(card.exchangedAt)
-        : undefined,
-    location: card.metLocation
-      ? {
-          lat: card.metLocation.latitude,
-          lng: card.metLocation.longitude,
-          address: card.metLocation.address,
-        }
-      : card.location
-        ? {
-            lat: card.location.latitude ?? card.location.lat,
-            lng: card.location.longitude ?? card.location.lng,
-            address: card.location.address,
-          }
-        : undefined,
-    notes: card.memo ?? card.notes ?? '',
-    tags: card.tags ?? [],
-  };
-}
-
-function mapToBusinessCard(card: any): BusinessCard {
-  return {
-    id: card.cardId ?? card.id,
-    name: card.ownerName ?? card.name ?? card.cardName ?? card.nickname ?? '',
-    company: card.ownerCompany ?? card.company ?? card.organization ?? '',
-    position: card.ownerPosition ?? card.position ?? '',
-    email: card.ownerEmail ?? card.email ?? '',
-    phone: card.ownerPhone ?? card.phone ?? '',
-    address: card.ownerAddress ?? card.address ?? '',
-    exchangedAt: card.receivedAt
-      ? new Date(card.receivedAt)
-      : card.exchangedAt
-        ? new Date(card.exchangedAt)
-        : undefined,
-    location: card.metLocation
-      ? {
-          lat: card.metLocation.latitude,
-          lng: card.metLocation.longitude,
-          address: card.metLocation.address,
-        }
-      : card.location
-        ? {
-            lat: card.location.latitude ?? card.location.lat,
-            lng: card.location.longitude ?? card.location.lng,
-            address: card.location.address,
-          }
-        : undefined,
-    notes: card.memo ?? card.notes ?? '',
-    tags: card.tags ?? [],
-  };
+  return card;
 }

@@ -51,26 +51,12 @@ export const contactsListStyles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-<<<<<<< HEAD
-    justifyContent: 'space-between',
-=======
->>>>>>> 4b912047f9b551882a09afbe18debfdd3a5ec93a
     marginHorizontal: 20,
     marginBottom: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: '#2D2833',
     borderRadius: 12,
-<<<<<<< HEAD
-    backgroundColor: '#1F2937',
-  },
-  searchInput: {
-    flex: 1,
-    color: '#FFFFFF',
-    fontSize: 16,
-    marginRight: 8,
-    padding: 0,
-=======
   },
   searchIcon: {
     marginRight: 8,
@@ -102,7 +88,6 @@ export const contactsListStyles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#FFFFFF',
->>>>>>> 4b912047f9b551882a09afbe18debfdd3a5ec93a
   },
   list: {
     flex: 1,
@@ -200,5 +185,39 @@ export const contactsListStyles = StyleSheet.create({
     backgroundColor: '#EF444420',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  
+  // Missing styles added
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 'auto', // Push to right
+  },
+  iconButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#2D2833',
+  },
+  iconText: {
+    fontSize: 16, // Emoji size
+  },
+  deleteButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#EF444420',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteText: {
+    fontSize: 14,
+    color: '#EF4444',
+  },
+  restoreText: {
+    fontSize: 14,
+    color: '#10B981',
+  },
+  permanentDeleteText: {
+    fontSize: 14,
+    color: '#EF4444',
   },
 });

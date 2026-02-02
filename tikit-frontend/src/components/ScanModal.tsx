@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
 import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
-import { BusinessCard } from '@/types';
+import { WalletCardSummary } from '@/types/wallet';
 import { ScanPurpose } from '@/app/state/app.types';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
 import { analyzeCardImage, OCRResult } from '@/api/ocr';
@@ -11,7 +11,7 @@ const styles = cardScannerStyles;
 
 interface ScanModalProps {
   purpose: ScanPurpose;
-  onScanComplete: (card: Partial<BusinessCard>) => void;
+  onScanComplete: (card: Partial<WalletCardSummary>) => void;
   onClose: () => void;
 }
 
@@ -28,14 +28,14 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
     }
   }, [permission]);
 
-  const mapOcrToCard = (results: OCRResult[]): Partial<BusinessCard> => {
-    const card: Partial<BusinessCard> = {
-        name: '',
-        company: '',
+  const mapOcrToCard = (results: OCRResult[]): Partial<WalletCardSummary> => {
+    const card: Partial<WalletCardSummary> = {
+        nickname: '',
+        organization: '',
         position: '',
-        email: '',
-        phone: '',
-        // Initialize other fields if necessary
+        cardEmail: '',
+        personPhone: '',
+        companyPhone: '',
     };
     
     // Simple mapping strategy: take the highest confidence result for each field?
@@ -47,14 +47,15 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
         switch(item.label) {
             case 'name': 
               // Don't overwrite if existing is better? For now just take it
-              card.name = val; 
+              card.nickname = val; 
               break;
-            case 'company': card.company = val; break;
+            case 'company': card.organization = val; break;
             case 'position': card.position = val; break;
-            case 'email': card.email = val; break;
-            case 'mobile': card.phone = val; break;
+            case 'email': card.cardEmail = val; break;
+            case 'mobile': card.personPhone = val; break;
             case 'tel': 
-                if (!card.phone) card.phone = val; // fallback phone
+                if (!card.personPhone) card.personPhone = val; // fallback phone
+                else if (!card.companyPhone) card.companyPhone = val;
                 break;
             // Add address mapping if BusinessCard has address field
             // case 'address': card.address = val; break; 
@@ -166,5 +167,4 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
       </View>
     </View>
   );
-}
 }
