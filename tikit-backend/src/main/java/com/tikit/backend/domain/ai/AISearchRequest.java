@@ -1,10 +1,17 @@
 package com.tikit.backend.domain.ai;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
 @Builder
-public record AISearchRequest(
-    Long user_id,
-    String query,
-    int top_k
-) {}
+@NoArgsConstructor
+@AllArgsConstructor
+public class AISearchRequest {
+    private Long user_id;
+    private String query;
+    @Builder.Default
+    private Integer top_k = 10;
+}

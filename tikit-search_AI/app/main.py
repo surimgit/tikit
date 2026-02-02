@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from app.api.v1 import cards, search
+from app.api.v1 import cards, search, ocr
 
 app = FastAPI(title="Business Card AI API")
 
@@ -19,6 +19,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 # 라우터 등록
 app.include_router(cards.router, prefix="/v1/cards", tags=["Indexing & Management"])
 app.include_router(search.router, prefix="/v1/cards", tags=["Search"])
+app.include_router(ocr.router, prefix="/v1/ocr", tags=["OCR"])
 
 @app.get("/health")
 def health_check():

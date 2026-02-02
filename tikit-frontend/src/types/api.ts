@@ -90,6 +90,11 @@ export interface ExchangeSessionCreateRequest {
   partnerUserId: number;
   myCardId: number;
   partnerCardId: number;
+  placeName?: string;
+  placeAddr?: string;
+  lat?: number;
+  lng?: number;
+  kakaoPlaceId?: string;
 }
 
 export interface ExchangeSessionCreateResponse {

@@ -49,15 +49,23 @@ export const contactsListStyles = StyleSheet.create({
   tabTextActive: {
     color: '#FFFFFF',
   },
-  searchInput: {
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginHorizontal: 20,
     marginBottom: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,
     backgroundColor: '#1F2937',
+  },
+  searchInput: {
+    flex: 1,
     color: '#FFFFFF',
     fontSize: 16,
+    marginRight: 8,
+    padding: 0,
   },
   list: {
     flex: 1,

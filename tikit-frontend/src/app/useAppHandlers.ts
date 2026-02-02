@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
+import * as Location from 'expo-location';
 import { BusinessCard, Notification, ViewType } from '@/types/index';
 import { UserInfo } from '@/hooks/useKakaoAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCards } from '@/api/myCards';
@@ -105,12 +106,46 @@ export function useAppHandlers(input: HandlersInput) {
         dispatch({ type: 'CLOSE_SCAN_MODAL' });
         setTimeout(async () => {
           try {
+            // 위치 정보 가져오기 (성공시 주소 포함)
+            let locationData: { lat?: number; lng?: number; placeAddr?: string } = {};
+            try {
+              const { status } = await Location.requestForegroundPermissionsAsync();
+              if (status === 'granted') {
+                const location = await Location.getCurrentPositionAsync({});
+                locationData.lat = location.coords.latitude;
+                locationData.lng = location.coords.longitude;
+
+                // 역지오코딩으로 주소 가져오기
+                const address = await Location.reverseGeocodeAsync({
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude
+                });
+
+                if (address && address.length > 0) {
+                  const addr = address[0];
+                  // 전체 주소 포맷팅 (예: 서울 강남구 테헤란로 212)
+                  const fullAddress = [
+                    addr.region, 
+                    addr.city, 
+                    addr.district, 
+                    addr.street, 
+                    addr.streetNumber
+                  ].filter(Boolean).join(' ');
+                   
+                  locationData.placeAddr = fullAddress;
+                }
+              }
+            } catch (locError) {
+              console.log('위치 정보 가져오기 실패 (무시됨):', locError);
+            }
+
             // 교환 세션 생성
             const session = await createExchangeSession(
               {
                 partnerUserId,
                 myCardId,
                 partnerCardId,
+                ...locationData
               },
               accessToken
             );

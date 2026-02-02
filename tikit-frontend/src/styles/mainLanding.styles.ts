@@ -10,8 +10,8 @@ export function getStyles() {
     gradient: { flex: 1 },
     content: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      // justifyContent: 'center',
+      // alignItems: 'center',
       paddingHorizontal: 28,
     },
     headerBlock: {
