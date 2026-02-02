@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ExchangeSession } from '@/app/state/app.types';
-import { BusinessCard } from '@/types/index';
+import { MyCardSummary } from '@/types/mycard';
 
 interface NFCExchangeModalProps {
   session: ExchangeSession;
-  partnerCard: Partial<BusinessCard>;
-  onComplete: () => Promise<void>;
+  partnerCard: Partial<MyCardSummary>;
+  partnerUserId: number;
+  accessToken: string;
+  onComplete?: () => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
 }
@@ -20,6 +22,8 @@ interface NFCExchangeModalProps {
 export function NFCExchangeModal({
   session,
   partnerCard,
+  partnerUserId,
+  accessToken,
   onComplete,
   onCancel,
   isLoading = false,
@@ -43,7 +47,9 @@ export function NFCExchangeModal({
 
   const handleComplete = async () => {
     try {
-      await onComplete();
+      if (onComplete) {
+        await onComplete();
+      }
     } catch (error) {
       console.error('NFC 교환 완료 에러:', error);
     }
@@ -66,9 +72,9 @@ export function NFCExchangeModal({
 
         {/* 파트너 정보 */}
         <View style={styles.partnerInfo}>
-          <Text style={styles.partnerName}>{partnerCard.name || '파트너'}</Text>
+          <Text style={styles.partnerName}>{partnerCard.nickname || '파트너'}</Text>
           <Text style={styles.partnerCompany}>
-            {partnerCard.company || '회사명 없음'}
+            {partnerCard.organization || '회사명 없음'}
           </Text>
         </View>
 

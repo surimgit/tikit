@@ -1,151 +1,83 @@
-// Auth-related types
-
-export interface LoginPayload {
-  loginId: string;
+// AUTH-02 로컬 로그인 요청
+export interface LoginRequest {
+  loginId: string;  // [0, 50] characters
   password: string;
 }
 
-export interface LoginResponse {
-  id?: string;
-  loginId?: string;
-  name?: string;
-  email?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  [key: string]: any;
+
+// AUTH-02 로컬 로그인 응답
+// ApiResponse<LoginResponse>의 data 필드
+export interface LoginResponse extends TokenPair {
 }
 
-export interface SignupPayload {
-  loginId: string;
+
+// 일반 회원가입
+export interface SignUpRequest {
+  loginId: string;  // [0, 50] characters
   password: string;
-  name: string;
-  email: string;
-  phoneNumber: string;
-  deviceUuid?: string;
+  name: string; // [0, 50] characters
+  email: string;    // email format, [0, 100] characters
+  phoneNumber: string;  // [0, 20] characters
+  deviceUuid?: string;  // [0, 100] characters
 }
 
-export interface SignupResponse {
-  id?: string;
-  loginId?: string;
-  name?: string;
-  email?: string;
-  phoneNumber?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  [key: string]: any;
-}
 
-export interface PasswordResetPayload {
-  email: string;
-  name: string;
-  phoneNumber: string;
-  newPassword: string;
-  verifyCode: string;
-}
-
-export interface PasswordResetResponse {
-  success?: boolean;
-  message?: string;
-  [key: string]: any;
-}
-
-export interface FindIdPayload {
-  name: string;
-  phoneNumber: string;
-}
-
-export interface FindIdResponse {
-  maskedEmail?: string;
-  [key: string]: any;
-}
-
-export interface CardDetailResponse {
-  cardId: number;
-  cardType: string;
-  nickname: string;
-  cardEmail: string;
-  personPhone: string;
-  companyPhone: string;
-  faxNum: string;
-  position: string;
-  organization: string;
-  address: string;
-  webUrl: string;
-  introduction: string;
-  profileImageUrl: string;
-  designTemplate: number;
-  isPublic: boolean;
-  isMainCard: boolean;
-  occurredAt: string;
-  [key: string]: any;
-}
-
-export interface ErrorResponse {
-  code: string;
-  message: string;
-  errors?: Array<{
-    field: string;
-    reason: string;
-  }>;
-}
-
-export interface DeleteCardResponse {
-  cardId: number;
-  occurredAt: string;
-}
-
-export interface FCMTokenPayload {
-  fcmToken: string;
-  platform: 'ANDROID' | 'IOS';
-  deviceId: string;
-}
-
-export interface FCMTokenResponse {
-  message?: string;
-  [key: string]: any;
-}
-
-export interface MyInfoResponse {
-  userId: number;
+// 일반 회원가입 응답
+// ApiResponse<SignUpResponse>의 data 필드
+export interface SignUpResponse {
+  userId: number;   // int64
   loginId: string;
-  email: string;
-  name: string;
-  phoneNumber: string;
-  provider: string;
-  deviceUuid: string;
-  isAdmin: boolean;
-  occurredAt: string;
-  [key: string]: any;
+  email: string;    // email format, [0, 100] characters
+  name: string; // [0, 50] characters
 }
 
-export interface UpdateMyInfoRequest {
-  name?: string;
-  phoneNumber?: string;
-  deviceUuid?: string;
-  [key: string]: any;
+
+// 토큰 재발급
+// AUTH-03 토큰 재발급 요청
+export interface RefreshRequest {
+  refreshToken: string;
 }
 
-// Kakao login types
-export type KakaoLoginSuccess = {
-  success: true;
-  user: {
-    userId: number;
-    provider: 'KAKAO';
-  };
+
+// Access/Refresh 토큰 페어
+// AUTH-03 토큰 재발급 응답/로컬 로그인 응답 data
+// 로컬 로그인 응답은 LoginResponse extends TokenPair로
+// LoginResponse를 이용해 명시적으로 사용하기 편하게 정의
+export interface TokenPair {
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresIn: number; // seconds
   refreshTokenExpiresIn: number; // seconds
-};
+}
 
-export type KakaoLoginFail = {
-  success: false;
-  error: string;
-};
 
-export type KakaoLoginResult = KakaoLoginSuccess | KakaoLoginFail;
+// 비밀번호 재설정
+// AUTH-06 비밀번호 재설정 요청
+export interface PasswordResetRequest {
+  email: string;
+  name: string;
+  phoneNumber: string;
+  newPassword: string;
+  verifyCode?: string;
+}
 
-export type TokensToSave = Pick<
-  KakaoLoginSuccess,
-  'accessToken' | 'refreshToken' | 'accessTokenExpiresIn' | 'refreshTokenExpiresIn'
->;
+
+// api.ts의 SimpleResultResponse로 대체
+// export interface PasswordResetSuccessResponse {
+//   result: string;
+// }
+
+
+// 아이디 찾기
+// AUTH-05 아이디 찾기 요청
+export interface FindIdRequest {
+  name: string;
+  phoneNumber: string;
+}
+
+
+// AUTH-05 아이디 찾기 응답
+// ApiResponse<FindIdResponse>의 data 필드
+export interface FindIdResponse {
+  emailMasked: string;
+}

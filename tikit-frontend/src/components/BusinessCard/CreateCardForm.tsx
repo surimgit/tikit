@@ -1,32 +1,32 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { BusinessCard } from '@/types';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import type { MyCardSummary } from '@/types/mycard';
 
 const styles = createCardFormStyles;
+
 interface CreateCardFormProps {
-  initialData?: Partial<BusinessCard>;
-  onSave: (card: Partial<BusinessCard>) => void;
+  initialData?: Partial<MyCardSummary>;
+  onSave: (card: Partial<MyCardSummary>) => void;
   onBack: () => void;
 }
 
 export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormProps) {
   // 명함 정보 입력필드
-  const [name, setName] = useState(initialData?.name || ''); // 이름
-  const [company, setCompany] = useState(initialData?.company || ''); // 회사
+  const [name, setName] = useState(initialData?.nickname || ''); // 이름
+  const [company, setCompany] = useState(initialData?.organization || ''); // 회사
   const [position, setPosition] = useState(initialData?.position || ''); // 직책
-  const [email, setEmail] = useState(initialData?.email || ''); // 이메일
-  const [phone, setPhone] = useState(initialData?.phone || ''); // 전화번호
-  const [designType, setDesignType] = useState<CardDesignType>(initialData?.designType || 'blue'); // 카드 디자인
+  const [email, setEmail] = useState(initialData?.cardEmail || ''); // 이메일
+  const [phone, setPhone] = useState(initialData?.personPhone || ''); // 전화번호
+  const [designType, setDesignType] = useState<CardDesignType>(initialData?.cardType as CardDesignType || 'blue'); // 카드 디자인
 
   const handleSave = () => {
-    console.log('CreateCardForm handleSave 호출됨');
-    console.log('입력된 데이터:', { name, company, position, email, phone, designType });
+    console.log('[CreateCardForm] 명함 저장 시작');
+    console.log('[CreateCardForm] 입력된 데이터:', { name, company, position, email, phone, designType });
     
     if (!name) {
-      console.log('이름이 없어서 저장 불가');
-      alert('이름을 입력해주세요');
+      console.warn('[CreateCardForm] ⚠️ 이름이 없어서 저장 불가');
       return;
     }
 
@@ -39,7 +39,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       designType,
     };
     
-    console.log('onSave 콜백 호출:', cardData);
+    console.log('[CreateCardForm] onSave 콜백 호출:', cardData);
     onSave(cardData);
   };
 

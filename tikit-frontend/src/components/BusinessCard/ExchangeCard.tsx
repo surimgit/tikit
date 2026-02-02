@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, PanResponder } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate } from 'react-native-reanimated';
-import { BusinessCard } from '@/types/index';
 import { getCardDesign } from '@/utils/cardDesign';
 import { exchangeCardStyles } from '@/styles/exchangeCard.styles';
+import type { MyCardSummary } from '@/types/mycard';
+
 const styles = exchangeCardStyles;
+
 interface ExchangeCardProps {
-  cards: Partial<BusinessCard>[];
-  onSwipeUp: (myCardId?: number) => void;
+  cards: Partial<MyCardSummary>[];
+  onSwipeUp: (cardId?: number) => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
   onCardChange?: (index: number) => void;
@@ -19,13 +21,13 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
   const translateX = useSharedValue(0);
 
   const currentCard = cards[currentIndex] || {
-    name: '홍길동',
-    company: 'Smart Connect',
+    nickname: '홍길동',
+    organization: 'Smart Connect',
     position: '프로덕트 매니저',
-    designType: 'blue' as const,
+    cardType: 'blue' as const,
   };
 
-  const cardDesign = getCardDesign(currentCard?.designType || 'blue');
+  const cardDesign = getCardDesign(currentCard.cardType || 'blue');
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -37,7 +39,7 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
     onPanResponderRelease: (_, gesture) => {
       if (gesture.dy < -100) {
         // 상단 스와이프: 현재 선택된 명함 ID 함께 전달
-        onSwipeUp((currentCard as any)?.id || (currentCard as any)?.cardId);
+        onSwipeUp((currentCard as any)?.cardId);
       } else if (Math.abs(gesture.dx) > 100) {
         const direction = gesture.dx > 0 ? -1 : 1;
         const nextIndex = currentIndex + direction;
@@ -98,9 +100,9 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
             style={[styles.cardContent, { backgroundColor: cardDesign.bg }]}
           >
             <View style={styles.cardInfo}>
-              <Text style={styles.name}>{currentCard.name}</Text>
+              <Text style={styles.name}>{currentCard.nickname}</Text>
               <Text style={styles.position}>{currentCard.position}</Text>
-              <Text style={styles.company}>{currentCard.company}</Text>
+              <Text style={styles.company}>{currentCard.organization}</Text>
             </View>
 
             <View style={styles.cardFooter}>

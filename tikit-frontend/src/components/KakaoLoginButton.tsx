@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, Alert } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { kakaoLogin } from '@/auth/kakaoLogin';
 
 export default function KakaoLoginButton() {
@@ -7,9 +7,9 @@ export default function KakaoLoginButton() {
     const result = await kakaoLogin();
 
     if (result.success) {
-      Alert.alert('로그인 성공', `userId: ${result.user.userId}`);
+      console.log('[KakaoLoginButton] ✅ 로그인 성공, userId:', result.user.userId);
     } else {
-      Alert.alert('로그인 실패', result.error);
+      console.error('[KakaoLoginButton] ⚠️ 로그인 실패:', result.error);
     }
   };
 
