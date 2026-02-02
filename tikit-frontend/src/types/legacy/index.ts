@@ -71,4 +71,4 @@ export interface ExchangeSession {
   matchedUser?: BusinessCard;
 }
 
-export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat' | 'biometric';
+export type ViewType = 'exchange' | 'contacts' | 'create' | 'map' | 'mycards' | 'notifications' | 'chat' | 'biometric' | 'nfc_exchange';

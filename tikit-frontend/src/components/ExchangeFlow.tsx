@@ -32,7 +32,8 @@ type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'user
 
 interface Props {
   myCards: Partial<MyCardSummary>[];
-  onOpenScanner: () => void;
+  onOpenScanner: (myCardId: number) => void;
+  onNavigateNFCExchange: (myCardId: number) => void;
   onNewCardExchanged: (card: MyCardSummary) => void;
   setSelectedCard: (card: MyCardSummary | Partial<MyCardSummary>) => void;
   setCurrentView: (view: ViewType) => void;
@@ -46,6 +47,7 @@ const styles = appStyles;
 export default function ExchangeFlow({
   myCards,
   onOpenScanner,
+  onNavigateNFCExchange,
   onNewCardExchanged,
   setSelectedCard,
   setCurrentView,
@@ -182,7 +184,7 @@ export default function ExchangeFlow({
     <>
       <View style={styles.exchangeContainer}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onOpenScanner} style={styles.scanButton}>
+          <TouchableOpacity onPress={() => onOpenScanner(myCards[activeMyCardIndex]?.cardId ?? 0)} style={styles.scanButton}>
             <Text style={styles.scanButtonText}>명함 스캔</Text>
           </TouchableOpacity>
         </View>

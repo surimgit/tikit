@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Tikit Chat Test (Real-time List)</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <style>
+        .chat-container { height: 400px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; background: #f9f9f9; }
+        .my-msg { text-align: right; color: blue; }
+        .other-msg { text-align: left; color: black; }
+        .system-msg { text-align: center; color: gray; font-size: 0.8em; margin: 10px 0; }
+        [v-cloak] { display: none; }
+        .room-item { cursor: pointer; transition: background 0.2s; }
+        .room-item:hover { background-color: #f0f0f0; }
+    </style>
+</head>
+<body>
+<div class="container" id="app" v-cloak>
+    <h2 class="mt-4">💬 Tikit 완벽 채팅 테스트</h2>
+
+    <div class="card mb-3">
+        <div class="card-header">🔑 1. 로그인 정보 입력 (필수)</div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label style="color: red; font-weight: bold;">내 User ID (필수! 알림용)</label>
+                        <input type="number" class="form-control" v-model="myUserId" placeholder="예: 1 (User 테이블 PK)">
+                        <small class="text-muted">DB 'users' 테이블의 user_id를 넣으세요.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label>내 Card ID (현재 사용할 명함)</label>
+                        <input type="number" class="form-control" v-model="myCardId" placeholder="예: 3">
+                        <small class="text-muted">DB 'cards' 테이블의 card_id를 넣으세요.</small>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Access Token (Bearer 제외)</label>
+                <input type="text" class="form-control" v-model="token" placeholder="JWT 토큰값만 입력">
+            </div>
+            <button class="btn btn-primary btn-block" @click="initAndConnect">연결 및 목록 불러오기</button>
+        </div>
+    </div>
+
+    <div class="input-group mb-3">
+        <input type="text" class="form-control" v-model="roomName" placeholder="방 제목 입력">
+        <div class="input-group-append">
+            <button class="btn btn-success" @click="createRoom">방 만들기</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <h4>채팅방 목록</h4>
+            <ul class="list-group mb-4">
+                <li class="list-group-item room-item"
+                    v-for="room in chatrooms" :key="room.roomId"
+                    @click="enterRoom(room)"
+                    :class="{ 'active': roomId == room.roomId }">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong>{{room.name}}</strong>
+                        <span class="badge badge-danger badge-pill" v-if="room.unreadCount > 0">{{room.unreadCount}}</span>
+                    </div>
+                    <small class="text-muted d-block text-truncate">{{room.lastMessage || '대화 없음'}}</small>
+                </li>
+            </ul>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card" v-if="roomId">
+                <div class="card-header">
+                    {{currentRoomName}} (ID: {{roomId}})
+                    <button class="btn btn-sm btn-danger float-right" @click="leaveRoomUI">목록으로</button>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-2" v-if="roomId">
+                        <button class="btn btn-sm btn-outline-secondary" @click="loadMoreMessages">
+                            ⬆️ 이전 대화 불러오기
+                        </button>
+                    </div>
+                    <div class="chat-container" id="chatBox">
+                        <div v-for="msg in messages" :key="msg.id">
+                            <div v-if="msg.type === 'SYSTEM'" class="system-msg">🔔 {{msg.message}}</div>
+                            <div v-else :class="msg.senderId == myCardId ? 'my-msg' : 'other-msg'">
+                                <strong>{{msg.senderId == myCardId ? '나' : msg.senderId}}</strong>: {{msg.message}}
+                                <br><small style="font-size:0.7em; color:gray;">{{msg.createdAt}}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" class="form-control" v-model="message" @keyup.enter="sendMessage" placeholder="메시지 입력...">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" @click="sendMessage">전송</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div v-else class="alert alert-info">
+                👈 왼쪽 목록에서 방을 선택하세요.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            myUserId: '',
+            myCardId: '',
+            token: '',
+            roomName: '',
+            chatrooms: [],
+            roomId: '',
+            currentRoomName: '',
+            messages: [],
+            message: '',
+            stompClient: null,
+            roomSubscription: null,
+            firstMessageId: null // 추가
+        },
+        methods: {
+            // ✅ [핵심 1] Authorization 헤더 생성기
+            getHeaders() {
+                return {
+                    'Authorization': `Bearer ${this.token}`
+                };
+            },
+
+            // 1. 초기화 및 연결
+            initAndConnect() {
+                if (!this.myUserId || !this.myCardId) return alert("User ID와 Card ID를 모두 입력하세요.");
+                if (!this.token) return alert("토큰을 입력하세요.");
+
+                this.loadRooms();
+                this.connectGlobal();
+            },
+
+            loadRooms() {
+                axios.get('/api/v1/chat/rooms', {
+                    params: { myCardId: this.myCardId },
+                    headers: this.getHeaders()
+                }).then(res => {
+                    this.chatrooms = res.data.data ? res.data.data : res.data;
+                });
+            },
+
+            // 2. 글로벌 소켓 연결 (알림 구독용)
+            connectGlobal() {
+                if (this.stompClient && this.stompClient.connected) return;
+
+                const socket = new SockJS('/ws-stomp');
+                this.stompClient = Stomp.over(socket);
+                this.stompClient.debug = null;
+
+                this.stompClient.connect(this.getHeaders(), frame => {
+                    console.log('🌍 소켓 연결 성공');
+
+                    // 🔥 [수정 1] 구독 주소를 서버 로그(/sub/account/...)와 똑같이 맞춤!
+                    this.stompClient.subscribe(`/sub/account/${this.myUserId}`, msg => {
+                        console.log("🔔 알림 도착!", msg.body);
+
+                        const payload = JSON.parse(msg.body);
+
+                        // 🔥 [수정 2] 서버가 type을 안 보내주므로, 내용물을 보고 판단!
+                        // "unreadCountIncrement"가 있으면 채팅 알림으로 간주
+                        if (payload.unreadCountIncrement !== undefined) {
+                            console.log("📨 채팅 목록 갱신 신호 감지!");
+                            this.handleListUpdate(payload);
+                        }
+                        // 나중에 다른 알림이 추가되면 여기서 else if로 처리
+                        else if (payload.type === 'CARD_EXCHANGE') {
+                            alert("명함 교환 성공! " + payload.message);
+                        }
+                    });
+
+                }, error => {
+                    console.error('Connection Error:', error);
+                    // alert("연결 실패! 토큰이 만료되었거나 서버 문제입니다."); // 너무 시끄러우면 주석 처리
+                });
+            },
+
+            // 3. 목록 UI 갱신 로직
+            handleListUpdate(updateData) {
+                if (updateData.targetCardId != this.myCardId) return;
+
+                const roomIndex = this.chatrooms.findIndex(r => r.roomId === updateData.roomId);
+
+                if (roomIndex !== -1) {
+                    const room = this.chatrooms[roomIndex];
+                    room.lastMessage = updateData.lastMessage;
+
+                    if (this.roomId != updateData.roomId) {
+                        room.unreadCount += updateData.unreadCountIncrement;
+                    }
+
+                    this.chatrooms.splice(roomIndex, 1);
+                    this.chatrooms.unshift(room);
+                } else {
+                    this.loadRooms();
+                }
+            },
+
+            createRoom() {
+                if (!this.roomName) return alert("방 제목 입력");
+                axios.post('/api/v1/chat/room', null, {
+                    params: { name: this.roomName, myCardId: this.myCardId },
+                    headers: this.getHeaders()
+                }).then(() => {
+                    this.roomName = '';
+                    this.loadRooms();
+                });
+            },
+
+            enterRoom(room) {
+                if (this.roomSubscription) this.roomSubscription.unsubscribe();
+
+                this.roomId = room.roomId;
+                this.currentRoomName = room.name;
+                this.messages = [];
+
+                // 이전 대화 불러오기 API
+                axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
+                    params: { myCardId: this.myCardId, size: 10 },
+                    headers: this.getHeaders()
+                }).then(res => {
+                    const data = res.data.data ? res.data.data : res.data;
+                    this.messages = data;
+                    if (this.messages.length > 0) {
+                        this.firstMessageId = this.messages[0].id;
+                    }
+                    this.scrollToBottom();
+                });
+
+                // 실시간 채팅 구독
+                if (this.stompClient && this.stompClient.connected) {
+
+                    // ✅ [핵심 3] 채팅방 구독할 때 헤더에 'roomId' 넣어주기 (StompHandler 통과용)
+                    const subHeaders = { 'roomId': String(this.roomId) };
+
+                    this.roomSubscription = this.stompClient.subscribe(`/sub/chat/room/${this.roomId}`, msg => {
+                        const recv = JSON.parse(msg.body);
+                        this.messages.push(recv);
+                        this.scrollToBottom();
+
+                        const targetRoom = this.chatrooms.find(r => r.roomId === this.roomId);
+                        if(targetRoom) targetRoom.unreadCount = 0;
+                    }, subHeaders); // 👈 헤더 추가됨
+                }
+            },
+
+            loadMoreMessages() {
+                if (!this.firstMessageId) return alert("불러올 메시지가 없습니다.");
+
+                axios.get(`/api/v1/chat/room/${this.roomId}/messages`, {
+                    params: {
+                        myCardId: this.myCardId,
+                        lastMessageId: this.firstMessageId,
+                        size: 10
+                    },
+                    headers: this.getHeaders()
+                }).then(res => {
+                    const newMessages = res.data.data ? res.data.data : res.data;
+                    if (newMessages.length === 0) {
+                        alert("더 이상 이전 대화가 없습니다.");
+                        return;
+                    }
+                    this.messages = [...newMessages, ...this.messages];
+                    this.firstMessageId = newMessages[0].id;
+                });
+            },
+
+            sendMessage() {
+                if (!this.message || !this.stompClient) return;
+                const chatMessage = {
+                    type: 'TEXT',
+                    roomId: this.roomId,
+                    senderId: this.myCardId,
+                    message: this.message,
+                };
+
+                // ✅ [핵심 4] 메시지 보낼 때도 토큰 실어 보내기 (선택사항이나 안전함)
+                this.stompClient.send("/pub/chat/message", this.getHeaders(), JSON.stringify(chatMessage));
+                this.message = '';
+            },
+
+            leaveRoomUI() {
+                if (this.roomSubscription) this.roomSubscription.unsubscribe();
+                this.roomId = '';
+                this.loadRooms();
+            },
+
+            scrollToBottom() {
+                setTimeout(() => {
+                    const container = document.getElementById('chatBox');
+                    if (container) container.scrollTop = container.scrollHeight;
+                }, 100);
+            }
+        }
+    });
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ package com.tikit.backend.domain.auth.service;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.security.RefreshTokenStore;
+import com.tikit.backend.domain.auth.dto.TokenPair;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -55,7 +56,7 @@ public class TokenService {
     @Transactional
     public TokenPair issue(User user) {
         if (user == null || user.getUserId() == null || user.getLoginId() == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "TOKEN_ISSUE_INVALID_USER");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
         }
 
         // rotate: 기존 refresh 제거
@@ -84,17 +85,17 @@ public class TokenService {
         }
 
         RefreshTokenStore.StoredRefreshToken rt = refreshTokenStore.findByToken(refreshToken)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "INVALID_REFRESH"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "invalid"));
 
         if (rt.revoked()) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "REVOKED_REFRESH");
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "revoked");
         }
         if (rt.expiredAt().isBefore(LocalDateTime.now())) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "EXPIRED_REFRESH");
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "refreshToken", "expired");
         }
 
         User user = userRepository.findById(rt.userId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "REFRESH_USER_NOT_FOUND"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_UNAUTHORIZED, "user", "not_found"));
 
         refreshTokenStore.deleteByUserId(user.getUserId());
         return issue(user);
@@ -108,7 +109,7 @@ public class TokenService {
     @Transactional
     public void logout(Long userId) {
         if (userId == null) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "LOGOUT_INVALID_USER");
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "user", "invalid");
         }
         refreshTokenStore.deleteByUserId(userId);
     }
@@ -133,12 +134,4 @@ public class TokenService {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
-
-    /**
-     * 내부 토큰 쌍 DTO(서비스 내부 표준).
-     *
-     * @param accessToken access token(JWT)
-     * @param refreshToken refresh token
-     */
-    public record TokenPair(String accessToken, String refreshToken, long accessTokenExpiresIn, long refreshTokenExpiresIn) {}
 }

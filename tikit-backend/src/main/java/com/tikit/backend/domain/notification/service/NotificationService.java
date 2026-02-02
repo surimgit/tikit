@@ -12,6 +12,7 @@ import com.tikit.backend.domain.notification.repository.NotificationRepository;
 import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ import java.util.Map;
  * 알림 저장 및 전송 서비스
  * <p>처리순서 : db저장 -> WS 전송 -> FCM전송</p>
  * */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
@@ -43,7 +45,7 @@ public class NotificationService {
     @Transactional
     public void notifyUser(long userId, NotificationType type, String title, String message, String relatedUrl){
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userID","not found"));
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND,"userId", "not_found"));
 
         NotificationEntity saved = notificationRepository.save(
                 NotificationEntity.builder()
@@ -56,6 +58,8 @@ public class NotificationService {
                         .createdAt(LocalDateTime.now())
                         .build()
         );
+        log.info("NOTI_DB_OK userId={}, type={}, notificationId={}, relatedUrl={}",
+                userId, type, saved.getNotificationId(), relatedUrl);
 
         NotificationPayload payload = new NotificationPayload(
                 saved.getNotificationId(),
@@ -72,6 +76,7 @@ public class NotificationService {
                 "/queue/notifications",
                 payload
         );
+        log.info("NOTI_WS_SEND userId={}, notificationId={}", userId, saved.getNotificationId());
 
         //FCM 전송
         if(user.getFcmToken() != null && !user.getFcmToken().isBlank()){
@@ -83,7 +88,11 @@ public class NotificationService {
             }
             try{
                 String messageId = fcmService.sendToToken(user.getFcmToken(),title,message,data);
+                log.info("NOTI_FCM_OK userId={}, notificationId={}, messageId={}",
+                        userId, saved.getNotificationId(), messageId);
             }catch(ApiException e){
+                log.warn("NOTI_FCM_FAIL userId={}, notificationId={}, cause={}",
+                        userId, saved.getNotificationId(), e.getMessage());
                 if(e.getCause() instanceof FirebaseMessagingException fme){
                     if(fme.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED){
                         user.changeFcmToken(null);
@@ -91,6 +100,9 @@ public class NotificationService {
                 }
                 throw e;
             }
+        } else{
+            log.info("NOTI_FCM_SKIP userId={}, notificationId={}, reason=no_token",
+                    userId, saved.getNotificationId());
         }
     }
 }

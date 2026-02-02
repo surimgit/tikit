@@ -22,11 +22,14 @@ RUN gradle clean bootJar -x test --no-daemon
 # --- 실행 단계 (Runtime Stage) ---
 FROM eclipse-temurin:21-jre-jammy
 
+# ★ 이 두 줄을 반드시 추가하십시오! ★
+RUN apt-get update && apt-get install -y curl
+
 WORKDIR /app
 
 # 7. [수정] 명확한 파일명 복사
 # 빌드 과정에서 bootJar를 썼으므로 실행 가능한 jar 하나만 생성됩니다.
-# COPY --from=builder /app/build/libs/*.jar app.jar (이제 안전함)
+# COPY --from=builder /app/build/libs/*.jar app.jar (이제 안전)
 COPY --from=builder /app/build/libs/*.jar app.jar
 
 # 8. 실행 명령어

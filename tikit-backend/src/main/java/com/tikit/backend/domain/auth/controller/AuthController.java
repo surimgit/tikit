@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -26,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
 /**
  * Auth API 컨트롤러.
  *
- * <p>회원가입/로그인/토큰 재발급/로그아웃 및 소셜 로그인 엔드포인트를 제공한다.</p>
+ * <p>회원가입/로그인/토큰 재발급/로그아웃/소셜 로그인 관련 엔드포인트를 제공한다.</p>
  */
 @Tag(name = "Auth", description = "회원가입/로그인/토큰/소셜 로그인 API")
 @RestController
@@ -38,9 +39,9 @@ public class AuthController {
     private final AuthService authService;
 
     /**
-     * AUTH-01 회원가입.
+     * AUTH-01 일반 회원가입.
      *
-     * <p>loginId/email/phoneNumber 중복을 검사하고 계정을 생성한다.</p>
+     * <p>loginId/email/phoneNumber 중복 여부를 확인하고 계정을 생성한다.</p>
      */
     @SecurityRequirement(name = "")
     @Operation(
@@ -51,15 +52,33 @@ public class AuthController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = SignUpResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = SignUpResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"userId\":12,\"loginId\":\"minsu\",\"email\":\"minsu@sample.com\",\"name\":\"김민수\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"phoneNumber\",\"reason\":\"duplicate\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409", description = "중복",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"loginId\",\"reason\":\"duplicate\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/signup")
@@ -82,15 +101,33 @@ public class AuthController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = TokenPair.class))
+                    content = @Content(
+                            schema = @Schema(implementation = TokenPair.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"accessToken\":\"eyJ...\",\"refreshToken\":\"r1...\",\"accessTokenExpiresIn\":3600,\"refreshTokenExpiresIn\":1209600}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"loginId\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\",\"errors\":[{\"field\":\"password\",\"reason\":\"mismatch\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/login")
@@ -112,15 +149,33 @@ public class AuthController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = TokenPair.class))
+                    content = @Content(
+                            schema = @Schema(implementation = TokenPair.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"accessToken\":\"eyJ...\",\"refreshToken\":\"r1...\",\"accessTokenExpiresIn\":3600,\"refreshTokenExpiresIn\":1209600}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"refreshToken\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "토큰 만료/위조/폐기",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\",\"errors\":[{\"field\":\"refreshToken\",\"reason\":\"expired\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/refresh")
@@ -141,17 +196,29 @@ public class AuthController {
      */
     @Operation(
             summary = "로그아웃",
-            description = "현재 사용자 refresh 토큰을 전부 폐기한다.",
+            description = "현재 사용자의 refresh 토큰을 모두 폐기한다.",
             operationId = "AUTH-04",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200", description = "성공"
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"success\":true,\"data\":null}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             )
     })
     @PostMapping("/logout")
@@ -174,22 +241,40 @@ public class AuthController {
      */
     @Operation(
             summary = "아이디 찾기",
-            description = "이름+휴대폰 번호로 마스킹된 이메일을 반환한다.",
+            description = "이름+전화번호로 마스킹된 이메일을 반환한다.",
             operationId = "AUTH-05"
     )
     @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = FindIdResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = FindIdResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"emailMasked\":\"mi***@sample.com\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "사용자 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             )
     })
     @PostMapping("/find-id")
@@ -198,28 +283,46 @@ public class AuthController {
     }
 
     /**
-     * AUTH-06 비밀번호 재설정.
+     * AUTH-06 비밀번호 초기화.
      *
-     * <p>이메일/이름/휴대폰 번호를 검증한 뒤 새 비밀번호로 변경한다.</p>
+     * <p>이메일/이름/전화번호를 검증한 후 비밀번호를 변경한다.</p>
      */
     @Operation(
-            summary = "비밀번호 재설정",
-            description = "이메일+이름+휴대폰 번호를 검증 후 비밀번호를 변경한다.",
+            summary = "비밀번호 초기화",
+            description = "이메일/이름/전화번호를 검증 후 비밀번호를 변경한다.",
             operationId = "AUTH-06"
     )
     @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = SimpleResultResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = SimpleResultResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"result\":\"OK\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "사용자 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             )
     })
     @PostMapping("/password/reset")
@@ -231,7 +334,7 @@ public class AuthController {
     /**
      * AUTH-07 카카오 로그인 시작.
      *
-     * <p>카카오 authorize URL로 302 리다이렉트한다.</p>
+     * <p>카카오 authorize URL로 302 redirect한다.</p>
      */
     @Operation(
             summary = "카카오 로그인 시작",
@@ -257,22 +360,34 @@ public class AuthController {
     /**
      * AUTH-08 카카오 콜백 처리.
      *
-     * <p>인가코드를 처리하고 TokenPair를 JSON으로 반환한다.</p>
+     * <p>인가 코드를 처리하고 TokenPair를 JSON으로 반환한다.</p>
      */
     @Operation(
             summary = "카카오 콜백 처리",
-            description = "인가코드를 처리하고 TokenPair JSON을 반환한다.",
+            description = "인가 코드를 처리하고 TokenPair JSON을 반환한다.",
             operationId = "AUTH-08"
     )
     @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = KakaoCallbackResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = KakaoCallbackResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"accessToken\":\"eyJ...\",\"refreshToken\":\"r2...\",\"accessTokenExpiresIn\":3600,\"refreshTokenExpiresIn\":1209600,\"user\":{\"userId\":12,\"provider\":\"KAKAO\"}}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "oauth_error",
+                                    value = "{\"code\":\"ERR_OAUTH_KAKAO\",\"message\":\"카카오 로그인 실패\",\"errors\":[{\"field\":\"kakao\",\"reason\":\"invalid_user\"}]}"
+                            )
+                    )
             )
     })
     @GetMapping("/oauth/kakao/callback")
@@ -284,33 +399,58 @@ public class AuthController {
     ) {
         return ApiResponse.ok(authService.handleKakaoCallback(code, state, error, error_description));
     }
+
     /**
      * AUTH-09 카카오 토큰 교환(모바일).
      *
-     * <p>idToken 또는 accessToken을 받아 우리 서비스 토큰을 발급한다.</p>
+     * <p>idToken 또는 accessToken을 받아 내부 토큰을 발급한다.</p>
      */
     @Operation(
             summary = "카카오 토큰 교환(모바일)",
-            description = "idToken 또는 accessToken으로 우리 서비스 TokenPair를 발급한다.",
+            description = "idToken 또는 accessToken으로 내부 TokenPair를 발급한다.",
             operationId = "AUTH-09"
     )
     @SecurityRequirement(name = "")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = KakaoTokenExchangeResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = KakaoTokenExchangeResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"accessToken\":\"eyJ...\",\"refreshToken\":\"r1...\",\"accessTokenExpiresIn\":3600,\"refreshTokenExpiresIn\":1209600,\"user\":{\"userId\":12,\"provider\":\"KAKAO\"}}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "카카오 인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\",\"errors\":[{\"field\":\"kakao\",\"reason\":\"kakao_userinfo_missing\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "500", description = "서버 오류",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "internal",
+                                    value = "{\"code\":\"ERR_INTERNAL\",\"message\":\"서버 오류\"}"
+                            )
+                    )
             )
     })
     @PostMapping("/oauth/kakao/token")

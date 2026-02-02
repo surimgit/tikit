@@ -36,24 +36,67 @@ services:
 
   # [개발용 Backend]
   # 보안 핵심: API도 외부 노출 차단. 터널링 필수.
-  # 포트: 8081 사용
-  backend-dev:
-    # 개발용 스프링 컨테이너에서 직접 CI/CD를 수행하기 위해 백엔드 이미지 build
+  # -------------------------------------------------------
+  # [Blue Backend] : 기본 포트 8081
+  # -------------------------------------------------------
+  backend-dev-blue:
+    # 이미지를 명시하여 Blue/Green이 동일한 이미지를 공유하도록 함
+    image: tikit-backend-dev:latest
     build:
       context: ./tikit-backend
       dockerfile: Dockerfile
-    container_name: tikit-backend-dev
+    container_name: tikit-backend-dev-blue
     env_file: ./.env
     environment:
       - JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8
       - SPRING_PROFILES_ACTIVE=dev
-      - DB_HOST=db-dev                
+      - DB_HOST=db-dev
       - DB_NAME=tikit_dev
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
-      - REDIS_HOST=redis-dev       
+      - REDIS_HOST=redis-dev
+      - SERVER_FORWARD_HEADERS_STRATEGY=native
+      - SERVER_PORT=8080 
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - CDN_URL=https://dnmsu2spha214.cloudfront.net
+      - S3_BUCKET_NAME=tikit-user-images
     ports:
-      - "127.0.0.1:8081:8080"
+      - "127.0.0.1:8081:8080" # 호스트의 8081을 컨테이너 8080에 연결
+    depends_on:
+      - db-dev
+      - redis-dev
+    networks:
+      - tikit-network-dev
+    restart: always
+
+  # -------------------------------------------------------
+  # [Green Backend] : 교체 포트 8082
+  # -------------------------------------------------------
+  backend-dev-green:
+    image: tikit-backend-dev:latest
+    # build 컨텍스트는 동일함
+    build:
+      context: ./tikit-backend
+      dockerfile: Dockerfile
+    container_name: tikit-backend-dev-green
+    env_file: ./.env
+    environment:
+      - JAVA_TOOL_OPTIONS=-Dfile.encoding=UTF-8
+      - SPRING_PROFILES_ACTIVE=dev
+      - DB_HOST=db-dev
+      - DB_NAME=tikit_dev
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - REDIS_HOST=redis-dev
+      - SERVER_FORWARD_HEADERS_STRATEGY=native
+      - SERVER_PORT=8080
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - CDN_URL=https://dnmsu2spha214.cloudfront.net
+      - S3_BUCKET_NAME=tikit-user-images
+    ports:
+      - "127.0.0.1:8082:8080" # 호스트의 8082를 컨테이너 8080에 연결
     depends_on:
       - db-dev
       - redis-dev
@@ -74,7 +117,8 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-      - backend-dev
+      - backend-dev-blue
+      - backend-dev-green
     networks:
       - tikit-network-dev
     restart: always

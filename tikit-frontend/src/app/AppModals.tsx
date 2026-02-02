@@ -15,6 +15,7 @@ import { NotificationCenter } from '@/components/NotificationCenter';
 import { MyCardDetail } from '@/components/MyCardDetail';
 import { SharedWithList } from '@/components/SharedWithList';
 import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
+import { NFCExchangeModal } from '@/components/NFCExchangeModal';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
 
 interface AppModalsProps {
@@ -279,6 +280,17 @@ export const AppModals: React.FC<AppModalsProps> = ({
           isRefreshing={isRefreshingMyInfo}
           onRefresh={onRefreshMyInfo}
         />
+      </Modal>
+
+      {/* NFC 교환 모달 (이중 모달 방지: View 컴포넌트) */}
+      <Modal visible={modal.type === 'NFC_EXCHANGE'} animationType="fade" transparent={true}>
+        {modal.type === 'NFC_EXCHANGE' && modal.payload?.session && modal.payload?.partnerCard && (
+          <NFCExchangeModal
+            session={modal.payload.session}
+            partnerCard={modal.payload.partnerCard}
+            onCancel={() => dispatch({ type: 'CLOSE_NFC_EXCHANGE_MODAL' })}
+          />
+        )}
       </Modal>
     </>
   );

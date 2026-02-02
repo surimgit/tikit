@@ -2,6 +2,7 @@ package com.tikit.backend.common.handler;
 
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.domain.chat.repository.ChatParticipantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -30,6 +31,7 @@ import java.util.Map;
 public class StompHandler implements ChannelInterceptor {
 
     private final JwtDecoder jwtDecoder;
+    private final ChatParticipantRepository chatParticipantRepository;
 
     @Override
     public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
@@ -67,6 +69,32 @@ public class StompHandler implements ChannelInterceptor {
             }
         }
 
+        else if(StompCommand.SUBSCRIBE.equals(accessor.getCommand())){
+            String destination = accessor.getDestination();
+
+            // Todo
+            if(destination != null && destination.startsWith("/queue/notification")){
+
+                return message;
+            }
+
+            String roomId = accessor.getFirstNativeHeader("roomId");
+
+            String userIdStr = (String) accessor.getSessionAttributes().get("userId");
+
+            if(roomId != null && userIdStr != null){
+                Long userId = Long.parseLong(userIdStr);
+                Long rId = Long.parseLong(roomId);
+
+                boolean isMember = chatParticipantRepository.existsByRoomIdAndUserId(rId, userId);
+
+                if(!isMember){
+                    log.error("권한 없음: roomId={}, userId={}", rId, userId);
+                    throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
+                }
+                log.info("채팅방 입장 허용 : roomId={}, userId={}", rId, userId);
+            }
+        }
         return message;
     }
 }
