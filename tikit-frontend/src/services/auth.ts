@@ -50,7 +50,7 @@ export const handleKakaoCallback = (params?: HandleKakaoCallbackParams) =>
 export const signUp = (data: SignUpRequest) =>
   apiFetch<SignUpResponse>("/api/v1/auth/signup", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -58,7 +58,7 @@ export const signUp = (data: SignUpRequest) =>
 export const refreshToken = (data: RefreshRequest) =>
   apiFetch<TokenPair>("/api/v1/auth/refresh", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -66,7 +66,7 @@ export const refreshToken = (data: RefreshRequest) =>
 export const resetPassword = (data: PasswordResetRequest) =>
   apiFetch<SimpleResultResponse>("/api/v1/auth/password/reset", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -74,7 +74,7 @@ export const resetPassword = (data: PasswordResetRequest) =>
 export const exchangeKakaoToken = (data: KakaoTokenExchangeRequest) =>
   apiFetch<KakaoTokenExchangeResponse>("/api/v1/auth/kakao/exchange-token", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -89,7 +89,7 @@ export const logout = () =>
 export const login = (data: LoginRequest) =>
   apiFetch<LoginResponse>("/api/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -97,5 +97,5 @@ export const login = (data: LoginRequest) =>
 export const findId = (data: FindIdRequest) =>
   apiFetch<FindIdResponse>("/api/v1/auth/find-id", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: data,
   });

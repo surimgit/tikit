@@ -18,5 +18,5 @@ export const createExchangeSession = (accessToken: string, data: ExchangeSession
   apiFetch<ExchangeSessionCreateResponse>('/api/v1/exchange/sessions', {
     method: 'POST',
     accessToken,
-    body: JSON.stringify(data),
+    body: data,
   });
