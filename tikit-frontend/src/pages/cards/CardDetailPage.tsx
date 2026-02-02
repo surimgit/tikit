@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { fetchMyCardDetail, updateMyCard, deleteMyCard } from '@/services/mycard';
 import type { MyCardDetailResponse, MyCardPatchRequest } from '@/types/mycard';
 import { isSuccess } from '@/utils/http';
+import { cardDetailStyles as styles } from '@/styles/cardDetail.styles';
 
 interface CardDetailPageProps {
   accessToken: string | null;
@@ -107,7 +109,7 @@ export function CardDetailPage({ accessToken, cardId, onBack, onDeleted, onUpdat
 
   if (loading) {
     return (
-      <View style={[styles.container, { backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color="#3B82F6" />
         <Text style={{ color: '#9CA3AF', marginTop: 12 }}>명함 불러오는 중...</Text>
       </View>
@@ -116,7 +118,7 @@ export function CardDetailPage({ accessToken, cardId, onBack, onDeleted, onUpdat
 
   if (!card) {
     return (
-      <View style={[styles.container, { backgroundColor: '#111827', justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <Text style={{ color: '#9CA3AF' }}>명함을 찾을 수 없습니다</Text>
         <TouchableOpacity onPress={onBack} style={{ marginTop: 16, padding: 12, backgroundColor: '#3B82F6', borderRadius: 8 }}>
           <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>← 뒤로</Text>
@@ -126,14 +128,14 @@ export function CardDetailPage({ accessToken, cardId, onBack, onDeleted, onUpdat
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111827' }]}>
+    <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Text style={styles.backText}>← 뒤로</Text>
+        <TouchableOpacity onPress={onBack}>
+          <Feather name="arrow-left" size={24} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={[styles.title, { color: '#FFFFFF' }]}>명함 상세</Text>
-        <TouchableOpacity onPress={() => setEditing(!editing)} style={styles.backButton}>
-          <Text style={[styles.backText, { color: editing ? '#10B981' : '#3B82F6' }]}>
+        <Text style={styles.title}>명함 상세</Text>
+        <TouchableOpacity onPress={() => setEditing(!editing)}>
+          <Text style={{ color: editing ? '#10B981' : '#3B82F6', fontSize: 16, fontWeight: '600' }}>
             {editing ? '취소' : '수정'}
           </Text>
         </TouchableOpacity>
@@ -335,50 +337,3 @@ export function CardDetailPage({ accessToken, cardId, onBack, onDeleted, onUpdat
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#1F2937',
-  },
-  backButton: { padding: 8 },
-  backText: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
-  title: { fontSize: 18, fontWeight: 'bold' },
-  content: { flex: 1, padding: 20 },
-  card: { borderRadius: 16, padding: 24, gap: 12 },
-  name: { fontSize: 28, fontWeight: 'bold' },
-  position: { fontSize: 18, marginTop: 4 },
-  company: { fontSize: 16 },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#374151',
-  },
-  infoIcon: { fontSize: 20 },
-  infoText: { fontSize: 16, flex: 1 },
-  label: {
-    color: '#9CA3AF',
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: '#111827',
-    color: '#FFFFFF',
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#374151',
-    fontSize: 16,
-  },
-});

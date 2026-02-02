@@ -42,7 +42,7 @@ export default function App() {
 
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useKakaoAuth();
-  const { myCards, setMyCards, setMainCard } = useMyCards(isLoggedIn, accessToken);
+  const { myCards, setMyCards, setMainCard, loadMyCards, isLoading: isLoadingMyCards } = useMyCards(isLoggedIn, accessToken);
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
 
@@ -220,6 +220,15 @@ export default function App() {
   //   return <SplashScreen onComplete={() => setShowSplash(false)} />;
   // }
 
+  // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
+  if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
+    return (
+      <View style={styles.container}>
+        <SplashScreen onComplete={() => {}} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
@@ -254,6 +263,11 @@ export default function App() {
           onMarkAsRead={(id: number) => markAsRead(id)}
           onMarkAllAsRead={markAllAsRead}
           onLoginSuccess={handleLoginSuccess}
+          onRefreshMyCards={() => {
+            if (accessToken) {
+              loadMyCards(accessToken);
+            }
+          }}
         />
       </View>
 

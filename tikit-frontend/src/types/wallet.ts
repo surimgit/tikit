@@ -11,6 +11,13 @@ export interface WalletDeleteResponse {
 }
 
 
+// 명함첩 복구 응답
+export interface WalletRestoreResponse {
+  cardId: number; // int64
+  occurredAt: string;
+}
+
+
 // 휴지통 목록 조회 응답
 // ApiResponse<WalletTrashListResponse>의 data 필드
 export interface WalletTrashListResponse {

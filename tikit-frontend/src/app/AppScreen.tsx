@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AppState } from './state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
@@ -7,8 +7,7 @@ import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 // 화면 컴포넌트들
 import { MainLandingPage } from '@/pages/landing/MainLandingPage';
 import { PasswordResetScreen } from '@/screens/auth/PasswordResetScreen';
-// import { SignupScreen } from '@/screens/SignupScreen';
-import { SignupScreen } from '@/screens/auth/SignupScreen';
+import { SignupPage } from '@/pages/auth/SignupPage';
 // import { CardDetail } from '@/screens/CardDetail';
 import { CardDetail } from '@/screens/wallet/CardDetail';
 // import { NFCExchangeInitiation } from '@/screens/NFCExchangeInitiation';
@@ -21,6 +20,7 @@ import { NotificationFeed } from '@/screens/social/NotificationFeed';
 import MapView from '@/screens/map/MapView';
 
 import { MyCardsCollection } from '@/screens/MyCardsCollection';
+import { MyCardsPage } from '@/pages/cards/MyCardsPage';
 import { ChatRoomScreen } from '@/screens/ChatRoomScreen';
 
 // import { MyInfoScreen } from '@/screens/MyInfoScreen';
@@ -28,7 +28,8 @@ import { MyInfoScreen } from '@/screens/profile/MyInfoScreen';
 import { FindIdScreen } from '@/screens/auth/FindIdScreen';
 
 import { ContactsList } from '@/screens/home/ContactsList';
-import ExchangeFlow from '@/components/exchange/ExchangeFlow';
+import ExchangeFlow from '@/components/ExchangeFlow';
+import { CardDetailPage } from '@/pages/cards/CardDetailPage';
 // import { MyCardsCollection } from '@/screens/wallet/MyCardsCollection';
 
 // 아래는 검증 필요
@@ -40,7 +41,6 @@ import { NoticesPage } from '@/components/sidebar/NoticesPage';
 import { SettingsPage } from '@/components/sidebar/SettingsPage';
 import { UserGuidePage } from '@/components/sidebar/UserGuidePage';
 import FindIdPwModal from '@/components/auth/FindIdPwModal';
-import SignupModal from '@/components/auth/SignupModal';
 
 
 
@@ -69,6 +69,7 @@ interface AppScreenProps {
   onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void;
   onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
+  onRefreshMyCards: () => void;
   // incoming changes 검증 필요
   handleLogout: () => Promise<boolean>;
 }
@@ -97,8 +98,15 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   onMarkAsRead,
   onMarkAllAsRead,
   onLoginSuccess,
+  onRefreshMyCards,
 }) => {
   const { screen, modal } = state;
+
+  useEffect(() => {
+    if (screen.currentView === 'exchange' && (!myCards || myCards.length === 0)) {
+      onRefreshMyCards();
+    }
+  }, [screen.currentView, myCards?.length, onRefreshMyCards]);
 
   // 선택된 명함 상세보기
   if (screen.selectedCard) {
@@ -130,9 +138,11 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     }
     if (modal.type === 'SIGNUP') {
       return (
-        <SignupModal
-          visible={modal.type === 'SIGNUP'}
-          onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+        <SignupPage
+          onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+          onSignupSuccess={async () => {
+            dispatch({ type: 'OPEN_MODAL', modal: 'NONE' });
+          }}
         />
       );
     }
@@ -171,6 +181,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           myUserId={userInfo?.userId}
           accessToken={accessToken || undefined}
           onLogout={handleLogout}
+          onRefreshMyCards={onRefreshMyCards}
         />
       );
 
@@ -190,15 +201,29 @@ export const AppScreen: React.FC<AppScreenProps> = ({
 
     case 'mycards':
       return (
-        <MyCardsCollection
-          myCards={myCards}
-          onAddCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
-          onEditCard={() => {}}
-          onDeleteCard={onDeleteMyCard}
-          onViewCard={(index) => {
-            // 1. 먼저 선택된 명함 저장
-            dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index });
-            // 2. 그다음 모달 열기 (이미 위에서 modal.type = 'MYCARD_DETAIL'로 설정됨)
+        <MyCardsPage
+          cards={myCards}
+          onClose={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
+          onCardPress={(cardId) => {
+            dispatch({ type: 'NAVIGATE', view: 'mycard_detail', payload: { cardId } });
+          }}
+          onCreateCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
+          accessToken={accessToken || null}
+        />
+      );
+
+    case 'mycard_detail':
+      return (
+        <CardDetailPage
+          accessToken={accessToken}
+          cardId={screen.payload?.cardId || 0}
+          onBack={() => dispatch({ type: 'NAVIGATE', view: 'mycards' })}
+          onDeleted={() => {
+            onRefreshMyCards();
+            dispatch({ type: 'NAVIGATE', view: 'mycards' });
+          }}
+          onUpdated={() => {
+            onRefreshMyCards();
           }}
         />
       );
