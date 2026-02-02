@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
-import com.tikit.backend.domain.pass.pass.dto.PassTicketPayload;
 import com.tikit.backend.domain.pass.pass.dto.PassTokenPayload;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -17,7 +16,6 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 
@@ -32,64 +30,12 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class PassRedisService {
 
-    private static final String TICKET_PREFIX = "pass:ticket:";
     private static final String TOKEN_PREFIX = "pass:token:";
     private static final String GROUP_SET_PREFIX = "pass:group:";
 
 
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
-
-    /**
-     * 티켓 발급 후 Redis 저장
-     *
-     * @param payload 티켓 페이로드
-     * @param ttl     티켓 TTL
-     * @return 발급된 ticketId
-     *
-     */
-    public String issueTicket(PassTicketPayload payload, Duration ttl) {
-        if (payload == null || ttl == null || ttl.isZero() || ttl.isNegative()) {
-            throw new ApiException(ErrorCode.ERR_VALIDATION, "ticket", "invalid");
-        }
-
-        String ticketId = UUID.randomUUID().toString().replace("-", "");
-        LocalDateTime expiresAt = LocalDateTime.now().plusSeconds(ttl.getSeconds());
-        PassTicketPayload stored = new PassTicketPayload(
-                payload.issuerUserId(),
-                payload.cardId(),
-                payload.groupId(),
-                payload.startAt(),
-                payload.endAt(),
-                payload.isMaster(),
-                expiresAt
-        );
-
-        String key = TICKET_PREFIX + ticketId;
-        stringRedisTemplate.opsForValue().set(key, writeJson(stored), ttl);
-        return ticketId;
-    }
-
-    /**
-     * 티켓을 1회성으로 rate시켜준다.
-     *
-     * @param ticketId 티켓 ID
-     * @return 티켓 페이로드(없으면 empty)
-     * */
-    public Optional<PassTicketPayload> consumeTicket(String ticketId) {
-        if(ticketId == null || ticketId.isBlank()){
-            throw new ApiException(ErrorCode.ERR_VALIDATION,"ticketId","empty");
-        }
-
-        String key = TICKET_PREFIX + ticketId;
-        String json = stringRedisTemplate.opsForValue().get(key);
-        if(json == null){
-            return Optional.empty();
-        }
-
-        stringRedisTemplate.delete(key);
-        return Optional.of(readJson(json, PassTicketPayload.class));
-    }
 
     /**
      * 출입 토큰 저장
@@ -205,7 +151,7 @@ public class PassRedisService {
     }
 
     //Json 읽기
-    private <T > T readJson(String json, Class < T > type) {
+    private <T > T readJson(String json, Class <T> type) {
         try {
             return objectMapper.readValue(json, type);
         } catch (JsonProcessingException e) {

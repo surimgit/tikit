@@ -4,10 +4,6 @@ import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.pass.pass.dto.PassTicketExchangeRequest;
-import com.tikit.backend.domain.pass.pass.dto.PassTicketExchangeResponse;
-import com.tikit.backend.domain.pass.pass.dto.PassTicketIssueRequest;
-import com.tikit.backend.domain.pass.pass.dto.PassTicketIssueResponse;
 import com.tikit.backend.domain.pass.pass.dto.PassVerifyRequest;
 import com.tikit.backend.domain.pass.pass.dto.PassVerifyResponse;
 import com.tikit.backend.domain.pass.pass.service.PassService;
@@ -18,12 +14,10 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,150 +33,6 @@ import org.springframework.web.bind.annotation.*;
 public class PassController {
 
     private final PassService passService;
-
-    /**
-     * PASS-01 출입 티켓 발급.
-     *
-     * <p>발급자는 그룹 소유자(기기 등록자)만 가능하다.</p>
-     */
-    @Operation(
-            summary = "출입 티켓 발급",
-            description = "소유자가 출입 티켓을 발급한다. (티켓 유효기간은 서버의 TICKET_TTL로 관리됨)",
-    operationId = "PASS-01",
-    security = { @SecurityRequirement(name = "bearerAuth") }
-    )
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200", description = "성공",
-                    content = @Content(
-                            schema = @Schema(implementation = PassTicketIssueResponse.class),
-                            examples = @ExampleObject(
-                                    name = "success",
-                                    value = "{\"ticketId\":\"a3f1b8c2d9e44c8aa1e2f9c3b4d5e6f7\",\"expiresAt\":\"2026-01-31T12:30:00\"}"
-                    )
-            )
-        ),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                responseCode = "400", description = "요청값 검증 실패",
-                content = @Content(
-                        schema = @Schema(implementation = ErrorResponse.class),
-                        examples = @ExampleObject(
-                                name = "validation",
-                                value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"cardId\",\"reason\":\"required\"}]}"
-                        )
-                )
-        ),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                responseCode = "401", description = "인증 실패",
-                content = @Content(
-                        schema = @Schema(implementation = ErrorResponse.class),
-                        examples = @ExampleObject(
-                                name = "unauthorized",
-                                value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 /토큰 만료\"}"
-                        )
-                )
-        ),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                responseCode = "403", description = "권한 없음",
-                content = @Content(
-                        schema = @Schema(implementation = ErrorResponse.class),
-                        examples = @ExampleObject(
-                                name = "forbidden",
-                                value = "{\"code\":\"ERR_FORBIDDEN\",\"message\":\"권한 없음\",\"errors\":[{\"field\":\"groupId\",\"reason\":\"not_owner\"}]}"
-                        )
-                )
-        ),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                responseCode = "404", description = "대상 없음",
-                content = @Content(
-                        schema = @Schema(implementation = ErrorResponse.class),
-                        examples = @ExampleObject(
-                                name = "not_found",
-                                value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"groupId\",\"reason\":\"not_found\"}]}"
-                        )
-                )
-        )
-    })
-    @PostMapping("/tickets")
-    public ApiResponse<PassTicketIssueResponse> issueTicket(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody PassTicketIssueRequest req
-    ) {
-        long userId = parseUserId(jwt);
-        return ApiResponse.ok(passService.issueTicket(userId, req));
-    }
-
-    /**
-     * PASS-02 티켓 교환(출입 토큰 발급).
-     *
-     * <p>티켓은 1회성으로 소비되며, 만료되었거나 이미 사용된 티켓은 실패한다.</p>
-     */
-    @Operation(
-            summary = "티켓 교환",
-            description = "ticketId로 출입 토큰(nfcUuid)을 발급한다.",
-            operationId = "PASS-02",
-            security = { @SecurityRequirement(name = "bearerAuth") }
-    )
-    @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "200", description = "성공",
-                    content = @Content(
-                            schema = @Schema(implementation = PassTicketExchangeResponse.class),
-                            examples = @ExampleObject(
-                                    name = "success",
-                                    value = "{\"nfcUuid\":\"NFC-UUID-XYZ\",\"startAt\":\"2026-01-31T12:00:00\",\"endAt\":\"2026-02-01T12:00:00\",\"groupId\":2001}"
-                            )
-                    )
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    name = "validation",
-                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"ticketId\",\"reason\":\"empty\"}]}"
-                            )
-                    )
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "401", description = "인증 실패",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    name = "unauthorized",
-                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
-                            )
-                    )
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "403", description = "권한 없음",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    name = "forbidden",
-                                    value = "{\"code\":\"ERR_FORBIDDEN\",\"message\":\"권한 없음\",\"errors\":[{\"field\":\"ticketId\",\"reason\":\"not_owner\"}]}"
-                            )
-                    )
-            ),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(
-                    responseCode = "404", description = "티켓 만료/없음",
-                    content = @Content(
-                            schema = @Schema(implementation = ErrorResponse.class),
-                            examples = @ExampleObject(
-                                    name = "not_found",
-                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"ticketId\",\"reason\":\"expired_or_invalid\"}]}"
-                            )
-                    )
-            )
-    })
-    @PostMapping("/tickets/exchange")
-    public ApiResponse<PassTicketExchangeResponse> exchangeTicket(
-            @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody PassTicketExchangeRequest req
-    ) {
-        long userId = parseUserId(jwt);
-        return ApiResponse.ok(passService.exchangeTicket(userId, req));
-    }
 
     /**
      * PASS-03 태깅 검증.
