@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, Button, StyleSheet } from 'react-native';
+import { Modal, View, Text, Button } from 'react-native';
+import { nfcScreenStyles as styles } from '@/styles/nfcScreen.styles';
 
 interface NFCScreenProps {
   visible: boolean;
@@ -27,28 +28,3 @@ export function NFCScreen({ visible, onClose, step, partnerCard, onComplete }: N
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: 'white',
-  },
-  step: {
-    fontSize: 16,
-    marginBottom: 10,
-    color: 'white',
-  },
-  partnerCard: {
-    fontSize: 16,
-    marginBottom: 20,
-    color: 'white',
-  },
-});

@@ -2,15 +2,14 @@ import React from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TouchableOpacity,
   FlatList,
   Alert,
-  Dimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
+import { myCardsCollectionStyles as styles, CARD_WIDTH, CARD_ASPECT_RATIO } from '@/styles/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
   myCards: Partial<BusinessCard>[];
@@ -20,12 +19,6 @@ interface MyCardsCollectionProps {
   onViewCard: (index: number) => void;
   theme?: 'dark' | 'light' | 'otaku';
 }
-
-// 화면 너비 계산 (2열 그리드 간격 조정을 위해)
-const { width } = Dimensions.get('window');
-const SPACING = 16;
-const CARD_WIDTH = (width - SPACING * 3) / 2; // (화면너비 - 패딩총합) / 2
-const CARD_ASPECT_RATIO = 1.58; // 일반적인 명함 비율 (세로형)
 
 export function MyCardsCollection({
   myCards,
@@ -209,111 +202,3 @@ export function MyCardsCollection({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    padding: 16,
-    borderBottomWidth: 1,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  listContent: {
-    padding: SPACING,
-    paddingBottom: 40,
-  },
-  columnWrapper: {
-    justifyContent: 'space-between',
-    marginBottom: SPACING,
-  },
-  cardContainer: {
-    width: CARD_WIDTH,
-    height: CARD_WIDTH * CARD_ASPECT_RATIO,
-    borderRadius: 16,
-    // 그림자 (iOS/Android)
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  cardGradient: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 12,
-    justifyContent: 'space-between',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  actionBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardContent: {
-    marginTop: 'auto',
-  },
-  cardName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 4,
-    textShadowColor: 'rgba(0,0,0,0.1)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
-  },
-  cardDetails: {
-    gap: 2,
-  },
-  cardText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.9)',
-  },
-  cardSubText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.8)',
-  },
-  // Add Button Styles
-  addCardContainer: {
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    elevation: 0, // 그림자 제거
-    shadowOpacity: 0,
-  },
-  addIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-});
