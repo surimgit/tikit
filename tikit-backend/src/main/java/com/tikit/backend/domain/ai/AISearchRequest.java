@@ -1,4 +1,4 @@
-package com.tikit.backend.global.infra.ai;
+package com.tikit.backend.domain.ai;
 
 import lombok.Builder;
 
