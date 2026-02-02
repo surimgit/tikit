@@ -1,22 +1,25 @@
-// 명함 삭제
-// 휴지통 영구 삭제
-// 명함첩 삭제/영구삭제 응답
+// ============================================
+// 명함첩 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+
+// 명함첩 삭제 응답
+// ApiResponse<WalletDeleteResponse>의 data 필드
 export interface WalletDeleteResponse {
   cardId: number; // int64
   occurredAt: string;
 }
 
 
-// 휴지통 리스트 가져오기
 // 휴지통 목록 조회 응답
+// ApiResponse<WalletTrashListResponse>의 data 필드
 export interface WalletTrashListResponse {
 	cards: WalletCardSummary[];
 	occurredAt: string;
 }
 
-// 명함첩 업데이트 체크
-// 최초 전체 동기화
 // 명함첩 동기화 응답
+// ApiResponse<WalletSyncResponse>의 data 필드
 export interface WalletSyncResponse {
 	lastUpdateId: number; // int64
 	pendingCardIds?: number[];
@@ -28,16 +31,16 @@ export interface WalletSyncResponse {
 
 
 
-// 명함첩 목록 조회
 // 명함첩 목록 조회 응답
+// ApiResponse<WalletCardListResponse>의 data 필드
 export interface WalletCardListResponse {
 	cards: WalletCardSummary[];
 	occurredAt: string;
 }
 
 
-// 명함첩 상세 조회
 // 명함첩 상세 조회 응답
+// ApiResponse<WalletCardDetailResponse>의 data 필드
 export interface WalletCardDetailResponse extends WalletCardSummary {
 	address?: string;
 	webUrl?: string;
@@ -46,7 +49,7 @@ export interface WalletCardDetailResponse extends WalletCardSummary {
 }
 
 
-// 명함첩 명함 요약
+// 명함첩 명함 요약 (WalletCardListResponse와 WalletCardDetailResponse에 포함)
 export interface WalletCardSummary {
 	cardId: number; // int64
 	cardType?: string;
@@ -71,8 +74,8 @@ export interface WalletCardSummary {
 }
 
 
-// 만난 장소 조회
 // 만난 장소 조회 응답
+// ApiResponse<MetPlaceLocationResponse>의 data 필드
 export interface MetPlaceLocationResponse {
 	cardId: number; // int64
 	meetAt?: string;

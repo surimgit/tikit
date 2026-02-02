@@ -1,9 +1,10 @@
-// // 알림 전체 삭제
-// export interface NotificationDeleteAllRequest {
-// 	upToOccurredAt: string;	// date-time
-// }
+// ============================================
+// 알림 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
 
-
+// 알림 전체 삭제 응답
+// ApiResponse<NotificationDeleteAllResponse>의 data 필드
 export interface NotificationDeleteAllResponse {
   deletedCount: number;	// int32
 	appliedUpToOccurredAt?: string;
@@ -29,6 +30,7 @@ export interface NotificationItem {
 
 
 // 알림 목록 조회 응답
+// ApiResponse<NotificationListResponse>의 data 필드
 export interface NotificationListResponse {
 	items: NotificationItem[];
 	unreadCount: number;	// int32
@@ -39,8 +41,8 @@ export interface NotificationListResponse {
 }
 
 
-// 알림 상세 조회
 // 알림 상세 조회 응답
+// ApiResponse<NotificationDetailResponse>의 data 필드
 export interface NotificationDetailResponse {
 	notificationId: number;	// int64
 	type: string;
@@ -63,7 +65,8 @@ export interface NotificationReadAllRequest {
 }
 
 
-// 알림 모두읽음 처리 응답
+// 알림 모두 읽음 처리 응답
+// ApiResponse<NotificationReadAllResponse>의 data 필드
 export interface NotificationReadAllResponse {
 	updatedCount: number;	// int32
 	appliedUpToOccurredAt: string;

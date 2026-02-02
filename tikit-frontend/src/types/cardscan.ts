@@ -1,6 +1,12 @@
-// 스캔 결과 조회 응답
-// status: PENDING, IN_PROGRESS, COMPLETED, FAILED 타입 처리
+// ============================================
+// 명함 스캔 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+
 export type CardScanStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
+
+// 명함 스캔 결과 조회 응답
+// ApiResponse<CardScanResultResponse>의 data 필드
 export interface CardScanResultResponse {
 	jobId: string;
 	status: CardScanStatus;
@@ -20,6 +26,7 @@ export interface CardScanRequest {
 
 
 // 명함 스캔 요청 응답
+// ApiResponse<CardScanResponse>의 data 필드
 export interface CardScanResponse {
 	jobId: string;
 	status: CardScanStatus;

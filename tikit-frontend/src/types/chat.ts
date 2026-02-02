@@ -1,5 +1,10 @@
-// 채팅방 생성
-// 채팅방 생성 응답 DTO
+// ============================================
+// 채팅 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+
+// 채팅방 생성 응답
+// ApiResponse<ChatRoomResponseDto>의 data 필드
 export interface ChatRoomResponseDto {
   roomId: number;
   name: string;
@@ -38,7 +43,7 @@ export interface ChatRoomListDto {
   lastMessage?: string;
   lastMessageTime?: string;  // date-time
 }
-export type ViewChatRoomsSuccessResponse = ChatRoomListDto[];
+export type ChatRoomsResponse = ChatRoomListDto[];
 
 
 // 채팅 내역 조회 (무한 스크롤)
