@@ -173,7 +173,7 @@ export function useStompMessaging(
         stompClientRef.current.deactivate().catch(() => {});
       }
     };
-  }, [options?.isLoggedIn, options?.accessToken, setCards]);
+  }, [options?.isLoggedIn, options?.accessToken]);
 
   return {
     isConnected,

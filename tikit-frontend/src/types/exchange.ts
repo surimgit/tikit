@@ -3,6 +3,8 @@
 // (모두 ApiResponse<T>의 data 필드 타입)
 // ============================================
 
+import type { MyCardSummary } from './mycard';
+
 // 교환 기본 명함 설정 요청
 export interface MyCardDefaultRequest {
 	mainCardId: number; // int64
@@ -57,9 +59,10 @@ export interface ExchangeGroupConfirmRequest {
 
 // 오픈 그룹 교환 확정 응답
 // ApiResponse<ExchangeGroupConfirmResponse>의 data 필드
-export interface ExchangeGroupConfirmResponse {
+export interface ExchangeGroupConfirmResponse extends MyCardSummary {
 	sessionId?: string;
 	status?: string;
 	confirmedAt?: string;
 	hostCardId?: number; // int64
+	userId?: number; // int64
 }
