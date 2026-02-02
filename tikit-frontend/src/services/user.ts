@@ -23,7 +23,7 @@ export const updateMyInfo = (accessToken: string, data: UserMePatchRequest) =>
   apiFetch<UserMeResponse>("/api/v1/users/me", {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -32,5 +32,5 @@ export const registerOrUpdateFCMToken = (accessToken: string, data: FCMTokenRequ
   apiFetch<FCMTokenResponse>("/api/v1/users/me/fcm-token", {
     method: "PUT",
     accessToken,
-    body: JSON.stringify(data),
+    body: data,
   });

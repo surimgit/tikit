@@ -39,7 +39,7 @@ export const updateMyCard = (accessToken: string, cardId: number, data: MyCardPa
   apiFetch<MyCardPatchResponse>(`/api/v1/my-cards/${cardId}`, {
     method: "PATCH",
     accessToken,
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -48,7 +48,7 @@ export const createMyCard = (accessToken: string, data: MyCardCreateRequest) =>
   apiFetch<MyCardCreateResponse>("/api/v1/my-cards", {
     method: "POST",
     accessToken,
-    body: JSON.stringify(data),
+    body: data,
   });
 
 
@@ -57,5 +57,5 @@ export const setMyCardAsMain = (accessToken: string, mainCardId: number) =>
   apiFetch<MyCardPatchResponse>(`/api/v1/my-cards/default`, {
     method: "PUT",
     accessToken,
-    body: JSON.stringify({ mainCardId }),
+    body: { mainCardId },
   });

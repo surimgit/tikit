@@ -45,5 +45,5 @@ export const markAllNotificationsAsRead = (accessToken: string, data: Notificati
 	apiFetch<NotificationReadAllResponse>("/api/v1/notifications/read-all", {
 		method: "POST",
 		accessToken,
-		body: JSON.stringify(data),
+		body: data,
 	});

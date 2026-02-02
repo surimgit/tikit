@@ -1,6 +1,7 @@
 // 공통 API 호출 유틸리티 (axios 기반)
 // React Native 환경에서 Node 번들 사용 방지: browser 번들 직접 import
-import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from "axios/dist/browser/axios.cjs";
+import type { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from "axios";
+import axios from "axios/dist/browser/axios.cjs";
 import { API_BASE_URL } from "@/config/api";
 import type { ApiResponse, ErrorResponse, ErrorFieldError } from "@/types/api";
 

@@ -27,9 +27,9 @@ export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, 
   const styles = getStyles();
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [showSplash, setShowSplash] = useState<boolean>(true);
-  const splashOpacity = useRef(new Animated.Value(1)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
+  const [showSplash, setShowSplash] = useState<boolean>(!didPlayIntro);
+  const splashOpacity = useRef(new Animated.Value(didPlayIntro ? 0 : 1)).current;
+  const contentOpacity = useRef(new Animated.Value(didPlayIntro ? 1 : 0)).current;
 
   useEffect(() => {
     // 인트로 애니메이션 앱 접속시의 1회만 동작하게 함

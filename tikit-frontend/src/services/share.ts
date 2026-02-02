@@ -14,7 +14,7 @@ export const respondToShareDecision = (accessToken: string, requestId: string, d
 	apiFetch<ShareDecisionResponse>(`/api/v1/shares/requests/${requestId}/decision`, {
 		method: "POST",
 		accessToken,
-		body: JSON.stringify(data),
+		body: data,
 	});
 
 
@@ -23,7 +23,7 @@ export const createNewCardShare = (accessToken: string, data: NewCardShareReques
 	apiFetch<NewCardShareCreateResponse>("/api/v1/shares/requests/new-card", {
 		method: "POST",
 		accessToken,
-		body: JSON.stringify(data),
+		body: data,
 	});
 
 
@@ -32,7 +32,7 @@ export const decideNewCardShare = (accessToken: string, requestId: string, data:
 	apiFetch<ShareDecisionResponse>(`/api/v1/shares/requests/new-card/${requestId}/decision`, {
 		method: "POST",
 		accessToken,
-		body: JSON.stringify(data),
+		body: data,
 	});
 
 
@@ -41,7 +41,7 @@ export const createShareCode = (accessToken: string, data: ShareCodeCreateReques
 	apiFetch<ShareCodeCreateResponse>("/api/v1/shares/codes", {
 		method: "POST",
 		accessToken,
-		body: JSON.stringify(data),
+		body: data,
 	});
 
 
