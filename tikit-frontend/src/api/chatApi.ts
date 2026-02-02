@@ -11,6 +11,10 @@ const chatClient = axios.create({
 chatClient.interceptors.request.use(
     async (config) => {
         const token = await getAccessToken();
+
+        console.log(`📡 [API 요청] ${config.method?.toUpperCase()} ${config.url}`);
+        console.log(`🔑 [토큰 확인] ${token ? '토큰 있음 (Bearer ...)' : '❌ 토큰 없음 (null)'}`);
+
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
@@ -25,7 +29,7 @@ export const chatApi = {
         const response = await chatClient.get(`/chat/rooms`, {
             params: { myCardId },
         });
-        return response.data;
+        return response.data.data;
     },
 
     // 2. 채팅방 생성
@@ -33,7 +37,7 @@ export const chatApi = {
         const response = await chatClient.post(`/chat/room`, null, {
             params: { name, myCardId },
         });
-        return response.data;
+        return response.data.data;
     },
 
     // 3. 채팅 내역 조회
@@ -41,7 +45,7 @@ export const chatApi = {
         const response = await chatClient.get(`chat/room/${roomId}/messages`, {
             params: { myCardId, lastMessageId, size },
         });
-        return response.data;
+        return response.data.data;
     },
 
     // 4. 이미지 업로드
@@ -52,20 +56,25 @@ export const chatApi = {
             type: file.type || 'image/jpeg',
             name: file.fileName || 'upload.jpg',
         } as any);
+
+        const response = await chatClient.post('/images/upload', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return response.data.data;
     },
 
     // 5. 채팅방 이름 변경
     updateRoomName: async (roomId: number, name: string) => {
         const response = await chatClient.patch(`chat/room/${roomId}`, { name });
-        return response.data;
+        return response.data.data;
     },
 
     // 6. 초대 가능 인원 목록 조회
     getInviteCandidates: async (roomId: number, myCardId: number) => {
-        const response = await chatClient.get(`chat/room${roomId}/invite-candidates`, {
+        const response = await chatClient.get(`chat/room/${roomId}/invite-candidates`, {
             params: { myCardId },
         });
-        return response.data;
+        return response.data.data;
     },
 
     // 7. 유저 초대
