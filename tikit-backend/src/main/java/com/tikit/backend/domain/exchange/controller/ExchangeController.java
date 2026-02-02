@@ -41,10 +41,56 @@ public class ExchangeController {
     @Operation(summary = "교환 즉시 확정", description = "요청 즉시 양측 명함을 교환하고 CONFIRMED 상태를 반환한다.", operationId = "EX-01", security = {
             @SecurityRequirement(name = "bearerAuth") })
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = ExchangeSessionCreateResponse.class), examples = @ExampleObject(name = "success", value = "{\"status\":\"CONFIRMED\",\"confirmedAt\":\"2026-01-22T12:34:56Z\"}"))),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "요청 오류", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(name = "validation", value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"partnerUserId\",\"reason\":\"required\"}]}"))),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(name = "unauthorized", value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"))),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "이미 교환됨", content = @Content(schema = @Schema(implementation = ErrorResponse.class), examples = @ExampleObject(name = "conflict", value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"relation\",\"reason\":\"already_linked\"}]}")))
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = ExchangeSessionCreateResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"status\":\"CONFIRMED\",\"confirmedAt\":\"2026-01-22T12:34:56Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 오류",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"partnerUserId\",\"reason\":\"required\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "대상 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"partnerCardId\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "이미 교환됨",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"relation\",\"reason\":\"already_linked\"}]}"
+                            )
+                    )
+            )
     })
     @PostMapping("/sessions")
     public ApiResponse<ExchangeSessionCreateResponse> createSession(

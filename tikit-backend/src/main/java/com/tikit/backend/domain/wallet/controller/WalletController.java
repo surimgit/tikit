@@ -9,6 +9,7 @@ import com.tikit.backend.domain.wallet.service.AISearchService;
 import com.tikit.backend.domain.wallet.service.WalletService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -75,108 +76,319 @@ public class WalletController {
                 return ApiResponse.ok(walletService.sync(ownerId, lastUpdateId));
         }
 
-        @Operation(summary = "명함첩 목록 조회", description = "명함첩 목록을 조회한다.", operationId = "WALL-03", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletCardListResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @GetMapping("/cards")
-        public ApiResponse<WalletCardListResponse> listWalletCards(
-                        @AuthenticationPrincipal Jwt jwt) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.listWalletCards(ownerId));
-        }
+    @Operation(
+            summary = "명함첩 목록 조회",
+            description = "명함첩 목록을 조회한다.",
+            operationId = "WALL-03",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletCardListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cards\":[{\"cardId\":2001,\"cardType\":\"GENERAL\",\"nickname\":\"김민수\",\"organization\":\"티킷\",\"position\":\"개발자\"}],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @GetMapping("/cards")
+    public ApiResponse<WalletCardListResponse> listWalletCards(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.listWalletCards(ownerId));
+    }
 
-        @Operation(summary = "명함첩 상세 조회", description = "cardId 기준으로 명함 상세 정보를 조회한다.", operationId = "WALL-04", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletCardDetailResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "명함 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @GetMapping("/cards/{cardId}")
-        public ApiResponse<WalletCardDetailResponse> getWalletCard(
-                        @AuthenticationPrincipal Jwt jwt,
-                        @PathVariable Long cardId) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.getWalletCard(ownerId, cardId));
-        }
+    @Operation(
+            summary = "명함첩 상세 조회",
+            description = "cardId 기준으로 명함 상세 정보를 조회한다.",
+            operationId = "WALL-04",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletCardDetailResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"cardType\":\"GENERAL\",\"nickname\":\"김민수\",\"cardEmail\":\"minsu@sample.com\",\"personPhone\":\"01012345678\",\"organization\":\"티킷\",\"position\":\"개발자\",\"address\":\"부산광역시...\",\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @GetMapping("/cards/{cardId}")
+    public ApiResponse<WalletCardDetailResponse> getWalletCard(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getWalletCard(ownerId, cardId));
+    }
 
-        @Operation(summary = "방명록 작성 - 미구현 예정", description = "명함첩 카드에 방명록을 작성한다.", operationId = "WALL-05", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletGuestbookResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "요청 오류", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "명함 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        public ApiResponse<WalletGuestbookResponse> writeGuestbook(
-                        @AuthenticationPrincipal Jwt jwt,
-                        @PathVariable Long cardId,
-                        @Valid @RequestBody WalletGuestbookRequest req) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.writeGuestbook(ownerId, cardId, req));
-        }
+    @Operation(
+            summary = "방명록 작성 - 미구현 예정",
+            description = "명함첩 카드에 방명록을 작성한다.",
+            operationId = "WALL-05",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletGuestbookResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"result\":\"OK\",\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "400", description = "요청 오류",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"content\",\"reason\":\"required\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            )
+    })
+    public ApiResponse<WalletGuestbookResponse> writeGuestbook(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId,
+            @Valid @RequestBody WalletGuestbookRequest req
+    ) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.writeGuestbook(ownerId, cardId, req));
+    }
 
-        @Operation(summary = "명함 삭제", description = "cardId로 내 지갑에 있는 명함을 삭제한다.", operationId = "WALL-06", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletDeleteResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "명함 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @DeleteMapping("/cards/{cardId}")
-        public ApiResponse<WalletDeleteResponse> deleteWalletCard(
-                        @AuthenticationPrincipal Jwt jwt,
-                        @PathVariable Long cardId) {
-                long ownerId = parseUserId(jwt);
+    @Operation(
+            summary = "명함 삭제",
+            description = "cardId로 명함첩에 있는 명함을 삭제한다.",
+            operationId = "WALL-06",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletDeleteResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @DeleteMapping("/cards/{cardId}")
+    public ApiResponse<WalletDeleteResponse> deleteWalletCard(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
 
                 return ApiResponse.ok(walletService.deleteWalletCard(ownerId, cardId));
         }
 
-        @Operation(summary = "휴지통 리스트 가져오기", description = "휴지통에 들어가있는 카드목록을 가져온다.", operationId = "WALL-07", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletTrashListResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @GetMapping("/trash")
-        public ApiResponse<WalletTrashListResponse> listTrash(
-                        @AuthenticationPrincipal Jwt jwt) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.listTrash(ownerId));
-        }
+    @Operation(
+            summary = "휴지통 리스트 가져오기",
+            description = "휴지통에 들어가 있는 카드목록을 가져온다.",
+            operationId = "WALL-07",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletTrashListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cards\":[{\"cardId\":2002,\"cardType\":\"GENERAL\",\"nickname\":\"이영희\",\"organization\":\"티킷\"}],\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @GetMapping("/trash")
+    public ApiResponse<WalletTrashListResponse> listTrash(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.listTrash(ownerId));
+    }
 
-        @Operation(summary = "휴지통 영구 삭제", description = "휴지통에서 명함을 영구 삭제한다.", operationId = "WALL-08", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletDeleteResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "명함 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @DeleteMapping("/trash/{cardId}")
-        public ApiResponse<WalletDeleteResponse> deleteTrash(
-                        @AuthenticationPrincipal Jwt jwt,
-                        @PathVariable Long cardId) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.deleteTrash(ownerId, cardId));
-        }
+    @Operation(
+            summary = "휴지통 카드 삭제",
+            description = "휴지통에서 명함을 영구 삭제한다.",
+            operationId = "WALL-08",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletDeleteResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2002,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @DeleteMapping("/trash/{cardId}")
+    public ApiResponse<WalletDeleteResponse> deleteTrash(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.deleteTrash(ownerId, cardId));
+    }
 
-        @Operation(summary = "만난 장소 조회", description = "명함 교환 시 저장된 장소명/주소/카카오 장소 ID/좌표를 조회한다.", operationId = "WALL-09", security = {
-                        @SecurityRequirement(name = "bearerAuth") })
-        @ApiResponses({
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "성공", content = @Content(schema = @Schema(implementation = WalletMetLocationResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "명함 없음", content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
-                        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증 실패", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-        })
-        @GetMapping("/cards/{cardId}/met-location")
-        public ApiResponse<WalletMetLocationResponse> getMetLocation(
-                        @AuthenticationPrincipal Jwt jwt,
-                        @PathVariable Long cardId) {
-                long ownerId = parseUserId(jwt);
-                return ApiResponse.ok(walletService.getMetLocation(ownerId, cardId));
-        }
+    @Operation(
+            summary = "만난 장소 조회",
+            description = "명함 교환 시 기록된 장소 정보를 조회한다.",
+            operationId = "WALL-09",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletMetLocationResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"meetAt\":\"2026-01-17T10:12:11Z\",\"meetPlaceName\":\"스타벅스\",\"meetPlaceAddr\":\"부산광역시...\",\"meetKakaoPlaceId\":\"1234567890\",\"meetLat\":35.1796,\"meetLng\":129.0756,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @GetMapping("/cards/{cardId}/met-location")
+    public ApiResponse<WalletMetLocationResponse> getMetLocation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getMetLocation(ownerId, cardId));
+    }
 
         private long parseUserId(Jwt jwt) {
                 if (jwt == null || jwt.getSubject() == null) {

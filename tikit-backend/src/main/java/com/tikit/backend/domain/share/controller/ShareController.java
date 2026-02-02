@@ -8,6 +8,7 @@ import com.tikit.backend.domain.share.dto.*;
 import com.tikit.backend.domain.share.service.ShareService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -16,10 +17,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-
 import org.springframework.web.bind.annotation.*;
 
-@Tag(name = "Share",description = "단체 공유/수신 요청 API")
+@Tag(name = "Share", description = "명함 공유/수신 요청 API")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/shares")
@@ -28,30 +28,54 @@ public class ShareController {
     private final ShareService shareService;
 
     /**
-     * 단체 공유 코드 생성
-     * */
+     * 명함 공유 코드 생성
+     */
     @Operation(
-            summary = "단체 공유 코드 생성",
-            description = "내 명함을 여러 사람에게 공유할 수 있는 코드를 생성한다.",
+            summary = "명함 공유 코드 생성",
+            description = "내 명함을 공유할 수 있는 코드를 생성한다.",
             operationId = "SHARE-01",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = ShareCodeCreateResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ShareCodeCreateResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"shareCode\":1234,\"myCardId\":12345,\"expiresAt\":\"2026-01-16T00:00:00\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"myCardId\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"myCardId\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/codes")
@@ -76,23 +100,63 @@ public class ShareController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = ShareRedeemResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ShareRedeemResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"requestId\":\"req_k8F3sL2pQ9xT1aB7cD0e\",\"status\":\"PENDING\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"shareCode\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "403", description = "권한 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "forbidden",
+                                    value = "{\"code\":\"ERR_FORBIDDEN\",\"message\":\"권한 없음\",\"errors\":[{\"field\":\"shareCode\",\"reason\":\"self_not_allowed\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"shareCode\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "409", description = "중복/충돌",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"shareRequest\",\"reason\":\"already_pending\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/codes/{shareCode}/redeem")
@@ -107,38 +171,74 @@ public class ShareController {
     }
 
     /**
-     * 신규 명함 수신 수락/거절
-     * */
+     * 공유 명함 수신 승인/거절
+     */
     @Operation(
-            summary = "신규 명함 수신 수락/거절",
-            description = "공유 코드로 생성된 수신 요청을 수락 또는 거절한다.",
+            summary = "공유 명함 수신 승인/거절",
+            description = "공유 코드로 생성된 수신 요청을 승인 또는 거절한다.",
             operationId = "SHARE-03",
             security = { @SecurityRequirement(name = "bearerAuth") }
     )
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation = ShareDecisionResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ShareDecisionResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"requestId\":\"req_k8F3sL2pQ9xT1aB7cD0e\",\"status\":\"ACCEPTED\",\"walletUpdateId\":42}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"decision\",\"reason\":\"required(decideRequest)\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "403", description = "권한 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "forbidden",
+                                    value = "{\"code\":\"ERR_FORBIDDEN\",\"message\":\"권한 없음\",\"errors\":[{\"field\":\"requestId\",\"reason\":\"self_not_allowed\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"requestId\",\"reason\":\"not_found(decideRequest)\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409", description = "중복/충돌",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"request\",\"reason\":\"already_processed\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/requests/{requestId}/decision")
@@ -156,16 +256,16 @@ public class ShareController {
     }
 
     /**
-     * 새 명함 공유 요청 생성
+     * 내 명함 공유 요청 생성
      *
-     * <p>baseCardId가 없으면 no-op으로 200 OK 반환한다.</p>
+     * <p>baseCardId가 없으면 no-op로 200 OK 반환된다.</p>
      */
     @Operation(
-            summary = "새 명함 공유 요청 생성",
+            summary = "내 명함 공유 요청 생성",
             description = """
-                  baseCardId를 기준으로 연결된 사용자(owner)들에게
-                  newCardId를 공유할지 요청을 생성한다.
-                  baseCardId가 없으면 no-op으로 200 OK 반환한다.
+                  baseCardId를 기준으로 연결된 사용자(owner)에게
+                  newCardId를 공유하는 요청을 생성한다.
+                  baseCardId가 없으면 no-op로 200 OK 반환된다.
                   """,
             operationId = "SHARE-NEW-01",
             security = { @SecurityRequirement(name = "bearerAuth") }
@@ -173,15 +273,43 @@ public class ShareController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "요청 생성/스킵 결과",
-                    content = @Content(schema = @Schema(implementation = NewCardShareCreateResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NewCardShareCreateResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"requestCount\":5,\"skippedCount\":2}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 값 검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"CardId\",\"reason\":\"required\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "대상 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"baseCardId\",\"reason\":\"not_found\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/requests/new-card")
@@ -201,12 +329,12 @@ public class ShareController {
         return ApiResponse.ok(new NewCardShareCreateResponse(res.requestCount(),res.skippedCount()));
     }
     /**
-     * 새 명함 공유 요청 수락/거절
-     * */
+     * 내 명함 공유 요청 승인/거절
+     */
     @Operation(
-            summary = "새 명함 공유 요청 수락/거절",
+            summary = "내 명함 공유 요청 승인/거절",
             description = """
-                새 명함 공유 요청을 수락하거나 거절한다.
+                내 명함 공유 요청을 승인하거나 거절한다.
                 ACCEPT 시 관계를 생성하고 wallet_sync_state를 갱신한다.
                 """,
             operationId = "SHARE-NEW-02",
@@ -214,23 +342,53 @@ public class ShareController {
     ) @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "결정 결과",
-                    content = @Content(schema = @Schema(implementation = NewCardShareDecisionResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NewCardShareDecisionResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"requestId\":\"newreq_xxxxx\",\"status\":\"ACCEPTED\",\"walletUpdateId\":12}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청 값 검증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\",\"errors\":[{\"field\":\"decision\",\"reason\":\"required(decideNewCardShare)\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "요청 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\",\"errors\":[{\"field\":\"requestId\",\"reason\":\"not_found(decideNewCardShare)\"}]}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "409", description = "중복/이미 처리됨",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "conflict",
+                                    value = "{\"code\":\"ERR_CONFLICT\",\"message\":\"중복 / 충돌\",\"errors\":[{\"field\":\"request\",\"reason\":\"already_processed\"}]}"
+                            )
+                    )
             )
     })
     @PostMapping("/requests/new-card/{requestId}/decision")

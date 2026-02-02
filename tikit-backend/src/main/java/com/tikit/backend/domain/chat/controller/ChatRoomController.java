@@ -5,6 +5,7 @@ import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.chat.dto.ChatMessageResponseDto;
 import com.tikit.backend.domain.chat.dto.ChatRoomListDto;
 import com.tikit.backend.domain.chat.dto.ChatRoomResponseDto;
+import com.tikit.backend.domain.chat.dto.InviteCandidateDto;
 import com.tikit.backend.domain.chat.service.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,6 +28,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/chat")
+@SecurityRequirement(name = "bearerAuth")
 public class ChatRoomController {
 
     private final ChatService chatService;
@@ -72,7 +74,7 @@ public class ChatRoomController {
             @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId,
             @RequestBody InviteRequestDto request) {
 
-        chatService.inviteUser(roomId, request.getMyCardId(), request.getTargetCardId());
+        chatService.inviteUser(roomId, request.getMyCardId(), request.getTargetCardIds());
         return ApiResponse.ok("초대 성공");
     }
 
@@ -133,6 +135,38 @@ public class ChatRoomController {
         return ApiResponse.ok(chatService.getChatHistory(roomId, myCardId, lastMessageId, size));
     }
 
+    @Operation(summary = "초대 대상 목록 조회", description = "현재 방에 없는 내 지인 목록을 반환한다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = InviteCandidateDto.class)))),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "내 카드를 찾을 수 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("/room/{roomId}/invite-candidates")
+    public ApiResponse<List<InviteCandidateDto>> getInviteCandidates(
+            @Parameter(description = "채팅방 ID") @PathVariable Long roomId,
+            @Parameter(description = "내 카드 ID (나 자신 제외용)") @RequestParam Long myCardId) {
+
+        return ApiResponse.ok(chatService.getInviteCandidates(roomId, myCardId));
+    }
+
+    @Operation(summary = "채팅방 이름 변경", description = "채팅방의 이름을 변경하고 시스템 메시지를 전송한다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(example = "{\"code\": \"200\", \"message\": \"OK\", \"data\": \"이름 변경 성공\"}")))
+    })
+    @PatchMapping("/room/{roomId}")
+    public ApiResponse<String> updateRoomName(
+            @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId,
+            @RequestBody UpdateNameRequestDto request) {
+
+        chatService.updateRoomName(roomId, request.getName());
+        return ApiResponse.ok("이름 변경 성공");
+    }
+
     @Getter
     @Setter
     @Schema(description = "채팅방 초대 요청 DTO")
@@ -140,7 +174,16 @@ public class ChatRoomController {
         @Schema(description = "초대하는 사람(나)의 카드 ID", example = "1")
         private Long myCardId;
 
-        @Schema(description = "초대받는 상대방의 카드 ID", example = "5")
-        private Long targetCardId;
+        @Schema(description = "초대받는 상대방의 카드 ID 목록", example = "[5 ,12, 33]")
+        private List<Long> targetCardIds;
+    }
+
+    // 이름 변경용 DTO
+    @Getter
+    @Setter
+    @Schema(description = "채팅방 이름 변경 요청 DTO")
+    public static class UpdateNameRequestDto {
+        @Schema(description = "변경할 채팅방 이름", example = "저녁 회식 팟")
+        private String name;
     }
 }
