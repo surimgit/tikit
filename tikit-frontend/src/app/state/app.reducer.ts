@@ -81,12 +81,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'OPEN_MODAL':
       return {
         ...state,
+        screen: {
+          ...state.screen,
+          // CREATE_FORM을 일반 OPEN_MODAL로 열 때는(새 명함 만들기) editingMyCardIndex를 초기화
+          editingMyCardIndex: action.modal === 'CREATE_FORM' ? null : state.screen.editingMyCardIndex,
+        },
         modal: { type: action.modal, payload: action.payload },
       };
 
     case 'CLOSE_MODAL':
       return {
         ...state,
+        screen: { ...state.screen, editingMyCardIndex: null }, // 모달 닫을 때 항상 초기화
         modal: { type: 'NONE' },
       };
 
