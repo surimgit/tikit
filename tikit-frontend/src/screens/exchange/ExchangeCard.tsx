@@ -36,9 +36,9 @@ export function ExchangeCard({
   const pulseScale = useRef(new Animated.Value(1)).current;
 
   const currentCard = cards[currentIndex] || {};
-  const displayName = currentCard.nickname || '홍길동';
-  const displayCompany = currentCard.organization || 'Smart Connect';
-  const displayPosition = currentCard.position || '프로덕트 매니저';
+  const displayName = currentCard.nickname || '명함을 만들어주세요';
+  const displayCompany = currentCard.organization || '회사명';
+  const displayPosition = currentCard.position || '직책';
   const displayTags = ['Developer', 'PM'];
 
   const getGradientColors = (designType?: string): string[] => {
@@ -186,6 +186,32 @@ export function ExchangeCard({
       }).start();
     });
   };
+
+  // 명함이 없을 때 빈 카드 표시
+  if (!cards || cards.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={[styles.cardWrapper, { justifyContent: 'center', alignItems: 'center' }]}>
+          <LinearGradient
+            colors={['#6366F1', '#8B5CF6']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.cardGradient}
+          >
+            <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+              <Feather name="credit-card" size={64} color="rgba(255,255,255,0.5)" />
+              <Text style={{ color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 20 }}>
+                명함을 만들어주세요
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, marginTop: 8 }}>
+                우측 상단 메뉴에서 명함 생성
+              </Text>
+            </View>
+          </LinearGradient>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
