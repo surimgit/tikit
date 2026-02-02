@@ -2,23 +2,19 @@ package com.tikit.backend.domain.pass.pass.service;
 
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
-import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.notification.entity.NotificationType;
 import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.pass.device.entity.NfcDevice;
 import com.tikit.backend.domain.pass.device.repository.NfcDeviceRepository;
-import com.tikit.backend.domain.pass.group.entity.NfcDeviceGroup;
 import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupMapRepository;
 import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupRepository;
 import com.tikit.backend.domain.pass.pass.dto.*;
-import com.tikit.backend.domain.pass.pass.entity.AccessPass;
 import com.tikit.backend.domain.pass.pass.entity.AccessPassStatus;
 import com.tikit.backend.domain.pass.pass.repository.AccessPassRepository;
 import com.tikit.backend.domain.pass.security.entity.SecurityAlert;
 import com.tikit.backend.domain.pass.security.repository.SecurityTeamMemberRepository;
 import com.tikit.backend.domain.pass.security.service.SecurityAlertService;
-import com.tikit.backend.domain.user.entity.User;
 import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,117 +33,16 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PassService {
 
-    //ticket ttl 설정
-    private static final Duration TICKET_TTL = Duration.ofMinutes(30);
-    protected static final Duration MAX_TOKEN_TTL = Duration.ofDays(14);
-
     private static final String SECURITY_REVOKE_REASON = "허가되지 않은 기기 태깅";
 
     private final PassRedisService passRedisService;
     private final CardRepository cardRepository;
-    private final UserRepository userRepository;
     private final NfcDeviceRepository nfcDeviceRepository;
-    private final NfcDeviceGroupRepository nfcDeviceGroupRepository;
     private final NfcDeviceGroupMapRepository nfcDeviceGroupMapRepository;
     private final AccessPassRepository accessPassRepository;
     private final NotificationService notificationService;
     private final SecurityTeamMemberRepository securityTeamMemberRepository;
     private final SecurityAlertService securityAlertService;
-
-    /**
-     * 출입 티켓 발급
-     *
-     */
-    public PassTicketIssueResponse issueTicket(Long issuerUserId, PassTicketIssueRequest req) {
-        if (issuerUserId == null) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "issuerUserId", "empty");
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-
-        Card card = cardRepository.findById(req.cardId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "cardId", "not_found"));
-
-        NfcDeviceGroup group = nfcDeviceGroupRepository.findById(req.groupId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "groupId", "not_found"));
-
-        if (!group.getOwnerUser().getUserId().equals(issuerUserId)) {
-            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "groupId", "not_owner");
-        }
-
-        LocalDateTime endAt = now.plusSeconds(MAX_TOKEN_TTL.getSeconds());
-
-        PassTicketPayload payload = new PassTicketPayload(
-                issuerUserId,
-                card.getCardId(),
-                group.getGroupId(),
-                now,
-                endAt,
-                req.isMaster() != null && req.isMaster(),
-                null
-        );
-
-        String ticketId = passRedisService.issueTicket(payload, TICKET_TTL);
-        return new PassTicketIssueResponse(ticketId, now.plusSeconds(TICKET_TTL.getSeconds()));
-    }
-
-    /**
-     * 티켓 교환(출입 토큰 발급)
-     *
-     */
-    @Transactional
-    public PassTicketExchangeResponse exchangeTicket(Long issuerUserId, PassTicketExchangeRequest req)
-    {
-        PassTicketPayload ticket = passRedisService.consumeTicket(req.ticketId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "ticketId", "expired_or_invalid"));
-
-        if (!ticket.issuerUserId().equals(issuerUserId)) {
-            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "ticketId", "not_owner");
-        }
-
-        NfcDeviceGroup group = nfcDeviceGroupRepository.findById(ticket.groupId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "groupId", "not_found"));
-
-        User issuer = userRepository.findById(ticket.issuerUserId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "issuerUserId",
-                        "not_found"));
-
-        Card card = cardRepository.findById(ticket.cardId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "cardId", "not_found"));
-
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime endAt = now.plusSeconds(MAX_TOKEN_TTL.getSeconds());
-
-        AccessPassStatus status = AccessPassStatus.ACTIVE;
-
-        String nfcUuid = UUID.randomUUID().toString().replace("-", "");
-        PassTokenPayload tokenPayload = new PassTokenPayload(
-                card.getCardId(),
-                group.getGroupId(),
-                issuer.getUserId(),
-                group.getOwnerUser().getUserId(),
-                now,
-                endAt,
-                ticket.isMaster()
-        );
-
-        passRedisService.storeToken(nfcUuid, tokenPayload);
-
-        AccessPass pass = AccessPass.builder()
-                .card(card)
-                .group(group)
-                .issuerUser(issuer)
-                .nfcUuid(nfcUuid)
-                .isMaster(ticket.isMaster())
-                .startAt(now)
-                .endAt(endAt)
-                .status(status)
-                .build();
-
-        accessPassRepository.save(pass);
-
-        return new PassTicketExchangeResponse(nfcUuid, now, endAt, group.getGroupId());
-    }
 
     /**
      * 태깅 검증
