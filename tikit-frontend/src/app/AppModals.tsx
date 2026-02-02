@@ -89,7 +89,11 @@ export function AppModals({
             <CreateCardForm
               onBack={() => dispatch({ type: 'CLOSE_MODAL' })}
               onSave={onCreateCard}
-              initialData={state.modal.payload?.draftCard}
+              initialData={
+                state.screen.editingMyCardIndex !== null && myCards[state.screen.editingMyCardIndex]
+                  ? myCards[state.screen.editingMyCardIndex]
+                  : state.modal.payload?.draftCard
+              }
             />
         </Modal>
       )}
