@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { CardHistoryEntry } from '@/types';
 import { cardTimelineStyles } from '@/styles/cardTimeline.styles';
 
 const styles = cardTimelineStyles;
+
 interface CardTimelineProps {
   cardName: string;
-  history: CardHistoryEntry[];
+  history: any[];
   onBack: () => void;
 }
 
@@ -34,7 +34,7 @@ export function CardTimeline({
       </View>
 
       <ScrollView style={styles.timeline}>
-        {history.map((entry, index) => (
+        {history.map((entry: any, index: number) => (
           <View key={entry.id} style={styles.timelineItem}>
             <View style={styles.timelineDot} />
             {index < history.length - 1 && <View style={styles.timelineLine} />}
@@ -44,7 +44,7 @@ export function CardTimeline({
                 {formatDate(entry.timestamp)}
               </Text>
               
-              {entry.changes.map((change, idx) => (
+              {entry.changes.map((change: any, idx: number) => (
                 <View key={idx} style={styles.change}>
                   <Text style={[styles.changeField, { color: '#3B82F6' }]}>
                     {change.field}

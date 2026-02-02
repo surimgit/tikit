@@ -1,5 +1,8 @@
+// src/styles/mainLanding.styles.ts
+
 import { StyleSheet } from 'react-native';
 
+<<<<<<< HEAD
 export function getStyles() {
   const isDark = true; // dark theme만 사용
   const textColor = '#FFFFFF';
@@ -165,3 +168,257 @@ export function getStyles() {
     },
   });
 }
+=======
+export const mainLandingStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000000',
+    justifyContent: 'space-between',
+  },
+  header: {
+    paddingTop: 40,
+    paddingHorizontal: 24,
+    marginBottom: 20,
+  },
+  logoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: -100,
+    marginRight: 50,
+  },
+  logoImage: {
+    width: 230,
+    height: 230,
+    marginRight: -20,
+    alignSelf: 'center',
+  },
+  logoText: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    letterSpacing: 2,
+    alignSelf: 'center',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+    marginTop: -30,
+    marginLeft: -20,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 24,
+    justifyContent: 'flex-start',
+    paddingTop: 20,
+  },
+  welcomeText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    color: '#E5E7EB',
+    marginBottom: 8,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1F3A',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    paddingHorizontal: 16,
+  },
+  inputWrapperFocused: {
+    borderColor: '#6B4EFF',
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    height: 52,
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  placeholder: {
+    color: '#6B7280',
+  },
+  loginButton: {
+    marginTop: 8,
+    marginBottom: 16,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  gradient: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    paddingVertical: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loginButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 16,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#334155',
+  },
+  dividerText: {
+    color: '#6B7280',
+    fontSize: 14,
+    marginHorizontal: 16,
+  },
+  snsText: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    marginBottom: 22,
+  },
+  socialContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+    marginBottom: 12,
+  },
+  socialButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+  },
+  kakaoButton: {
+    backgroundColor: '#FEE500',
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingBottom: 30,
+  },
+  footerLink: {
+    fontSize: 14,
+    color: '#9CA3AF',
+  },
+  footerDivider: {
+    fontSize: 14,
+    color: '#4B5563',
+    marginHorizontal: 12,
+  },
+  splash: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  splashTitle: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 16,
+    letterSpacing: 2,
+  },
+  splashSubtitle: {
+    fontSize: 18,
+    color: '#9CA3AF',
+    textAlign: 'center',
+  },
+  headerBlock: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  title: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginTop: 24,
+    marginBottom: 8,
+    letterSpacing: 2,
+  },
+  subtitle: {
+    fontSize: 18,
+    color: '#9CA3AF',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  lead: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  form: {
+    width: '100%',
+    marginBottom: 32,
+  },
+  primaryButton: {
+    backgroundColor: '#6B4EFF',
+    height: 52,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    elevation: 4,
+    shadowColor: '#6B4EFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  footerLinks: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 24,
+    paddingBottom: 30,
+    flexWrap: 'wrap',
+  },
+  linkText: {
+    fontSize: 13,
+    color: '#9CA3AF',
+    paddingHorizontal: 8,
+  },
+  linkDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: '#4B5563',
+    marginHorizontal: 4,
+  },
+});
+>>>>>>> 4b912047f9b551882a09afbe18debfdd3a5ec93a

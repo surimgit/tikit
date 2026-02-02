@@ -1,17 +1,18 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { BusinessCard } from '@/types';
-import { getCardDesign } from '@/utils/cardDesign';
+import { getAllCardDesigns } from '@/utils/cardDesign';
+import type { MyCardSummary } from '@/types/mycard';
 
 interface ExchangeCompleteProps {
-  card: BusinessCard | null;
+  card: MyCardSummary | null;
   onClose: () => void;
 }
 
 export function ExchangeComplete({ card, onClose }: ExchangeCompleteProps) {
   if (!card) return null;
 
-  const cardDesign = getCardDesign(card.designType || 'blue');
+  const cardDesign = getAllCardDesigns().find((design) => design.id === (card.cardType || 'blue')) ??
+    getAllCardDesigns()[0];
 
   return (
     <Modal visible={true} transparent={false} animationType="slide">
@@ -22,9 +23,9 @@ export function ExchangeComplete({ card, onClose }: ExchangeCompleteProps) {
           <Text style={styles.subtitle}>명함이 보관함에 저장되었습니다</Text>
 
           <View style={styles.card}>
-            <Text style={styles.name}>{card.name}</Text>
+            <Text style={styles.name}>{card.nickname}</Text>
             <Text style={styles.position}>{card.position}</Text>
-            <Text style={styles.company}>{card.company}</Text>
+            <Text style={styles.company}>{card.organization}</Text>
           </View>
 
           <TouchableOpacity style={styles.button} onPress={onClose}>

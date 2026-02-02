@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
-import { BusinessCard } from '@/types';
+import { WalletCardSummary } from '@/types/wallet';
 
 interface CardDetailProps {
-  card: BusinessCard;
+  card: WalletCardSummary;
   onBack: () => void;
-  onUpdate?: (card: BusinessCard) => void;
+  onUpdate?: (card: WalletCardSummary) => void;
 }
 
 export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
@@ -22,28 +22,28 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
 
         <ScrollView style={styles.content}>
           <View style={[styles.card, { backgroundColor: '#1F2937' }]}>
-            <Text style={[styles.name, { color: '#FFFFFF' }]}>{card.name}</Text>
+            <Text style={[styles.name, { color: '#FFFFFF' }]}>{card.nickname}</Text>
             <Text style={[styles.position, { color: '#D1D5DB' }]}>{card.position}</Text>
-            <Text style={[styles.company, { color: '#9CA3AF' }]}>{card.company}</Text>
+            <Text style={[styles.company, { color: '#9CA3AF' }]}>{card.organization}</Text>
             
-            {card.email && (
+            {card.cardEmail && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📧</Text>
-                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.email}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.cardEmail}</Text>
               </View>
             )}
             
-            {card.phone && (
+            {card.personPhone && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📱</Text>
-                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.phone}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.personPhone}</Text>
               </View>
             )}
             
-            {card.address && (
+            {card.meetAt && (
               <View style={styles.infoRow}>
                 <Text style={styles.infoIcon}>📍</Text>
-                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.address}</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.meetAt}</Text>
               </View>
             )}
           </View>

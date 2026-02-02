@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '@/config/api';
-import { MyInfoResponse, UpdateMyInfoRequest } from '@/types/auth';
+import { UserMeResponse, UserMePatchRequest } from '@/types/user';
 
-export async function getMyInfo(accessToken: string): Promise<MyInfoResponse> {
+export async function getMyInfo(accessToken: string): Promise<UserMeResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
     headers: {
       'Content-Type': 'application/json',
@@ -24,7 +24,7 @@ export async function getMyInfo(accessToken: string): Promise<MyInfoResponse> {
   return jsonData.data || jsonData;
 }
 
-export async function updateMyInfo(accessToken: string, data: UpdateMyInfoRequest): Promise<MyInfoResponse> {
+export async function updateMyInfo(accessToken: string, data: UserMePatchRequest): Promise<UserMeResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/users/me`, {
     method: 'PATCH',
     headers: {
