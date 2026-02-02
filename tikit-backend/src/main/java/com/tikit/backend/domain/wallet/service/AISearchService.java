@@ -1,10 +1,11 @@
 package com.tikit.backend.domain.wallet.service;
 
+import com.tikit.backend.domain.ai.AIServiceClient;
 import com.tikit.backend.domain.card.repository.RelationRepository;
 import com.tikit.backend.domain.wallet.dto.WalletCardSummary;
 import com.tikit.backend.domain.wallet.entity.Relation;
 import com.tikit.backend.domain.wallet.mapper.WalletMapper;
-import com.tikit.backend.global.infra.ai.AIServiceClient;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

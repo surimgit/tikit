@@ -3,6 +3,9 @@ package com.tikit.backend.domain.exchange.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.common.infra.weather.WeatherService;
+import com.tikit.backend.domain.ai.AIIndexRequest;
+import com.tikit.backend.domain.ai.AIServiceClient;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.card.repository.RelationRepository;
@@ -20,8 +23,7 @@ import com.tikit.backend.domain.wallet.entity.Relation;
 import com.tikit.backend.domain.wallet.entity.RelationStatus;
 import com.tikit.backend.domain.wallet.entity.WalletSyncState;
 import com.tikit.backend.domain.wallet.repository.WalletSyncStateRepository;
-import com.tikit.backend.global.infra.ai.AIIndexRequest;
-import com.tikit.backend.global.infra.ai.AIServiceClient;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -54,6 +56,7 @@ public class ExchangeService {
     private final WalletSyncStateRepository walletSyncStateRepository;
     private final NotificationService notificationService;
     private final AIServiceClient aiServiceClient;
+    private final WeatherService weatherService;
 
     /**
      * 교환 요청 즉시 확정 처리.
@@ -131,10 +134,19 @@ public class ExchangeService {
         String place = req.placeName();
         String placeAddr = req.placeAddr();
         String kakaoPlaceId = req.kakaoPlaceId();
-        String weather = req.weather();
-        Double temp = req.temp();
+        
         BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
         BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
+
+        String weather = req.weather();
+        Double temp = req.temp();
+
+        // 날씨 정보가 없고 위치 정보가 있다면 백엔드에서 조회
+        if ((weather == null || weather.isBlank()) && lat != null && lng != null) {
+            WeatherService.WeatherInfo info = weatherService.getWeather(lat, lng);
+            weather = info.description();
+            temp = info.temperature();
+        }
 
         Relation relA = upsertRelation(userA, partnerCard, place, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
         Relation relB = upsertRelation(userB, myCard, place, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
