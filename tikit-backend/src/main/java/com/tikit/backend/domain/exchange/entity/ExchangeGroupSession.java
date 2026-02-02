@@ -38,4 +38,23 @@ public class ExchangeGroupSession {
 
     @Schema(description = "참여 코드 해시")
     private String codeHash;
+
+    // Location & Weather Info (Host 기준)
+    @Schema(description = "만난 장소명")
+    private String placeName;
+
+    @Schema(description = "위도")
+    private Double lat;
+
+    @Schema(description = "경도")
+    private Double lng;
+
+    @Schema(description = "주소")
+    private String placeAddr;
+
+    @Schema(description = "날씨 설명")
+    private String weather;
+
+    @Schema(description = "기온")
+    private Double temp;
 }

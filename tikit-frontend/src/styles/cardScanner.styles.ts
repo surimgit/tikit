@@ -61,4 +61,56 @@ export const cardScannerStyles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
   },
+  
+  // Added for ScanModal compatibility
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    // backgroundColor: 'rgba(0,0,0,0.5)', // Optional: dim background around
+  },
+  subtitle: {
+    color: '#E5E7EB',
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  scanFrame: {
+    width: 300,
+    height: 180,
+    marginTop: 30,
+    marginBottom: 50,
+    position: 'relative',
+  },
+  cornerTL: {
+    position: 'absolute', top: 0, left: 0, width: 30, height: 30, borderColor: '#3B82F6', borderTopWidth: 4, borderLeftWidth: 4,
+  },
+  cornerTR: {
+    position: 'absolute', top: 0, right: 0, width: 30, height: 30, borderColor: '#3B82F6', borderTopWidth: 4, borderRightWidth: 4,
+  },
+  cornerBL: {
+    position: 'absolute', bottom: 0, left: 0, width: 30, height: 30, borderColor: '#3B82F6', borderBottomWidth: 4, borderLeftWidth: 4,
+  },
+  cornerBR: {
+    position: 'absolute', bottom: 0, right: 0, width: 30, height: 30, borderColor: '#3B82F6', borderBottomWidth: 4, borderRightWidth: 4,
+  },
+  controls: {
+    width: '100%',
+    alignItems: 'center',
+    paddingBottom: 40,
+  },
+  captureButton: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  captureInner: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFFFFF',
+  },
 });

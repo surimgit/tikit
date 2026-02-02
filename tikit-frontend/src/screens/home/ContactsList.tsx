@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { WalletCardSummary } from '@/types/wallet';
 import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { searchWallet } from '@/api/wallet';
 
 interface ContactsListProps {
+  accessToken?: string;
   cards: WalletCardSummary[];
   onSelectCard: (card: WalletCardSummary) => void;
   onDeleteCard?: (id: number) => void;
@@ -16,6 +18,7 @@ interface ContactsListProps {
 }
 
 export function ContactsList({
+  accessToken,
   cards,
   onSelectCard,
   onDeleteCard,
@@ -27,6 +30,43 @@ export function ContactsList({
 }: ContactsListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'trash' | 'map'>('active');
+  
+  // API Search State
+  const [searchResults, setSearchResults] = useState<WalletCardSummary[] | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // 검색 실행 함수
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) {
+      setSearchResults(null);
+      return;
+    }
+
+    // 휴지통에서는 로컬 필터링 사용 (API 미호출)
+    if (activeTab === 'trash' || !accessToken) {
+      setSearchResults(null);
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      console.log('[ContactsList] Searching:', searchQuery);
+      const results = await searchWallet(accessToken, searchQuery);
+      setSearchResults(results);
+    } catch (e) {
+      console.error('Search failed:', e);
+      setSearchResults(null);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  // 검색어가 비워지면 결과 초기화
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults(null);
+    }
+  }, [searchQuery]);
 
   const activeCards = cards.filter(card => !card.status || card.status !== 'deleted');
   const deletedCards = cards.filter(card => card.status === 'deleted');
@@ -38,11 +78,26 @@ export function ContactsList({
     return new Date(card.meetAt) > weekAgo;
   }).length;
 
-  const filteredCards = (activeTab === 'active' ? activeCards : deletedCards).filter(card => 
-    card.nickname?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    card.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    card.tags?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // 표시할 카드 결정 로직
+  let filteredCards: WalletCardSummary[];
+
+  if (activeTab === 'active' && searchResults && searchQuery.trim()) {
+      // 1. API 검색 결과가 있으면 우선 표시
+      filteredCards = searchResults;
+  } else {
+      // 2. 그 외의 경우 (기존 로직)
+      const targetCards = activeTab === 'active' ? activeCards : deletedCards;
+      
+      // 검색어가 있을 때 로컬 필터링 (Api 검색 실패시 or 휴지통)
+      // activeTab이 'active'여도 API 결과가 없으면(검색 전) 그냥 전체 보여주거나 로컬 검색
+      // 여기서는 'active' 탭에서 검색어 입력 중엔(엔터 치기 전) 로컬 필터링을 보여줄지 결정해야 함
+      // 기존 로직 유지: 입력 내용으로 실시간 로컬 필터링
+      filteredCards = targetCards.filter(card => 
+        card.nickname?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        card.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        card.tags?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+  }
 
   const getInitials = (name: string) => {
     return name.charAt(0).toUpperCase();
@@ -99,8 +154,17 @@ export function ContactsList({
           placeholderTextColor="#6B7280"
           value={searchQuery}
           onChangeText={setSearchQuery}
+          onSubmitEditing={handleSearch}
+          returnKeyType="search"
         />
+        <TouchableOpacity onPress={handleSearch}>
+            <Feather name="arrow-right-circle" size={18} color="#6B7280" />
+        </TouchableOpacity>
       </View>
+
+      {isSearching && (
+        <ActivityIndicator size="small" color="#6366f1" style={{ marginVertical: 10 }} />
+      )}
 
       {activeTab === 'active' && (
         <View style={styles.stats}>

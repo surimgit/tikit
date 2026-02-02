@@ -20,6 +20,10 @@ export function getAllCardDesigns(): CardDesign[] {
   return allDesigns;
 }
 
+export function getCardDesign(id: string): CardDesign {
+  return allDesigns.find(d => d.id === id) || allDesigns[0];
+}
+
 // 카테고리별 디자인 정보 (명함 교환 완료 화면용)
 export interface CategoryDesign {
   gradient: string[];

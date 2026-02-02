@@ -1,6 +1,7 @@
 // 기본 React 및 React Native 컴포넌트/훅 임포트
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import * as Location from 'expo-location';
 
 // 스타일 및 UI 컴포넌트 임포트
 import { appStyles } from '@/styles/app.styles';
@@ -120,12 +121,53 @@ export default function ExchangeFlow({
       
       console.log('[Exchange] Parsed peer info - userId:', peerId, 'cardId:', peerCardId);
 
-      // 1) 교환 세션 생성
+      // 1-1) 위치 정보 수집 (AI 인덱싱용)
+      let locationData = {
+        lat: undefined as number | undefined,
+        lng: undefined as number | undefined,
+        placeAddr: undefined as string | undefined,
+        placeName: undefined as string | undefined,
+      };
+
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          // 정확도 Balanced: 빠르고 배터리 소모 적음
+          const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          locationData.lat = location.coords.latitude;
+          locationData.lng = location.coords.longitude;
+
+          // 좌표 -> 주소 변환 (Reverse Geocoding)
+          const reverseGeocode = await Location.reverseGeocodeAsync({
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude
+          });
+
+          if (reverseGeocode.length > 0) {
+            const addr = reverseGeocode[0];
+            // 주소 포맷팅: 시/도 + 시/군/구 + 도로명/동
+            const parts = [addr.region, addr.city, addr.street || addr.district, addr.name]
+              .filter(part => part && part !== 'null');
+            const fullAddr = [...new Set(parts)].join(' '); // 중복 제거 후 조합
+            
+            locationData.placeAddr = fullAddr;
+            locationData.placeName = addr.name || addr.street;
+            console.log('[Exchange] 위치 수집 성공:', locationData);
+          }
+        } else {
+          console.log('[Exchange] 위치 권한 거부됨');
+        }
+      } catch (err) {
+        console.warn('[Exchange] 위치 정보 수집 실패 (건너뜀):', err);
+      }
+
+      // 1-2) 교환 세션 생성 요청 (위치 정보 포함)
       console.log('[Exchange] 교환 세션 생성 중...');
       const sessionResponse = await createExchangeSession(accessToken, {
         partnerUserId: Number(peerId),
         myCardId: Number(myCardId),
         partnerCardId: Number(peerCardId),
+        ...locationData
       });
 
       if (!isSuccess(sessionResponse)) {

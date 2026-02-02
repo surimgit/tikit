@@ -7,7 +7,30 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+
 public interface RelationRepository extends JpaRepository<Relation, Long> {
+    /**
+     * 키워드 기반 하드 검색 (Fallback)
+     * 이름, 회사, 직책, 이메일, 메모, 태그, 만난 장소 등 포함
+     */
+    @Query("SELECT r FROM Relation r " +
+            "JOIN FETCH r.targetCard c " +
+            "WHERE r.owner.userId = :userId " +
+            "AND r.status = 'LINKED' " +
+            "AND (" +
+            "   LOWER(c.nickname) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(c.organization) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(c.position) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(c.cardEmail) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(r.memo) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(r.tags) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(r.meetPlaceName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "   LOWER(r.meetPlaceAddr) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            ")")
+    List<Relation> searchByKeyword(@Param("userId") Long userId, @Param("keyword") String keyword);
+
     /**
      * 특정 사용자의 모든 관계 조회.
      */

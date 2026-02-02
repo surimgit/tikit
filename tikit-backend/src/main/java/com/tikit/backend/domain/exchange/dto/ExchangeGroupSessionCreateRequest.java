@@ -17,5 +17,17 @@ public record ExchangeGroupSessionCreateRequest(
         @Schema(description = "세션 유효 시간(분). 기본 15분, 최대 30분", example = "15")
         @Min(1)
         @Max(30)
-        Integer durationMinutes
+        Integer durationMinutes,
+
+        @Schema(description = "만난 장소명 (선택)", example = "강남 파이낸스센터")
+        String placeName,
+
+        @Schema(description = "위도 (선택)", example = "37.5001")
+        Double lat,
+
+        @Schema(description = "경도 (선택)", example = "127.0364")
+        Double lng,
+
+        @Schema(description = "주소 (선택)", example = "서울 강남구 테헤란로 152")
+        String placeAddr
 ) {}

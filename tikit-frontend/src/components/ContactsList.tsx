@@ -1,23 +1,13 @@
-<<<<<<< HEAD
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { BusinessCard } from '@/types';
-import { searchWallet } from '@/api/wallet';
 import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { WalletCardSummary } from '@/types/wallet';
+import { searchWallet } from '@/api/wallet';
 
 interface ContactsListProps {
   accessToken?: string;
-  cards: BusinessCard[];
-  onSelectCard: (card: BusinessCard) => void;
-=======
-import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
-import { contactsListStyles as styles } from '@/styles/contactsList.styles';
-
-interface ContactsListProps {
-  cards: any[];
-  onSelectCard: (card: any) => void;
->>>>>>> 4b912047f9b551882a09afbe18debfdd3a5ec93a
+  cards: WalletCardSummary[];
+  onSelectCard: (card: WalletCardSummary) => void;
   onDeleteCard?: (cardId: number) => void;
   onRestoreCard?: (cardId: number) => void;
   onPermanentDelete?: (cardId: number) => void;
@@ -38,7 +28,7 @@ export function ContactsList({
   // 검색 및 탭 상태
   const [searchQuery, setSearchQuery] = useState(''); // 명함 검색 쿼리
   const [activeTab, setActiveTab] = useState<'active' | 'trash'>('active'); // 현재 탭 (활성/삭제)
-  const [searchResults, setSearchResults] = useState<BusinessCard[] | null>(null);
+  const [searchResults, setSearchResults] = useState<WalletCardSummary[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
 
   // 검색 실행 함수 (엔터 키 입력 시 또는 명시적 호출 시)
@@ -76,11 +66,11 @@ export function ContactsList({
     }
   }, [searchQuery]);
 
-  const activeCards = cards.filter(card => !card.deletedAt);
-  const deletedCards = cards.filter(card => card.deletedAt);
+  const activeCards = cards.filter(card => !card.status || card.status !== 'deleted');
+  const deletedCards = cards.filter(card => card.status === 'deleted');
 
   // 표시할 카드 결정
-  let filteredCards: BusinessCard[];
+  let filteredCards: WalletCardSummary[];
 
   // 1. 활성 탭이고, 검색 결과가 있고, 검색어가 있으면 => 검색 결과 사용
   if (activeTab === 'active' && searchResults && searchQuery.trim()) {
@@ -96,8 +86,8 @@ export function ContactsList({
     if (searchQuery.trim() && activeTab === 'trash') {
       filteredCards = targetCards.filter(card => {
         const query = searchQuery.toLowerCase();
-        const name = (card.name ?? '').toLowerCase();
-        const company = (card.company ?? '').toLowerCase();
+        const name = (card.nickname ?? '').toLowerCase();
+        const company = (card.organization ?? '').toLowerCase();
         return name.includes(query) || company.includes(query);
       });
     } else {
@@ -164,37 +154,37 @@ export function ContactsList({
       <ScrollView style={styles.list}>
         {filteredCards.map((card) => (
           <TouchableOpacity
-            key={card.id?.toString()}
+            key={card.cardId?.toString()}
             style={styles.card}
             onPress={() => onSelectCard(card)}
           >
             <View style={styles.cardContent}>
-              <Text style={styles.cardName}>{card.name}</Text>
+              <Text style={styles.cardName}>{card.nickname}</Text>
               <Text style={styles.cardPosition}>{card.position}</Text>
-              <Text style={styles.cardCompany}>{card.company}</Text>
+              <Text style={styles.cardCompany}>{card.organization}</Text>
             </View>
-            {activeTab === 'active' && onDeleteCard && card.id !== undefined && (
+            {activeTab === 'active' && onDeleteCard && card.cardId !== undefined && (
               <TouchableOpacity
                 style={styles.deleteButton}
-                onPress={() => onDeleteCard(card.id!)}
+                onPress={() => onDeleteCard(card.cardId!)}
               >
                 <Text style={styles.deleteText}>🗑️</Text>
               </TouchableOpacity>
             )}
             {activeTab === 'trash' && (
               <View style={styles.trashButtons}>
-                {onRestoreCard && card.id !== undefined && (
+                {onRestoreCard && card.cardId !== undefined && (
                   <TouchableOpacity
                     style={styles.restoreButton}
-                    onPress={() => onRestoreCard(card.id!)}
+                    onPress={() => onRestoreCard(card.cardId!)}
                   >
                     <Text style={styles.restoreText}>↻</Text>
                   </TouchableOpacity>
                 )}
-                {onPermanentDelete && card.id !== undefined && (
+                {onPermanentDelete && card.cardId !== undefined && (
                   <TouchableOpacity
                     style={styles.permanentDeleteButton}
-                    onPress={() => onPermanentDelete(card.id!)}
+                    onPress={() => onPermanentDelete(card.cardId!)}
                   >
                     <Text style={styles.permanentDeleteText}>✕</Text>
                   </TouchableOpacity>
