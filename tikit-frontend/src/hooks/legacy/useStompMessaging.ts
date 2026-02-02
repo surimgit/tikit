@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
-import { BusinessCard } from '@/types/legacy/index';
-import { fetchWalletCards } from '@/api/wallet';
+import { fetchWalletCards } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
 import { API_BASE_URL } from '@/config/api';
 
 
@@ -14,7 +14,7 @@ interface UseStompMessagingOptions {
 }
 
 export function useStompMessaging(
-  setCards: (cards: BusinessCard[]) => void,
+  setCards: (cards: any[]) => void,
   options?: UseStompMessagingOptions
 ) {
   const [isConnected, setIsConnected] = useState(false);
@@ -59,9 +59,14 @@ export function useStompMessaging(
       try {
         if (!options.accessToken) return;
         console.log('[STOMP] 📥 Wallet 동기화 시작...');
-        const latestCards = await fetchWalletCards(options.accessToken);
-        setCards(latestCards);
-        console.log('[STOMP] ✅ Wallet 동기화 완료:', latestCards.length, '개');
+        const result = await fetchWalletCards(options.accessToken);
+        
+        if (isSuccess(result)) {
+          setCards(result.data.cards);
+          console.log('[STOMP] ✅ Wallet 동기화 완료:', result.data.cards.length, '개');
+        } else {
+          console.error('[STOMP] ❌ Wallet 동기화 실패:', result.message);
+        }
       } catch (error) {
         console.error('[STOMP] ❌ Wallet 동기화 실패:', error);
       }

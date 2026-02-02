@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { CreateCardModal } from '@/components/legacy/BusinessCard/CreateCardModal';
-import { CreateCardForm } from '@/components/legacy/BusinessCard/CreateCardForm';
+import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
+import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
 import { createMyCard } from '@/services/mycard';
 import { isSuccess } from '@/utils/http';
 import { addMyCardStyles as styles } from '@/styles/addMyCard.styles';
+import type { MyCardCreateResponse } from '@/types/mycard';
 
 type Mode = 'idle' | 'chooser' | 'manual';
 
 interface AddMyCardProps {
   accessToken: string | null;
-  onCreated?: (card: any) => void;
+  onCreated?: (card: MyCardCreateResponse) => void;
 }
 
 export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
   const [mode, setMode] = useState<Mode>('idle');
-  const [draftCard, setDraftCard] = useState<Partial<BusinessCard> | undefined>(undefined);
+  const [draftCard, setDraftCard] = useState<any>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const reset = () => {

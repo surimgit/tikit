@@ -1,4 +1,6 @@
-import { BusinessCard, ViewType } from '@/types/legacy/index';
+import type { MyCardSummary } from '@/types/mycard';
+
+export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications';
 
 export type ModalType = 
   | 'NONE'
@@ -25,8 +27,8 @@ export interface ScanModalPayload {
 export interface ScreenState {
   hasStarted: boolean;
   currentView: ViewType;
-  selectedCard: BusinessCard | null;
-  selectedMyCard: { card: Partial<BusinessCard>; index: number } | null;
+  selectedCard: any | null; // TODO: WalletCardSummary
+  selectedMyCard: { card: Partial<MyCardSummary>; index: number } | null;
   editingMyCardIndex: number | null;
 }
 
@@ -52,8 +54,8 @@ export interface AppState {
 export type AppAction =
   | { type: 'START_APP' }
   | { type: 'NAVIGATE'; view: ViewType }
-  | { type: 'SELECT_CARD'; card: BusinessCard | null }
-  | { type: 'SELECT_MY_CARD'; card: Partial<BusinessCard>; index: number }
+  | { type: 'SELECT_CARD'; card: MyCardSummary | null }
+  | { type: 'SELECT_MY_CARD'; card: Partial<MyCardSummary>; index: number }
   | { type: 'DESELECT_MY_CARD' }
   | { type: 'EDIT_MY_CARD'; index: number }
   | { type: 'CLEAR_EDIT_INDEX' }

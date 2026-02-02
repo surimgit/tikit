@@ -1,36 +1,37 @@
 import React, { useEffect } from 'react';
-import { View, Modal, Alert } from 'react-native';
-import { BusinessCard, Notification } from '@/types/legacy/index';
+import { View, Modal } from 'react-native';
+import { MyCardSummary } from '@/types/mycard';
+import { CardScanResultResponse } from '@/types/cardscan';
 import { AppState } from './state/app.types';
+import { fetchMyCardDetail } from '@/services/mycard';
+import { isSuccess } from '@/utils/http';
 
 // 모달 컴포넌트들
-import { ScanModal } from '@/components/legacy/ScanModal';
-import { CreateCardModal } from '@/components/legacy/BusinessCard/CreateCardModal';
-import { CreateCard } from '@/components/legacy/BusinessCard/CreateCard';
-import { EditCardForm } from '@/components/legacy/BusinessCard/EditCardForm';
-import { NotificationCenter } from '@/components/legacy/NotificationCenter';
-import { MyCardDetail } from '@/components/legacy/MyCardDetail';
-import { SharedWithList } from '@/components/legacy/SharedWithList';
-import { CardTimeline } from '@/components/legacy/BusinessCard/CardTimeline';
-import { fetchMyCardHistory } from '@/api/myCards';
+import { ScanModal } from '@/components/ScanModal';
+import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
+import { CreateCard } from '@/components/BusinessCard/CreateCard';
+import { EditCardForm } from '@/components/BusinessCard/EditCardForm';
+import { NotificationCenter } from '@/components/NotificationCenter';
+import { MyCardDetail } from '@/components/MyCardDetail';
+import { SharedWithList } from '@/components/SharedWithList';
+import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
 import { MyInfoScreen } from '@/screens/MyInfoScreen';
-import { getMyCardById } from '@/api/myCards';
 
 interface AppModalsProps {
   state: AppState;
   dispatch: React.Dispatch<any>;
-  myCards: Partial<BusinessCard>[];
-  setMyCards: (cards: Partial<BusinessCard>[]) => void;
-  notifications: Notification[];
+  myCards: Partial<MyCardSummary>[];
+  setMyCards: (cards: Partial<MyCardSummary>[]) => void;
+  notifications: any[];
   userInfo: any;
   accessToken: string | null;
   isRefreshingMyInfo: boolean;
   // Handlers
-  onScanComplete: (card: Partial<BusinessCard>, source?: string) => void;
-  onCreateCard: (card: Partial<BusinessCard>) => void;
+  onScanComplete: (card: CardScanResultResponse, source?: string) => void;
+  onCreateCard: (card: Partial<MyCardSummary>) => void;
   onSetMainCard: (id: number) => void;
-  onNotificationClick: (notification: Notification) => void;
-  onMarkAsRead: (id: string) => void;
+  onNotificationClick: (notification: any) => void;
+  onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void;
   onRefreshMyInfo: () => Promise<void>;
   onDeleteMyCard: (index: number) => void;
@@ -69,7 +70,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         const cardIndex = screen.selectedMyCard.index;
 
         // 현재 데이터가 기본 필드를 가지고 있으면 사용
-        if (card && (card.name || card.id)) {
+        if (card && (card.nickname || card.cardId)) {
           return; // 데이터가 충분하면 더 이상 로드 안 함
         }
 
@@ -84,17 +85,17 @@ export const AppModals: React.FC<AppModalsProps> = ({
         }
 
         // 그것도 없으면 cardId로 API 호출
-        const cardId = card?.id;
+        const cardId = card?.cardId;
         if (cardId && accessToken) {
-          try {
-            const latest = await getMyCardById(accessToken, cardId);
+          const result = await fetchMyCardDetail(accessToken, cardId);
+          if (isSuccess(result)) {
             dispatch({ 
               type: 'SELECT_MY_CARD', 
-              card: latest, 
+              card: result.data, 
               index: cardIndex 
             });
-          } catch (err) {
-            console.warn('명함 상세 조회 실패:', err);
+          } else {
+            console.warn('명함 상세 조회 실패:', result.errors);
           }
         }
       } catch (e) {
@@ -109,18 +110,14 @@ export const AppModals: React.FC<AppModalsProps> = ({
   useEffect(() => {
     const loadHistory = async () => {
       if (modal.type !== 'TIMELINE') return;
-      const id = (screen.selectedMyCard?.card as any)?.id as number | undefined;
+      const id = (screen.selectedMyCard?.card as any)?.cardId as number | undefined;
       if (!id || !accessToken) {
-        setTimelineHistory(screen.selectedMyCard?.card?.history || []);
+        setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
         return;
       }
-      try {
-        const entries = await fetchMyCardHistory(accessToken, id);
-        setTimelineHistory(entries);
-      } catch (err) {
-        console.warn('변경 이력 조회 실패, 로컬 history 사용:', err);
-        setTimelineHistory(screen.selectedMyCard?.card?.history || []);
-      }
+      // TODO: history API가 아직 services/mycard에 없음 - 필요시 추가
+      console.warn('변경 이력 조회 API 미구현 - 로컬 history 사용');
+      setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
     };
     loadHistory();
   }, [modal.type, accessToken, screen.selectedMyCard?.card]);
@@ -134,6 +131,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         {modal.type === 'SCANNER' && modal.payload?.purpose && (
           <ScanModal
             purpose={modal.payload.purpose}
+            accessToken={accessToken}
             onScanComplete={(card) => {
               const purpose = modal.payload?.purpose;
               onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
@@ -215,30 +213,19 @@ export const AppModals: React.FC<AppModalsProps> = ({
                 ? '메인 명함입니다. 삭제 시 다른 명함이 자동으로 메인으로 설정됩니다.\n정말로 삭제하시겠습니까?'
                 : '정말로 이 명함을 삭제하시겠습니까?';
               
-              Alert.alert(
-                '명함 삭제',
-                message,
-                [
-                  { text: '취소', style: 'cancel' },
-                  {
-                    text: '삭제',
-                    style: 'destructive',
-                    onPress: () => {
-                      if (screen.selectedMyCard) {
-                        onDeleteMyCard(screen.selectedMyCard.index);
-                        dispatch({ type: 'DESELECT_MY_CARD' });
-                        dispatch({ type: 'CLOSE_MODAL' });
-                      }
-                    },
-                  },
-                ],
-              );
+              console.warn('명함 삭제 확인:', message);
+              // TODO: 사용자 확인 UI 구현 필요 (Alert 대체)
+              if (screen.selectedMyCard) {
+                onDeleteMyCard(screen.selectedMyCard.index);
+                dispatch({ type: 'DESELECT_MY_CARD' });
+                dispatch({ type: 'CLOSE_MODAL' });
+              }
             }}
             onViewSharedWith={() => dispatch({ type: 'OPEN_MODAL', modal: 'SHARED_WITH' })}
             onViewTimeline={() => dispatch({ type: 'OPEN_MODAL', modal: 'TIMELINE' })}
             onSetMainCard={() => {
-              if (screen.selectedMyCard?.card?.id && accessToken) {
-                onSetMainCard(screen.selectedMyCard.card.id as number);
+              if (screen.selectedMyCard?.card?.cardId && accessToken) {
+                onSetMainCard(screen.selectedMyCard.card.cardId as number);
               }
             }}
           />
@@ -249,8 +236,10 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <Modal visible={screen.selectedMyCard !== null && modal.type === 'SHARED_WITH'} animationType="slide" transparent={false}>
         {screen.selectedMyCard && (
           <SharedWithList
-            cardName={screen.selectedMyCard.card?.name || ''}
-            sharedWith={screen.selectedMyCard.card?.sharedWith || []}
+            cardName={screen.selectedMyCard.card?.nickname || ''}
+            sharedWith={
+              // screen.selectedMyCard.card?.sharedWith || 
+              []}
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
             onRemoveUser={() => {}}
             onRestoreUser={() => {}}
@@ -263,7 +252,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <Modal visible={screen.selectedMyCard !== null && modal.type === 'TIMELINE'} animationType="slide" transparent={false}>
         {screen.selectedMyCard && (
           <CardTimeline
-            cardName={screen.selectedMyCard.card?.name || ''}
+            cardName={screen.selectedMyCard.card?.nickname || ''}
             history={(timelineHistory as any) || []}
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
           />

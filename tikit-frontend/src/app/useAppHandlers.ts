@@ -1,16 +1,18 @@
 import { useCallback } from 'react';
-import { BusinessCard, Notification, ViewType } from '@/types/legacy/index';
+import { MyCardSummary } from '@/types/mycard';
+import { CardScanResultResponse } from '@/types/cardscan';
 import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
-import { createMyCard, updateMyCard, deleteMyCard, fetchMyCards } from '@/api/myCards';
-import { AppState } from './state/app.types';
+import { createMyCard, updateMyCard, deleteMyCard, fetchMyCardList } from '@/services/mycard';
+import { isSuccess } from '@/utils/http';
+import { AppState, ViewType } from './state/app.types';
 
 interface HandlersInput {
   state: AppState;
   dispatch: React.Dispatch<any>;
-  cards: BusinessCard[];
-  setCards: (cards: BusinessCard[]) => void;
-  myCards: Partial<BusinessCard>[];
-  setMyCards: (cards: Partial<BusinessCard>[]) => void;
+  cards: any[]; // TODO: WalletCardSummary
+  setCards: (cards: any[]) => void;
+  myCards: Partial<MyCardSummary>[];
+  setMyCards: (cards: Partial<MyCardSummary>[]) => void;
   accessToken: string | null;
   setMainCard: (id: number, token: string) => void;
   loadMyInfo: (token?: string) => Promise<UserInfo | null>;
@@ -22,56 +24,69 @@ interface HandlersInput {
   handleNormalLogin: (email: string, password: string) => Promise<boolean>;
   handleSimpleLogin: () => Promise<boolean>;
   handleLogout: () => Promise<boolean>;
-  notifications: Notification[];
-  markAsRead: (id: string) => void;
+  notifications: any[];
+  markAsRead: (id: number) => void;
   markAllAsRead: () => void;
+  onScanComplete?: (card: CardScanResultResponse, source?: string) => void;
 }
 
 export function useAppHandlers(input: HandlersInput) {
   const { state, dispatch, cards, setCards, myCards, setMyCards, accessToken, setMainCard, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, handleLogin, handleNormalLogin, handleSimpleLogin, handleLogout, markAsRead, markAllAsRead } = input;
 
   // 프론트 카드 데이터를 백엔드 스키마로 변환
-  const toBackendCard = useCallback((card: Partial<BusinessCard>): Record<string, any> => {
+  const toBackendCard = useCallback((card: Partial<MyCardSummary>): Record<string, any> => {
     return {
       cardType: 'GENERAL',
-      nickname: card.name ?? '',
-      organization: card.company ?? '',
+      nickname: card.nickname ?? '',
+      organization: card.organization ?? '',
       position: card.position ?? '',
-      cardEmail: card.email ?? '',
-      personPhone: card.phone ?? '',
-      companyPhone: '',
-      faxNum: '',
-      address: card.address ?? '',
-      webUrl: card.website ?? '',
-      introduction: card.notes ?? '',
-      profileImageUrl: card.imageUrl ?? '',
+      cardEmail: card.cardEmail ?? '',
+      personPhone: card.personPhone ?? '',
+      companyPhone: card.companyPhone ?? '',
+      faxNum: card.faxNum ?? '',
+      // address: card.address ?? '',
+      // webUrl: card.website ?? '',
+      // introduction: card.notes ?? '',
+      profileImageUrl: card.profileImageUrl ?? '',
       designTemplate: 1,
       isPublic: true,
     };
   }, []);
 
-  const handleScanComplete = useCallback((scannedCard: Partial<BusinessCard>, source?: string) => {
+  const handleScanComplete = useCallback((scannedCard: CardScanResultResponse, source?: string) => {
     // NEW: purpose 기반으로 처리 (source는 하위호환용)
     const purpose = source === 'add_card' ? 'ADD_CARD' : 'EXCHANGE';
     
     if (purpose === 'ADD_CARD') {
       // ADD_CARD: SCANNER 닫고 CREATE_FORM에 draftCard 전달
+      // 스캔 결과를 MyCardSummary로 변환 (cardId는 나중에 서버에서 부여됨)
+      const draftCard: Omit<MyCardSummary, 'cardId'> & { cardId?: number } = {
+        nickname: scannedCard.name,
+        cardEmail: scannedCard.email,
+        personPhone: scannedCard.phoneNumber,
+        organization: scannedCard.organization,
+        position: scannedCard.position,
+      };
       dispatch({ type: 'CLOSE_SCAN_MODAL' });
       setTimeout(() => {
         dispatch({ 
           type: 'OPEN_MODAL', 
           modal: 'CREATE_FORM',
-          payload: { draftCard: scannedCard }
+          payload: { draftCard }
         });
       }, 100);
     } else {
       // EXCHANGE: 스캔 결과를 보관함에 직접 추가
-      const newCard: BusinessCard = {
-        ...scannedCard,
+      const newCard: any = {
         id: Date.now(),
+        name: scannedCard.name,
+        email: scannedCard.email,
+        phoneNumber: scannedCard.phoneNumber,
+        organization: scannedCard.organization,
+        position: scannedCard.position,
         exchangedAt: new Date(),
         location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
-      } as BusinessCard;
+      };
       setCards([newCard, ...cards]);
       dispatch({ type: 'CLOSE_SCAN_MODAL' });
       dispatch({ type: 'SELECT_CARD', card: newCard });
@@ -80,7 +95,7 @@ export function useAppHandlers(input: HandlersInput) {
     }
   }, [cards, setCards, dispatch]);
 
-  const handleCreateCard = useCallback(async (cardData: Partial<BusinessCard>) => {
+  const handleCreateCard = useCallback(async (cardData: Partial<MyCardSummary>) => {
     const cardsArray = Array.isArray(myCards) ? myCards : [];
     try {
       if (!accessToken) {
@@ -95,29 +110,35 @@ export function useAppHandlers(input: HandlersInput) {
       } else {
         // 토큰이 있으면 서버 반영
         if (state.screen.editingMyCardIndex !== null) {
-          // 부분 수정: PATCH 사용 (cardUpdateId는 서버에서 증가)
+          // 부분 수정: PATCH 사용
           const existing = cardsArray[state.screen.editingMyCardIndex];
-          const id = (existing as any)?.id ?? (existing as any)?.cardId;
+          const id = existing?.cardId;
           if (!id) {
             throw new Error('명함 ID를 찾을 수 없습니다.');
           }
           const payload = toBackendCard(cardData);
-          // PATCH 응답: { cardId, occurredAt } - 전체 데이터 아님
-          const patchResponse = await updateMyCard(accessToken, Number(id), payload as any);
-          // PATCH 성공 후 전체 명함 데이터를 다시 로드해야 함 (아래에서 fetchMyCards로 처리)
-          console.log('명함 수정 성공:', patchResponse);
+          const result = await updateMyCard(accessToken, Number(id), payload as any);
+          if (isSuccess(result)) {
+            console.log('명함 수정 성공:', result.data);
+          } else {
+            throw new Error(result.message || '명함 수정 실패');
+          }
         } else {
           const payload = toBackendCard(cardData);
-          const created = await createMyCard(accessToken, payload as any);
-          setMyCards([created, ...cardsArray]);
+          const result = await createMyCard(accessToken, payload as any);
+          if (isSuccess(result)) {
+            console.log('명함 생성 성공:', result.data);
+          } else {
+            throw new Error(result.message || '명함 생성 실패');
+          }
         }
 
-        // 서버 반영 후 최신 리스트로 새로고침 (PATCH 후 전체 데이터 로드)
-        try {
-          const fresh = await fetchMyCards(accessToken);
-          setMyCards(fresh);
-        } catch (refreshErr) {
-          console.warn('myCards 갱신 실패:', refreshErr);
+        // 서버 반영 후 최신 리스트로 새로고침
+        const freshResult = await fetchMyCardList(accessToken);
+        if (isSuccess(freshResult)) {
+          setMyCards(freshResult.data.cards);
+        } else {
+          console.warn('myCards 갱신 실패:', freshResult.errors);
         }
       }
     } catch (e: any) {
@@ -128,22 +149,18 @@ export function useAppHandlers(input: HandlersInput) {
       dispatch({ type: 'CLOSE_MODAL' });
       dispatch({ type: 'NAVIGATE', view: 'exchange' });
     }
-  }, [state.screen.editingMyCardIndex, myCards, setMyCards, dispatch, accessToken]);
+  }, [state.screen.editingMyCardIndex, myCards, setMyCards, dispatch, accessToken, toBackendCard]);
 
   const handleViewChange = useCallback((view: ViewType) => {
-    if (view === 'create') {
-      dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' });
-    } else {
-      dispatch({ type: 'NAVIGATE', view });
-    }
+    dispatch({ type: 'NAVIGATE', view });
   }, [dispatch]);
 
-  const handleUpdateCard = useCallback((updatedCard: BusinessCard) => {
+  const handleUpdateCard = useCallback((updatedCard: any) => {
     setCards(cards.map((c) => c.id === updatedCard.id ? updatedCard : c));
     dispatch({ type: 'SELECT_CARD', card: updatedCard });
   }, [cards, setCards, dispatch]);
 
-  const handleNotificationClick = useCallback((notification: Notification) => {
+  const handleNotificationClick = useCallback((notification: any) => {
     const card = cards.find(c => c.id === notification.cardId);
     if (card) {
       dispatch({ type: 'SELECT_CARD', card });
@@ -226,7 +243,7 @@ export function useAppHandlers(input: HandlersInput) {
 
   const handleDeleteMyCard = useCallback(async (index: number) => {
     const target = myCards[index];
-    const id = (target as any)?.id ?? (target as any)?.cardId;
+    const id = target?.cardId;
     
     console.log('🗑️ 삭제 시도:', { index, id, target });
     
@@ -238,8 +255,12 @@ export function useAppHandlers(input: HandlersInput) {
     try {
       if (accessToken) {
         console.log('🗑️ 서버 삭제 요청:', id);
-        await deleteMyCard(accessToken, id);
-        console.log('✅ 서버 삭제 성공');
+        const result = await deleteMyCard(accessToken, id);
+        if (isSuccess(result)) {
+          console.log('✅ 서버 삭제 성공');
+        } else {
+          throw new Error(result.message || '명함 삭제 실패');
+        }
       }
       
       // 로컬에서도 제거
@@ -247,12 +268,12 @@ export function useAppHandlers(input: HandlersInput) {
 
       // 서버 사용 중이라면 최신 리스트로 동기화
       if (accessToken) {
-        try {
-          const fresh = await fetchMyCards(accessToken);
-          console.log('✅ 목록 갱신 완료:', fresh.length);
-          setMyCards(fresh);
-        } catch (refreshErr) {
-          console.warn('myCards 갱신 실패:', refreshErr);
+        const freshResult = await fetchMyCardList(accessToken);
+        if (isSuccess(freshResult)) {
+          console.log('✅ 목록 갱신 완료:', freshResult.data.cards.length);
+          setMyCards(freshResult.data.cards);
+        } else {
+          console.warn('myCards 갱신 실패:', freshResult.errors);
         }
       }
     } catch (e: any) {

@@ -1,19 +1,19 @@
 import { useEffect } from 'react';
 import messaging from '@react-native-firebase/messaging';
-import { BusinessCard } from '@/types/legacy/index';
-import { fetchWalletCards } from '@/api/wallet';
+import { fetchWalletCards } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
 
 interface UseFCMMessagingOptions {
   isLoggedIn?: boolean;
   accessToken?: string | null;
-  onCardReceived?: (card: BusinessCard) => void;
+  onCardReceived?: (card: any) => void;
   isDuplicate?: (type: string, cardId?: number) => boolean;
   recordNotification?: (type: string, cardId?: number) => void;
 }
 
 export function useFCMMessaging(
-  cards: BusinessCard[],
-  setCards: (cards: BusinessCard[]) => void,
+  cards: any[],
+  setCards: (cards: any[]) => void,
   options?: UseFCMMessagingOptions
 ) {
   /**
@@ -24,9 +24,14 @@ export function useFCMMessaging(
     
     try {
       console.log('[FCM] 📥 서버에서 최신 명함 목록 동기화 중...');
-      const latestCards = await fetchWalletCards(options.accessToken);
-      setCards(latestCards);
-      console.log('[FCM] ✅ 명함 목록 동기화 완료:', latestCards.length, '개');
+      const result = await fetchWalletCards(options.accessToken);
+      
+      if (isSuccess(result)) {
+        setCards(result.data.cards);
+        console.log('[FCM] ✅ 명함 목록 동기화 완료:', result.data.cards.length, '개');
+      } else {
+        console.error('[FCM] ❌ 명함 동기화 실패:', result.message);
+      }
     } catch (err) {
       console.error('[FCM] ❌ 명함 동기화 실패:', err);
     }

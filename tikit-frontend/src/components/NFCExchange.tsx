@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, Platform, Alert, Linking, NativeModules } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, Platform, Linking, NativeModules } from 'react-native';
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
 import { nfcExchangeStyles as styles } from '@/styles/nfcExchange.styles';
 
@@ -41,21 +41,10 @@ export function NFCExchange({
 
       if (!isEnabled) {
         setError('NFC가 비활성화되어 있습니다');
-        Alert.alert(
-          'NFC 활성화 필요',
-          '명함 교환 기능을 사용하려면 NFC를 활성화해야 합니다.',
-          [
-            {
-              text: '설정 열기',
-              onPress: () => {
-                if (Platform.OS === 'android') {
-                  NfcManager.goToNfcSetting?.().catch(() => Linking.openSettings());
-                }
-              },
-            },
-            { text: '취소', onPress: onCancel },
-          ]
-        );
+        console.warn('[NFC] ⚠️ NFC 활성화 필요 - 설정에서 활성화하세요');
+        if (Platform.OS === 'android') {
+          NfcManager.goToNfcSetting?.().catch(() => Linking.openSettings());
+        }
       }
     } catch (err) {
       console.warn('[NFC] 상태 확인 실패:', err);

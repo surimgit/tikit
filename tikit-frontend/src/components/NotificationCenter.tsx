@@ -6,7 +6,7 @@ interface NotificationCenterProps {
   notifications: any[];
   onClose: () => void;
   onNotificationClick: (notification: any) => void;
-  onMarkAsRead: (id: string) => void;
+  onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void | Promise<void>;
   onDeleteAll?: () => void | Promise<void>;
 }

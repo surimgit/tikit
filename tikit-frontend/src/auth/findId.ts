@@ -1,7 +1,6 @@
 import { API_BASE_URL } from '@/config/api';
-import { FindIdPayload, FindIdResponse } from '@/types/legacy/auth_copy';
 
-export async function findId(payload: FindIdPayload): Promise<FindIdResponse> {
+export async function findId(payload: any): Promise<any> {
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/find-id`, {
     method: 'POST',
     headers: {

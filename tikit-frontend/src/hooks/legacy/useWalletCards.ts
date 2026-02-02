@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { BusinessCard } from '@/types/legacy';
-import { fetchWalletCards } from '@/api/wallet';
+import { fetchWalletCards } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
 
 export function useWalletCards(isLoggedIn: boolean, accessToken: string | null) {
-  const [walletCards, setWalletCards] = useState<BusinessCard[]>([]);
+  const [walletCards, setWalletCards] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,9 +18,16 @@ export function useWalletCards(isLoggedIn: boolean, accessToken: string | null) 
 
     try {
       console.log('[WalletCards] 받은 명함 목록 조회 중...');
-      const cards = await fetchWalletCards(accessToken);
-      console.log('[WalletCards] ✅ 받은 명함 목록:', cards.length, '개');
-      setWalletCards(cards);
+      const result = await fetchWalletCards(accessToken);
+      
+      if (isSuccess(result)) {
+        console.log('[WalletCards] ✅ 받은 명함 목록:', result.data.cards.length, '개');
+        setWalletCards(result.data.cards);
+      } else {
+        console.error('[WalletCards] ❌ 받은 명함 조회 실패:', result.message);
+        setError(result.message || '받은 명함을 불러올 수 없습니다.');
+        setWalletCards([]);
+      }
     } catch (err: any) {
       console.error('[WalletCards] ❌ 받은 명함 조회 실패:', err);
       setError(err?.message || '받은 명함을 불러올 수 없습니다.');

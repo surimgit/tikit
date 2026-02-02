@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { ViewType } from '@/types/legacy';
-import {bottomNavStyles as styles} from '@/styles/bottomNav.styles';
+import { bottomNavStyles as styles } from '@/styles/bottomNav.styles';
+
+export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications';
+
 interface BottomNavProps {
   currentView: ViewType;
   onViewChange: (view: ViewType) => void;

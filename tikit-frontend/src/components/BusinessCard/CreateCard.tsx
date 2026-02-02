@@ -1,30 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
-import { BusinessCard } from '@/types/legacy';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import type { MyCardSummary } from '@/types/mycard';
 
 const styles = createCardFormStyles;
 
 interface CreateCardProps {
-  onSave: (card: Partial<BusinessCard>) => void;
+  onSave: (card: Partial<MyCardSummary>) => void;
   onBack: () => void;
   userInfo?: any; // 사용자 정보 (선택사항)
-  initialData?: Partial<BusinessCard>; // 스캔 결과 등 초기 데이터
+  initialData?: Partial<MyCardSummary>; // 스캔 결과 등 초기 데이터
 }
 
 export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCardProps) {
   // 명함 정보 입력필드 (initialData > userInfo 우선순위로 초기화)
-  const [name, setName] = useState(initialData?.name || userInfo?.name || userInfo?.nickname || '');
-  const [company, setCompany] = useState(initialData?.company || '');
+  const [name, setName] = useState(initialData?.nickname || userInfo?.name || userInfo?.nickname || '');
+  const [company, setCompany] = useState(initialData?.organization || '');
   const [position, setPosition] = useState(initialData?.position || '');
-  const [email, setEmail] = useState(initialData?.email || userInfo?.email || '');
-  const [phone, setPhone] = useState(initialData?.phone || userInfo?.phoneNumber || '');
-  const [designType, setDesignType] = useState<CardDesignType>((initialData?.designType as CardDesignType) || 'blue');
+  const [email, setEmail] = useState(initialData?.cardEmail || userInfo?.email || '');
+  const [phone, setPhone] = useState(initialData?.personPhone || userInfo?.phoneNumber || '');
+  const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'blue');
 
   const handleSave = () => {
     if (!name) {
-      alert('이름을 입력해주세요');
+      console.warn('[CreateCard] ⚠️ 이름을 입력해주세요');
       return;
     }
 
@@ -37,6 +37,7 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
       designType,
     };
     
+    console.log('[CreateCard] 명함 저장:', cardData);
     onSave(cardData);
   };
 
