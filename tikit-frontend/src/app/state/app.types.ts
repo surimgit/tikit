@@ -8,7 +8,8 @@ export type ViewType =
     | 'mycards'
     | 'map'
     | 'notifications'
-    | 'nfc_exchange';
+    | 'nfc_exchange'
+    | 'chat_list';
 
 export type ModalType =
     | 'NONE'
