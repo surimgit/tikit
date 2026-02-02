@@ -10,14 +10,14 @@ import {
   Platform,
 } from 'react-native';
 import { ExchangeSession } from '@/app/state/app.types';
-import { BusinessCard } from '@/types/index';
-import { createExchangeSession, confirmExchangeSession } from '@/api/exchange';
+import { MyCardSummary } from '@/types/mycard';
+import { createExchangeSession, confirmGroupExchange } from '@/services/exchange';
 
 interface NFCExchangeInitiationProps {
   myCardId: number | undefined;
-  myCards: Partial<BusinessCard>[];
+  myCards: Partial<MyCardSummary>[];
   onCancel: () => void;
-  onSuccess: (card: BusinessCard) => void;
+  onSuccess: (card: Partial<MyCardSummary>) => void;
   accessToken: string | null;
 }
 
@@ -41,7 +41,7 @@ export function NFCExchangeInitiation({
   const [session, setSession] = useState<ExchangeSession | null>(null);
   const [countdown, setCountdown] = useState(30);
   const [partnerCode, setPartnerCode] = useState('');
-  const [partnerCard, setPartnerCard] = useState<BusinessCard | null>(null);
+  const [partnerCard, setPartnerCard] = useState<Partial<MyCardSummary> | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -128,14 +128,13 @@ export function NFCExchangeInitiation({
       setIsLoading(true);
 
       // 확정 API 호출
-      const result = await confirmExchangeSession(
-        session.sessionId,
-        partnerCode,
-        accessToken
-      );
+      const result = await confirmGroupExchange(accessToken, {
+        sessionId: session.sessionId,
+        partnerCode: partnerCode,
+      });
 
-      if (result.success && result.partnerCard) {
-        setPartnerCard(result.partnerCard as BusinessCard);
+      if (result.success && result.data) {
+        setPartnerCard(result.data as unknown as Partial<MyCardSummary>);
         setStep('confirmed');
       } else {
         throw new Error('교환 확정에 실패했습니다');
