@@ -9,7 +9,7 @@ const styles = exchangeCardStyles;
 
 interface ExchangeCardProps {
   cards: Partial<MyCardSummary>[];
-  onSwipeUp: () => void;
+  onSwipeUp: (cardId?: number) => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
   onCardChange?: (index: number) => void;
@@ -38,7 +38,8 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
     },
     onPanResponderRelease: (_, gesture) => {
       if (gesture.dy < -100) {
-        onSwipeUp();
+        // 상단 스와이프: 현재 선택된 명함 ID 함께 전달
+        onSwipeUp((currentCard as any)?.cardId);
       } else if (Math.abs(gesture.dx) > 100) {
         const direction = gesture.dx > 0 ? -1 : 1;
         const nextIndex = currentIndex + direction;

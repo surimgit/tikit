@@ -88,12 +88,13 @@ export function useAppHandlers(input: HandlersInput) {
         location: { lat: 37.5219, lng: 126.9245, address: '여의도 IFC몰' },
       };
       setCards([newCard, ...cards]);
-      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+
+      // 화면 전환 및 알림
       dispatch({ type: 'SELECT_CARD', card: newCard });
       dispatch({ type: 'NAVIGATE', view: 'contacts' });
       console.log('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
     }
-  }, [cards, setCards, dispatch]);
+  }, [state, accessToken, dispatch, cards, setCards]);
 
   const handleCreateCard = useCallback(async (cardData: Partial<MyCardSummary>) => {
     const cardsArray = Array.isArray(myCards) ? myCards : [];
@@ -294,5 +295,6 @@ export function useAppHandlers(input: HandlersInput) {
     handleRestoreCard,
     handlePermanentDelete,
     handleDeleteMyCard,
+
   };
 }

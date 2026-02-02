@@ -1,7 +1,9 @@
 package com.tikit.backend.common.security;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -9,6 +11,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 /**
  * Spring Security 설정(인증/인가 정책).
@@ -62,6 +68,7 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http,
                                     JwtRoleAuthenticationConverter jwtAuthenticationConverter) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -74,15 +81,24 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/find-id",
                                 "/api/v1/auth/password/reset",
-                                "/api/v1/auth/oauth/kakao/token"
+                                "/api/v1/auth/password/reset",
+                                "/api/v1/auth/oauth/kakao/token",
+                                "/api/v1/images/**"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/auth/oauth/kakao",
                                 "/api/v1/auth/oauth/kakao/callback"
                         ).permitAll()
-                        // swagger (dev only 권장)
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**","/swagger-ui.html","/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+
+                        // 채팅
+                        .requestMatchers(
+                                "/chat.html",          // 채팅 테스트 페이지
+                                "/ws-stomp/**",
+                                "/favicon.ico"         // 아이콘
+                        ).permitAll()
 
                         // admin
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -100,6 +116,20 @@ public class SecurityConfig {
         return http.build();
     }
 
+    //김민종이 지울거
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.addAllowedOriginPattern("*"); // 모든 출처 허용
+        configuration.addAllowedMethod("*");        // GET, POST, PUT 다 허용
+        configuration.addAllowedHeader("*");        // 모든 헤더 허용
+        configuration.setAllowCredentials(true);    // 자격 증명 허용 (중요!)
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
     /**
      * 비밀번호 해시 인코더(BCrypt).
      *
@@ -109,5 +139,21 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public FilterRegistrationBean<CorsFilter> corsFilter() {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowCredentials(true);
+        config.addAllowedOriginPattern("*"); // 모든 출처 허용 (null 포함)
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+        source.registerCorsConfiguration("/**", config);
+
+        // 🔥 핵심: 시큐리티 필터보다 먼저 실행되도록 1순위로 등록!
+        FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
+        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return bean;
     }
 }

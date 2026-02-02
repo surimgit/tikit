@@ -1,6 +1,6 @@
 import type { MyCardSummary } from '@/types/mycard';
 
-export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications';
+export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications' | 'nfc_exchange';
 
 export type ModalType = 
   | 'NONE'
@@ -15,13 +15,21 @@ export type ModalType =
   | 'TIMELINE'
   | 'PASSWORD_RESET'
   | 'FIND_ID'
-  | 'SIGNUP';
+  | 'SIGNUP'
+  | 'NFC_EXCHANGE';
 
 export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
 export interface ScanModalPayload {
   purpose: ScanPurpose;
+  myCardId?: number;
   extraData?: Record<string, any>;
+}
+
+export interface ExchangeSession {
+  sessionId: string;
+  myOneTimeCode: string;
+  expiresAt: string;
 }
 
 export interface ScreenState {
@@ -53,9 +61,15 @@ export interface AppState {
 
 export type AppAction =
   | { type: 'START_APP' }
+<<<<<<< HEAD
   | { type: 'NAVIGATE'; view: ViewType }
   | { type: 'SELECT_CARD'; card: MyCardSummary | null }
   | { type: 'SELECT_MY_CARD'; card: Partial<MyCardSummary>; index: number }
+=======
+  | { type: 'NAVIGATE'; view: ViewType; payload?: Record<string, any> }
+  | { type: 'SELECT_CARD'; card: BusinessCard | null }
+  | { type: 'SELECT_MY_CARD'; card: Partial<BusinessCard>; index: number }
+>>>>>>> c801842739cff65bd574988c062bff82fb9a455e
   | { type: 'DESELECT_MY_CARD' }
   | { type: 'EDIT_MY_CARD'; index: number }
   | { type: 'CLEAR_EDIT_INDEX' }
@@ -65,4 +79,6 @@ export type AppAction =
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
   | { type: 'SET_SCANNING'; value: boolean }
+  | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<BusinessCard> }
+  | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'RESET_APP' };

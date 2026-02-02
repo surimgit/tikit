@@ -1,11 +1,11 @@
 package com.tikit.backend.common.swagger;
 
-import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
-import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 
 /**
  * Swagger(OpenAPI) 보안 설정.
@@ -48,6 +48,7 @@ public class SwaggerConfig {
     @Bean
     OpenAPI openAPI() {
         String schemeName = "bearerAuth";
+        io.swagger.v3.oas.models.security.SecurityRequirement securityRequirement = new io.swagger.v3.oas.models.security.SecurityRequirement().addList(schemeName);
 
         return new OpenAPI()
                 .components(
@@ -58,6 +59,15 @@ public class SwaggerConfig {
                                         .scheme("bearer")
                                         .bearerFormat("JWT")
                         )
-                );
+                )
+                .addServersItem(new io.swagger.v3.oas.models.servers.Server()
+                        .url("https://i14e103.p.ssafy.io:8443")
+                        .description("Tikit Dev Server (HTTPS 8443)"))
+                .addServersItem(new io.swagger.v3.oas.models.servers.Server()
+                        .url("https://i14e103.p.ssafy.io")
+                        .description("Tikit Prod Server (HTTPS 443)"))
+                .addServersItem(new io.swagger.v3.oas.models.servers.Server()
+                        .url("http://localhost:8080")
+                        .description("Local Server"));
     }
 }

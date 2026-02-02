@@ -50,6 +50,10 @@ services:
       # .env의 6379
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
+
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - CDN_URL=https://dnmsu2spha214.cloudfront.net
     depends_on:
       - mysql
       - redis
@@ -74,15 +78,17 @@ services:
     restart: always
 
   jenkins:
-    build: ./jenkins_docker
+    build: ./jenkins-docker
     container_name: tikit-jenkins
     user: root
+    environment:
+      - JENKINS_OPTS=--prefix=/jenkins
     ports:
       - "8080:8080"
     volumes:
       - ./jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
-    mem_limit: 6g
+    mem_limit: 10g
     networks:
       - tikit-network
     restart: always
