@@ -91,12 +91,10 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
       onPanResponderRelease: (_, gesture) => {
         console.log('Pan gesture released:', gesture.dy, gesture.dx);
 
-        // 탭 감지
+        // 탭 감지 - 출입증은 탭해도 아무 일 없음 (상세 페이지로 이동하지 않음)
         if (Math.abs(gesture.dy) < 10 && Math.abs(gesture.dx) < 10) {
-          console.log('Tap detected!');
-          if (onCardClick) {
-            onCardClick(currentIndex);
-          }
+          console.log('Tap detected on AccessPass - No action');
+          // 출입증 탭 시 아무것도 하지 않음
           return;
         }
 
