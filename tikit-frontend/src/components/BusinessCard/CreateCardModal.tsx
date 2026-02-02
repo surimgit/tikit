@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { createCardModalStyles } from '@/styles/createCardModal.styles';
+import { createCardModalStyles } from '@/styles/components/createCardModal.styles';
 
 const styles = createCardModalStyles;
 interface CreateCardModalProps {

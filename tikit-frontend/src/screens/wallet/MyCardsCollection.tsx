@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BusinessCard } from '@/types/index';
-import { myCardsCollectionScreenStyles as styles, CARD_WIDTH, CARD_HEIGHT, CARD_GAP } from '@/styles/myCardsCollectionScreen.styles';
+import { myCardsCollectionScreenStyles as styles, CARD_WIDTH, CARD_HEIGHT, CARD_GAP } from '@/styles/screens/myCardsCollectionScreen.styles';
 
 interface MyCardsCollectionProps {
   myCards: Partial<BusinessCard>[];

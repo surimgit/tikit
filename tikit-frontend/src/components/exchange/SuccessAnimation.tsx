@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Text } from 'react-native';
-import { successAnimationStyles as styles } from '@/styles/successAnimation.styles';
+import { successAnimationStyles as styles } from '@/styles/components/successAnimation.styles';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '@/styles/theme';
-import { styles } from '@/styles/signup.styles';
+import { styles } from '@/styles/auth/signup.styles';
 
 // ❌ client import 삭제함!
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { resetPassword } from '@/auth/passwordReset';
-import { getStyles } from '@/styles/passwordResetScreen.styles';
+import { getStyles } from '@/styles/auth/passwordResetScreen.styles';
 
 interface PasswordResetScreenProps {
   onBack: () => void;

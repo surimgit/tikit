@@ -8,7 +8,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BusinessCard } from '@/types';
-import { exchangeCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/exchangeCard.styles';
+import { exchangeCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/screens/exchangeCard.styles';
 
 interface ExchangeCardProps {
   cards: Partial<BusinessCard>[];

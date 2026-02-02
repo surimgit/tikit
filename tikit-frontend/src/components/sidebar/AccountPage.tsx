@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { accountPageStyles as styles } from '@/styles/accountPage.styles';
+import { accountPageStyles as styles } from '@/styles/screens/accountPage.styles';
 
 interface AccountPageProps {
   onBack: () => void;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
-import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { contactsListStyles as styles } from '@/styles/screens/contactsList.styles';
 
 interface ContactsListProps {
   cards: BusinessCard[];

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { BusinessCard } from '@/types';
-import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { cardScannerStyles } from '@/styles/screens/cardScanner.styles';
 
 const styles = cardScannerStyles;
 interface CardScannerProps {

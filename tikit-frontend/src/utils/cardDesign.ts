@@ -1,4 +1,4 @@
-export type CardDesignType = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
+export type CardDesignType = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red' | 'brown';
 
 export interface CardDesign {
   id: CardDesignType;

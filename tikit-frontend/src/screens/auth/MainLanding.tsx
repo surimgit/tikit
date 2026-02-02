@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
-import { mainLandingStyles as styles } from '@/styles/mainLanding.styles';
+import { mainLandingStyles as styles } from '@/styles/auth/mainLanding.styles';
 
 interface MainLandingProps {
   onStart: () => void;

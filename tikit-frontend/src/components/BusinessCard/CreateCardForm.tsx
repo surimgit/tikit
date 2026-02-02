@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { BusinessCard } from '@/types';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
-import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import { createCardFormStyles } from '@/styles/components/createCardForm.styles';
 
 const styles = createCardFormStyles;
 interface CreateCardFormProps {

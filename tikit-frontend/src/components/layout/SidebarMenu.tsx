@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { sidebarMenuStyles as styles, SIDEBAR_WIDTH } from '@/styles/sidebarMenu.styles';
+import { sidebarMenuStyles as styles, SIDEBAR_WIDTH } from '@/styles/components/sidebarMenu.styles';
 
 interface SidebarMenuProps {
   visible: boolean;
