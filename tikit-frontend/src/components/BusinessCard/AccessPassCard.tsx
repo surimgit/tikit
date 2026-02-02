@@ -12,7 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.85; // ExchangeCard처럼 변경
+const CARD_WIDTH = width * 0.82;
 const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 interface AccessPassCardProps {
@@ -30,8 +30,8 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   // 반짝이 효과 (react-native Animated 사용)
   const shineX = useRef(new Animated.Value(-CARD_WIDTH)).current;
 
-  // 화살표 애니메이션
-  const arrowY = useRef(new Animated.Value(0)).current;
+  // 텍스트 pulse 애니메이션
+  const pulseScale = useRef(new Animated.Value(1)).current;
 
   const currentCard = cards[currentIndex] || {
     name: '홍길동',
@@ -51,20 +51,20 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
     ).start();
   }, []);
 
-  // 화살표 위아래 애니메이션
+  // 텍스트 커졌다 작아졌다 애니메이션
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(arrowY, {
-          toValue: -10,
-          duration: 600,
+        Animated.timing(pulseScale, {
+          toValue: 1.05,
+          duration: 800,
           useNativeDriver: true,
         }),
-        Animated.timing(arrowY, {
-          toValue: 0,
-          duration: 600,
+        Animated.timing(pulseScale, {
+          toValue: 0.95,
+          duration: 800,
           useNativeDriver: true,
-        })
+        }),
       ])
     ).start();
   }, []);
@@ -137,12 +137,19 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
 
   return (
     <View style={styles.container}>
-      {/* 안내 화살표 */}
+      {/* 안내 배너 - 헤더에서 내려오는 느낌 */}
       {!isReady && (
         <View style={styles.guideContainer}>
-          <Animated.View style={{ transform: [{ translateY: arrowY }] }}>
-            <Feather name="arrow-up" size={28} color="#D1D5DB" />
-          </Animated.View>
+          <LinearGradient
+            colors={['rgba(156,163,175,0.18)', 'rgba(156,163,175,0.06)', 'transparent']}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.guideBanner}
+          >
+            <Animated.Text style={[styles.guideBannerText, { transform: [{ scale: pulseScale }] }]}>
+              위로 올려서 출입
+            </Animated.Text>
+          </LinearGradient>
         </View>
       )}
 
@@ -237,19 +244,23 @@ const styles = StyleSheet.create({
   },
   guideContainer: {
     alignItems: 'center',
-    marginBottom: 20,
-    gap: 6,
+    marginTop: -10,
+    marginBottom: 16,
   },
-  guideLine: {
-    width: 2,
-    height: 16,
-    backgroundColor: '#D1D5DB',
-    borderRadius: 1,
+  guideBanner: {
+    width: CARD_WIDTH + 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
-  guideText: {
-    color: '#E5E7EB',
-    fontSize: 14,
-    fontWeight: '500',
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   cardWrapper: {
     width: CARD_WIDTH,

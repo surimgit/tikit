@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Dimensions,
-  TouchableOpacity,
   PanResponder,
   Animated,
 } from 'react-native';
@@ -13,7 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BusinessCard } from '@/types';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.85;
+const CARD_WIDTH = width * 0.82;
 const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 interface ExchangeCardProps {
@@ -38,8 +37,8 @@ export function ExchangeCard({
   // 반짝이 효과 (react-native Animated 사용)
   const shineX = useRef(new Animated.Value(-CARD_WIDTH)).current;
 
-  // 화살표 애니메이션
-  const arrowY = useRef(new Animated.Value(0)).current;
+  // 텍스트 pulse 애니메이션
+  const pulseScale = useRef(new Animated.Value(1)).current;
 
   const currentCard = cards[currentIndex] || {};
   const displayName = currentCard.name || '홍길동';
@@ -71,7 +70,6 @@ export function ExchangeCard({
 
   const gradientColors = getGradientColors(currentCard.designType);
   const primaryColor = gradientColors[0];
-  const overlayColor = hexToRgba(primaryColor, 0.2);
 
   useEffect(() => {
     currentIndexRef.current = currentIndex;
@@ -87,20 +85,20 @@ export function ExchangeCard({
     ).start();
   }, []);
 
-  // 화살표 위아래 애니메이션
+  // 텍스트 커졌다 작아졌다 애니메이션
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(arrowY, {
-          toValue: -10,
-          duration: 600,
+        Animated.timing(pulseScale, {
+          toValue: 1.05,
+          duration: 800,
           useNativeDriver: true,
         }),
-        Animated.timing(arrowY, {
-          toValue: 0,
-          duration: 600,
+        Animated.timing(pulseScale, {
+          toValue: 0.95,
+          duration: 800,
           useNativeDriver: true,
-        })
+        }),
       ])
     ).start();
   }, []);
@@ -194,38 +192,21 @@ export function ExchangeCard({
     });
   };
 
-  const handleNext = () => {
-    const idx = currentIndexRef.current;
-    if (idx < cards.length - 1) {
-      animateCardTransition(idx + 1, 1);
-    } else {
-      Animated.spring(position, {
-        toValue: { x: 0, y: 0 },
-        useNativeDriver: false,
-      }).start();
-    }
-  };
-
-  const handlePrev = () => {
-    const idx = currentIndexRef.current;
-    if (idx > 0) {
-      animateCardTransition(idx - 1, -1);
-    } else {
-      Animated.spring(position, {
-        toValue: { x: 0, y: 0 },
-        useNativeDriver: false,
-      }).start();
-    }
-  };
-
   return (
     <View style={styles.container}>
-      {/* 안내 화살표 */}
+      {/* 안내 배너 - 헤더에서 내려오는 느낌 */}
       {!isReady && (
         <View style={styles.guideContainer}>
-          <Animated.View style={{ transform: [{ translateY: arrowY }] }}>
-            <Feather name="arrow-up" size={28} color={primaryColor} />
-          </Animated.View>
+          <LinearGradient
+            colors={[hexToRgba(primaryColor, 0.18), hexToRgba(primaryColor, 0.06), 'transparent']}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.guideBanner}
+          >
+            <Animated.Text style={[styles.guideBannerText, { transform: [{ scale: pulseScale }] }]}>
+              위로 올려서 교환
+            </Animated.Text>
+          </LinearGradient>
         </View>
       )}
 
@@ -277,20 +258,6 @@ export function ExchangeCard({
               <Text style={styles.positionText}>{displayPosition}</Text>
             </View>
 
-            {/* 오른쪽 화살표 버튼 (동그라미) */}
-            {currentIndex < cards.length - 1 && (
-              <TouchableOpacity onPress={handleNext} style={[styles.navButtonRight, { backgroundColor: overlayColor }]}> 
-                <Feather name="chevron-right" size={28} color={primaryColor} />
-              </TouchableOpacity>
-            )}
-            
-            {/* 왼쪽 화살표 (첫 장 아닐 때만) */}
-            {currentIndex > 0 && (
-              <TouchableOpacity onPress={handlePrev} style={[styles.navButtonLeft, { backgroundColor: overlayColor }]}> 
-                <Feather name="chevron-left" size={28} color={primaryColor} />
-              </TouchableOpacity>
-            )}
-
             {/* 디자인 데코레이션 (왼쪽 하단 바) */}
             <View style={styles.decoBar} />
 
@@ -322,8 +289,23 @@ const styles = StyleSheet.create({
   },
   guideContainer: {
     alignItems: 'center',
-    marginBottom: 20,
-    gap: 6,
+    marginTop: -10,
+    marginBottom: 16,
+  },
+  guideBanner: {
+    width: CARD_WIDTH + 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   guideLine: {
     width: 2,
@@ -339,12 +321,11 @@ const styles = StyleSheet.create({
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    // 그림자 효과
     shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.6,
+    shadowRadius: 30,
+    elevation: 16,
   },
   cardGradient: {
     flex: 1,
@@ -418,28 +399,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: 'rgba(255,255,255,0.7)',
     paddingLeft: 30, // 아이콘 너비만큼 들여쓰기
-  },
-  navButtonRight: {
-    position: 'absolute',
-    right: 20,
-    top: '55%',
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: 'rgba(0,0,0,0.2)', // 반투명 검정 배경
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navButtonLeft: {
-    position: 'absolute',
-    left: 20,
-    top: '55%',
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   decoBar: {
     position: 'absolute',
