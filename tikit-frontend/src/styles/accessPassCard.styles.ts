@@ -1,125 +1,182 @@
+// src/styles/accessPassCard.styles.ts
+
 import { StyleSheet, Dimensions } from 'react-native';
 
-const CARD_WIDTH = Math.min(Dimensions.get('window').width * 0.85, 340);
-const CARD_HEIGHT = CARD_WIDTH * 1.6;
+const { width } = Dimensions.get('window');
+const CARD_WIDTH = width * 0.82;
+const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 export const accessPassCardStyles = StyleSheet.create({
   container: {
-    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f0f0f0',
+    marginTop: 20,
   },
-  arrowContainer: {
-    position: 'absolute',
-    top: 20,
+  guideContainer: {
     alignItems: 'center',
+    marginTop: -10,
+    marginBottom: 16,
   },
-  guideText: {
-    marginTop: 10,
-    fontSize: 16,
-    color: '#34d399',
+  guideBanner: {
+    width: CARD_WIDTH + 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  shadowLayer1: {
-    position: 'absolute',
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 10,
-    top: 10,
-    left: 10,
-  },
-  shadowLayer2: {
-    position: 'absolute',
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
-    borderRadius: 10,
-    top: 5,
-    left: 5,
+    shadowColor: '#9CA3AF',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    elevation: 12,
   },
   card: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    borderRadius: 10,
+    flex: 1,
+    borderRadius: 32,
+    padding: 28,
+    justifyContent: 'space-between',
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'white',
   },
-  backgroundPattern: {
+  bgCircleTop: {
     position: 'absolute',
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
+    top: -80,
+    right: -60,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(0,0,0,0.03)',
   },
-  blurCircleTop: {
+  bgCircleBottom: {
     position: 'absolute',
+    bottom: -60,
+    left: -40,
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    top: -50,
-    left: -50,
+    backgroundColor: 'rgba(0,0,0,0.03)',
   },
-  blurCircleBottom: {
-    position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    bottom: -50,
-    right: -50,
-  },
-  cardHeader: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'center',
-    padding: 20,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    zIndex: 10,
   },
-  profileCircle: {
+  avatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#34d399',
-    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
-  },
-  brandContainer: {
-    marginLeft: 20,
+    justifyContent: 'center',
   },
   brandTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#fff',
+    color: '#374151',
+    fontWeight: '900',
+    fontSize: 20,
+    letterSpacing: 1,
   },
-  brandSubtitle: {
-    fontSize: 16,
-    color: '#d1fae5',
+  brandSub: {
+    color: 'rgba(0,0,0,0.4)',
+    fontSize: 11,
   },
-  cardBody: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  nameText: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#fff',
-  },
-  passText: {
-    fontSize: 18,
-    color: '#d1fae5',
-  },
-  infoContainer: {
+  content: {
     marginTop: 20,
+    zIndex: 10,
   },
-  companyRow: {
+  name: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#111827',
+    marginBottom: 10,
+    letterSpacing: -0.5,
+  },
+  passTypeText: {
+    fontSize: 15,
+    color: 'rgba(0,0,0,0.5)',
+    fontWeight: '500',
+    marginBottom: 10,
+  },
+  info: {},
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    gap: 10,
+    marginBottom: 6,
+  },
+  company: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
+  },
+  position: {
+    fontSize: 17,
+    color: 'rgba(0,0,0,0.5)',
+    paddingLeft: 30,
+  },
+  footer: {
+    marginBottom: 30,
+    zIndex: 10,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    width: '100%',
+    marginBottom: 12,
+  },
+  bar: {
+    width: 50,
+    height: 4,
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    borderRadius: 2,
+  },
+  watermark: {
+    position: 'absolute',
+    right: -25,
+    bottom: 50,
+    opacity: 1,
+  },
+  shine: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 120,
+    zIndex: 20,
+  },
+  navButtonRight: {
+    position: 'absolute',
+    right: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navButtonLeft: {
+    position: 'absolute',
+    left: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -1,232 +1,144 @@
-import { Dimensions, StyleSheet } from 'react-native';
+// src/styles/exchangeCard.styles.ts
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-const CARD_ASPECT_RATIO = 2 / 3.5;
-const CARD_WIDTH = SCREEN_WIDTH * 0.8;
-const CARD_HEIGHT = CARD_WIDTH / CARD_ASPECT_RATIO;
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
+const CARD_WIDTH = width * 0.82;
+const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 export const exchangeCardStyles = StyleSheet.create({
-  // ** 최상단 컨테이너 **
   container: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 100, // 하단 인디케이터 공간 확보
+    marginTop: 20,
   },
-  
-  // ** '위로 올려서 교환' 프롬프트 **
-  swipeUpPromptContainer: {
-    position: 'absolute',
-    top: '15%',
+  guideContainer: {
     alignItems: 'center',
-    gap: 12,
-    zIndex: 30,
+    marginTop: -10,
+    marginBottom: 16,
   },
-  swipeUpIconContainer: {
-    // 애니메이션은 컴포넌트에서 직접 제어
+  guideBanner: {
+    width: CARD_WIDTH + 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
-  swipeUpText: {
-    color: '#D1D5DB', // text-gray-300
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  guideLine: {
+    width: 2,
+    height: 16,
+    backgroundColor: '#A78BFA', // 연보라색
+    borderRadius: 1,
+  },
+  guideText: {
+    color: '#E5E7EB',
     fontSize: 14,
     fontWeight: '500',
   },
-
-  // ** 카드와 네비게이션을 감싸는 컨테이너 **
-  cardArea: {
-    width: '100%',
-    height: CARD_HEIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  // ** 3D 카드 컨테이너 **
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    // perspective-1000 효과는 React Native에서 직접 지원하지 않음
-    // 그림자와 레이어로 3D 느낌을 연출
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.6,
+    shadowRadius: 30,
+    elevation: 16,
   },
-
-  // ** 그림자 레이어 **
-  shadowLayer1: {
-    position: 'absolute',
-    inset: 0,
-    backgroundColor: 'rgba(139, 92, 246, 0.2)', // from-violet-500/20
-    borderRadius: 32,
-    transform: [{ scale: 0.95 }, { translateY: 16 }],
-    // blur-2xl 효과는 네이티브에서 직접 지원하지 않으므로 투명도로 대체
-  },
-  shadowLayer2: {
-    position: 'absolute',
-    inset: 0,
-    backgroundColor: 'rgba(124, 58, 237, 0.3)', // from-violet-600/30
-    borderRadius: 32,
-    transform: [{ scale: 0.98 }, { translateY: 8 }],
-     // blur-xl 효과
-  },
-
-  // ** 메인 카드 **
-  card: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 32,
-    padding: 32,
+  cardGradient: {
+    flex: 1,
+    borderRadius: 32, // 더 둥글게
+    padding: 28,
+    justifyContent: 'space-between',
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
   },
-
-  // ** 카드 내부 디자인 요소 **
-  glossyOverlay: {
-    position: 'absolute',
-    inset: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)', // from-white/20
-  },
-  backgroundPattern1: {
-    position: 'absolute',
-    top: -60,
-    right: -60,
-    width: 200,
-    height: 200,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 100,
-  },
-  backgroundPattern2: {
-    position: 'absolute',
-    bottom: -50,
-    left: -50,
-    width: 180,
-    height: 180,
-    backgroundColor: 'rgba(196, 181, 253, 0.1)', // purple-300
-    borderRadius: 90,
-  },
-
-  // ** 카드 콘텐츠 **
-  profileSection: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 'auto',
-    zIndex: 10,
   },
-  profilePhoto: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    justifyContent: 'center',
+  profileCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.3)', // 반투명 테두리
+    backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  branding: {
+  logoBox: {
     alignItems: 'flex-end',
   },
-  brandName: {
-    color: '#FFF',
-    opacity: 0.9,
-    fontWeight: 'bold',
-    fontSize: 14,
+  logoTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '900',
     letterSpacing: 1,
   },
-  brandSub: {
-    color: '#FFF',
-    opacity: 0.7,
-    fontSize: 10,
+  logoSub: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 11,
   },
-  contentSection: {
-    zIndex: 10,
+  body: {
+    marginTop: 20,
   },
-  name: {
-    fontSize: 40,
+  nameText: {
+    fontSize: 42, // 이름 엄청 크게!
     fontWeight: 'bold',
-    color: '#FFF',
-    lineHeight: 48,
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    color: '#fff',
+    marginBottom: 10,
+    letterSpacing: -0.5,
   },
-  hashtags: {
+  tagRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
+    gap: 10,
   },
-  tag: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 14,
+  tagText: {
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.8)',
     fontWeight: '500',
   },
-  infoSection: {
-    marginTop: 20,
-    gap: 12,
+  footer: {
+    marginBottom: 30,
   },
-  infoRow: {
+  companyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+    marginBottom: 6,
   },
-  infoText: {
+  companyText: {
     fontSize: 20,
-    color: '#FFF',
-    fontWeight: '600',
+    fontWeight: '700',
+    color: '#fff',
   },
-  infoSubText: {
-    fontSize: 18,
-    color: 'rgba(255, 255, 255, 0.95)',
-    paddingLeft: 44, // 아이콘 너비 + gap
+  positionText: {
+    fontSize: 17,
+    color: 'rgba(255,255,255,0.7)',
+    paddingLeft: 30, // 아이콘 너비만큼 들여쓰기
   },
-  bottomAccent: {
-    marginTop: 'auto',
-    paddingTop: 32,
-    zIndex: 10,
-  },
-  accentLine: {
-    width: 96,
+  decoBar: {
+    position: 'absolute',
+    bottom: 30,
+    left: 30,
+    width: 50,
     height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    backgroundColor: 'rgba(255,255,255,0.3)',
     borderRadius: 2,
   },
-  
-  // ** 좌우 네비게이션 **
-  navButton: {
+  shine: {
     position: 'absolute',
-    top: '50%',
-    marginTop: -24, // 버튼 높이의 절반
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(31, 41, 55, 0.8)', // bg-gray-800/80
-    justifyContent: 'center',
-    alignItems: 'center',
+    top: 0,
+    bottom: 0,
+    width: 120,
     zIndex: 20,
-  },
-  leftNav: {
-    left: 16,
-  },
-  rightNav: {
-    right: 16,
-  },
-
-  // ** 하단 인디케이터 **
-  indicatorContainer: {
-    position: 'absolute',
-    bottom: 20,
-    flexDirection: 'row',
-    gap: 8,
-    zIndex: 20,
-  },
-  indicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#4B5563', // bg-gray-600
-  },
-  indicatorDotActive: {
-    width: 24,
-    backgroundColor: '#8B5CF6', // bg-violet-500
   },
 });

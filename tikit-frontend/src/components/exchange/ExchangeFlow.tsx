@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert, StyleSheet, SafeAreaView, Platform, StatusBar } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard, ViewType, ExchangeSession } from '@/types';
 import { API_BASE_URL } from '@/config/api';
+import { exchangeFlowStyles as styles } from '@/styles/exchangeFlow.styles';
 
 import { ExchangeCard } from '@/screens/exchange/ExchangeCard';
 import { NFCExchange } from '@/screens/exchange/NFCExchange';
@@ -252,87 +253,3 @@ export default function ExchangeFlow({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#000000', // 전체 배경색 (다크 네이비)
-    paddingTop: Platform.OS === 'android' ? 30 : 0,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    zIndex: 50,
-    marginTop: -20,
-  },
-  iconButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    // hover 효과를 위한 배경색 (선택사항)
-    // backgroundColor: 'rgba(255,255,255,0.05)', 
-  },
-  toggleContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#1F2937', // Gray-800
-    borderRadius: 20,
-    padding: 4,
-    width: 160,
-    height: 40,
-  },
-  toggleButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-  },
-  activeToggleCard: {
-    backgroundColor: '#8B5CF6', // Violet-500 (명함 활성 상태)
-    shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  activeTogglePass: {
-    backgroundColor: '#E5E7EB', // 출입증과 같은 밝은 은색 (출입증 활성 상태)
-    shadowColor: '#D1D5DB',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  toggleText: {
-    color: '#9CA3AF', // Gray-400 (비활성 텍스트)
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  activeToggleText: {
-    color: '#FFFFFF', // 명함 활성 텍스트
-    fontWeight: '700',
-  },
-  activeToggleTextPass: {
-    color: '#1F2937', // 출입증 활성 텍스트 (어두운 색상)
-    fontWeight: '700',
-  },
-  badge: {
-    position: 'absolute',
-    top: 0,
-    right: 2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#EF4444', // Red-500
-    borderWidth: 1.5,
-    borderColor: '#0A0E27',
-  },
-  content: {
-    flex: 1,
-    // 필요하다면 배경색 지정
-  }
-});

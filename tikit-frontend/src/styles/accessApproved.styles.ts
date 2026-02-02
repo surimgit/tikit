@@ -1,3 +1,5 @@
+// src/styles/accessApproved.styles.ts
+
 import { StyleSheet } from 'react-native';
 
 export const accessApprovedStyles = StyleSheet.create({
@@ -17,7 +19,7 @@ export const accessApprovedStyles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#34d399', // emerald-400
+    backgroundColor: '#D1D5DB', // 출입증 은색
   },
   content: {
     alignItems: 'center',
@@ -35,13 +37,13 @@ export const accessApprovedStyles = StyleSheet.create({
     position: 'absolute',
     width: '100%',
     height: '100%',
-    backgroundColor: '#10b981', // emerald-500
+    backgroundColor: '#9CA3AF', // 출입증 은색
     borderRadius: 9999,
   },
   circle: {
     width: 112,
     height: 112,
-    backgroundColor: '#10b981', // emerald-500
+    backgroundColor: '#9CA3AF', // 출입증 은색
     borderRadius: 56,
     alignItems: 'center',
     justifyContent: 'center',

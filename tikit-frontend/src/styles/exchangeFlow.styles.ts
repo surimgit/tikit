@@ -1,9 +1,11 @@
+// src/styles/exchangeFlow.styles.ts
+
 import { StyleSheet, Platform } from 'react-native';
 
 export const exchangeFlowStyles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#111827', // 전체 배경색 (Gray-900)
+    backgroundColor: '#000000',
     paddingTop: Platform.OS === 'android' ? 30 : 0,
   },
   header: {
@@ -13,6 +15,7 @@ export const exchangeFlowStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     zIndex: 50,
+    marginTop: -20,
   },
   iconButton: {
     width: 40,
@@ -20,12 +23,10 @@ export const exchangeFlowStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    // hover 효과를 위한 배경색 (선택사항)
-    // backgroundColor: 'rgba(255,255,255,0.05)', 
   },
   toggleContainer: {
     flexDirection: 'row',
-    backgroundColor: '#1F2937', // Gray-800
+    backgroundColor: '#1F2937',
     borderRadius: 20,
     padding: 4,
     width: 160,
@@ -37,21 +38,33 @@ export const exchangeFlowStyles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 16,
   },
-  activeToggle: {
-    backgroundColor: '#8B5CF6', // Violet-500 (활성 상태 배경)
+  activeToggleCard: {
+    backgroundColor: '#8B5CF6',
     shadowColor: '#8B5CF6',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 4,
   },
+  activeTogglePass: {
+    backgroundColor: '#E5E7EB',
+    shadowColor: '#D1D5DB',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
   toggleText: {
-    color: '#9CA3AF', // Gray-400 (비활성 텍스트)
+    color: '#9CA3AF',
     fontSize: 14,
     fontWeight: '600',
   },
   activeToggleText: {
-    color: '#FFFFFF', // 활성 텍스트
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  activeToggleTextPass: {
+    color: '#1F2937',
     fontWeight: '700',
   },
   badge: {
@@ -61,12 +74,11 @@ export const exchangeFlowStyles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EF4444', // Red-500
+    backgroundColor: '#EF4444',
     borderWidth: 1.5,
-    borderColor: '#111827',
+    borderColor: '#0A0E27',
   },
   content: {
     flex: 1,
-    // 필요하다면 배경색 지정
-  }
+  },
 });

@@ -1,105 +1,162 @@
-import { StyleSheet, Dimensions } from 'react-native';
-import { colors } from './theme'; // 👈 방금 만든 테마 불러오기
+// src/styles/mainLanding.styles.ts
 
-const { width } = Dimensions.get('window');
+import { StyleSheet } from 'react-native';
 
-export const styles = StyleSheet.create({
-  // 1. 전체 화면 (검은색 배경)
+export const mainLandingStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background, // #0D0E15
-    paddingHorizontal: 24,
-    justifyContent: 'center',
+    backgroundColor: '#000000',
+    justifyContent: 'space-between',
   },
-
-  // 2. 로고 영역
-  logoContainer: {
+  header: {
+    paddingTop: 40,
+    paddingHorizontal: 24,
+    marginBottom: 20,
+  },
+  logoRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 40,
+    justifyContent: 'center',
+    marginBottom: -100,
+    marginRight: 50,
   },
   logoImage: {
-    width: 360,
-    height: 360,
-    marginBottom: -120,
+    width: 230,
+    height: 230,
+    marginRight: -20,
+    alignSelf: 'center',
   },
   logoText: {
-    fontSize: 32,
+    fontSize: 48,
     fontWeight: 'bold',
-    color: colors.textMain,
+    color: '#FFFFFF',
     letterSpacing: 2,
-    marginTop: 0,
+    alignSelf: 'center',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+    marginTop: -30,
+    marginLeft: -20,
   },
-  subTitle: {
+  content: {
+    flex: 1,
+    paddingHorizontal: 24,
+    justifyContent: 'flex-start',
+    paddingTop: 20,
+  },
+  welcomeText: {
     fontSize: 16,
-    color: colors.textSub,
-    marginTop: 8,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 20,
   },
-
-  // 3. 입력창 (ID/PW)
   inputContainer: {
-    marginBottom: 24,
+    marginBottom: 16,
   },
   label: {
     fontSize: 14,
-    color: colors.textSub,
+    color: '#E5E7EB',
     marginBottom: 8,
-    marginLeft: 4,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1F3A',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    paddingHorizontal: 16,
+  },
+  inputWrapperFocused: {
+    borderColor: '#6B4EFF',
+  },
+  inputIcon: {
+    marginRight: 12,
   },
   input: {
-    backgroundColor: colors.inputBg,
-    borderRadius: 12,
+    flex: 1,
     height: 52,
-    paddingHorizontal: 16,
-    color: colors.textMain, // 글자색 흰색
     fontSize: 16,
+    color: '#FFFFFF',
   },
-
-  // 4. 로그인 버튼 (그라데이션용 컨테이너)
   loginButton: {
+    marginTop: 8,
+    marginBottom: 16,
     borderRadius: 12,
-    overflow: 'hidden', // 그라데이션이 둥근 모서리를 넘지 않게
-    marginTop: 20,
-    marginBottom: 40,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
   gradient: {
-    height: 56,
-    justifyContent: 'center',
+    paddingVertical: 13,
     alignItems: 'center',
   },
   loginButtonText: {
-    color: 'white',
+    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: 'bold',
   },
-
-  // 5. 소셜 로그인 & 하단 링크
-  socialContainer: {
-    gap: 12,
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 16,
   },
-  socialBtn: {
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#334155',
+  },
+  dividerText: {
+    color: '#6B7280',
+    fontSize: 14,
+    marginHorizontal: 16,
+  },
+  snsText: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    marginBottom: 22,
+  },
+  socialContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+    marginBottom: 12,
+  },
+  socialButton: {
+    width: 52,
     height: 52,
-    borderRadius: 12,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+  },
+  kakaoButton: {
+    backgroundColor: '#FEE500',
+  },
+  googleButton: {
+    backgroundColor: '#FFFFFF',
+  },
+  footer: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    flexDirection: 'row',
+    marginTop: 12,
+    paddingBottom: 30,
   },
-  kakaoBtn: { backgroundColor: colors.kakao },
-  googleBtn: { backgroundColor: colors.google },
-  
-  socialText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000000', // 소셜 버튼 글씨는 검정
-  },
-
-  footerLinks: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 30,
-    gap: 20,
-  },
-  linkText: {
-    color: colors.textSub,
+  footerLink: {
     fontSize: 14,
+    color: '#9CA3AF',
+  },
+  footerDivider: {
+    fontSize: 14,
+    color: '#4B5563',
+    marginHorizontal: 12,
   },
 });
