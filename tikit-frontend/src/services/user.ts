@@ -27,10 +27,10 @@ export const updateMyInfo = (accessToken: string, data: UserMePatchRequest) =>
   });
 
 
-// FCM 토큰 등록/갱신
-export const registerOrUpdateFCMToken = (accessToken: string, data: FCMTokenRequest) =>
-  apiFetch<FCMTokenResponse>("/api/v1/users/me/fcm-token", {
-    method: "PUT",
-    accessToken,
-    body: data,
-  });
+// // FCM 토큰 등록/갱신
+// export const registerOrUpdateFCMToken = (accessToken: string, data: FCMTokenRequest) =>
+//   apiFetch<FCMTokenResponse>("/api/v1/users/me/fcm-token", {
+//     method: "PUT",
+//     accessToken,
+//     body: data,
+//   });
