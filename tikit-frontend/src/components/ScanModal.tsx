@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Image, ScrollView, Modal, TextInput } from 'react-native';
 import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
 import { WalletCardSummary } from '@/types/wallet';
 import { ScanPurpose } from '@/app/state/app.types';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
-import { analyzeCardImage, OCRResult } from '@/api/ocr';
+import { requestCardScan, getScanResult, ScanItem, CardScanResponse } from '@/api/ocr';
 import { getAccessToken } from '@/auth/tokenStorage';
 
 const styles = cardScannerStyles;
@@ -15,9 +15,18 @@ interface ScanModalProps {
   onClose: () => void;
 }
 
+type ScanStatus = 'CAMERA' | 'PROCESSING' | 'EDITING';
+
 export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) {
   const [permission, requestPermission] = useCameraPermissions();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [scanStatus, setScanStatus] = useState<ScanStatus>('CAMERA');
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [capturedImageUri, setCapturedImageUri] = useState<string | null>(null);
+  const [scanItems, setScanItems] = useState<ScanItem[]>([]);
+  
+  // Temporary form state for Editing mode
+  const [editForm, setEditForm] = useState<Partial<WalletCardSummary>>({});
+  
   const cameraRef = useRef<CameraView>(null);
   const [facing, setFacing] = useState<CameraType>('back');
   const [flash, setFlash] = useState<FlashMode>('off');
@@ -28,56 +37,79 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
     }
   }, [permission]);
 
-  const mapOcrToCard = (results: OCRResult[]): Partial<WalletCardSummary> => {
-    const card: Partial<WalletCardSummary> = {
-        nickname: '',
-        organization: '',
-        position: '',
-        cardEmail: '',
-        personPhone: '',
-        companyPhone: '',
-    };
-    
-    // Simple mapping strategy: take the highest confidence result for each field?
-    // Or just overwrite. The list usually comes sorted or we iterate.
-    // For phone/mobile, 'mobile' takes precedence over 'tel' usually.
-    
-    results.forEach(item => {
-        const val = item.text;
-        switch(item.label) {
-            case 'name': 
-              // Don't overwrite if existing is better? For now just take it
-              card.nickname = val; 
-              break;
-            case 'company': card.organization = val; break;
-            case 'position': card.position = val; break;
-            case 'email': card.cardEmail = val; break;
-            case 'mobile': card.personPhone = val; break;
-            case 'tel': 
-                if (!card.personPhone) card.personPhone = val; // fallback phone
-                else if (!card.companyPhone) card.companyPhone = val;
-                break;
-            // Add address mapping if BusinessCard has address field
-            // case 'address': card.address = val; break; 
-        }
-    });
-    return card;
-  };
+  // Polling Logic
+  useEffect(() => {
+     let intervalId: NodeJS.Timeout;
+     
+     if (scanStatus === 'PROCESSING' && jobId) {
+         console.log("[ScanModal] Starting polling for job:", jobId);
+         
+         const poll = async () => {
+             try {
+                const token = await getAccessToken();
+                if (!token) return;
+                
+                console.log("[ScanModal] Requesting result for job:", jobId);
+                const result = await getScanResult(token, jobId);
+                console.log("[ScanModal] Polling Result Status:", result.status);
+                
+                if (result.status === 'DONE') {
+                    console.log("[ScanModal] Status is DONE. Stopping poll.");
+                    clearInterval(intervalId); // Stop interval
+                    
+                    // Safe mapping
+                    const items = result.items || [];
+                    const form = {
+                        nickname: result.name || '',
+                        organization: result.organization || '',
+                        position: result.position || '',
+                        cardEmail: result.email || '',
+                        personPhone: result.phoneNumber || '',
+                    };
+                    
+                    console.log("[ScanModal] Mapped Data:", form);
+                    
+                    setScanItems(items);
+                    setEditForm(form);
+                    setScanStatus('EDITING'); // Trigger state change
+                } else if (result.status === 'FAILED') {
+                    clearInterval(intervalId);
+                    Alert.alert("실패", "명함 인식에 실패했습니다.");
+                    setScanStatus('CAMERA');
+                }
+             } catch (e) {
+                 console.error("[ScanModal] Polling Error:", e);
+             }
+         };
+
+         // Call immediately once, then interval
+         poll(); 
+         intervalId = setInterval(poll, 2000);
+     }
+     
+     return () => {
+         if (intervalId) {
+             console.log("[ScanModal] Clearing interval");
+             clearInterval(intervalId);
+         }
+     }
+  }, [scanStatus, jobId]);
 
   const handleCapture = async () => {
-    if (!cameraRef.current || isProcessing) return;
+    if (!cameraRef.current || scanStatus !== 'CAMERA') return;
 
     try {
-      setIsProcessing(true);
+      // 1. Capture
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.8,
-        skipProcessing: true, // faster capture
+        skipProcessing: true,
       });
 
-      if (!photo) {
-          throw new Error('사진 촬영 실패');
-      }
+      if (!photo) throw new Error('사진 촬영 실패');
+      setCapturedImageUri(photo.uri);
+      setScanStatus('PROCESSING');
 
+      // 2. Request Scan
       const token = await getAccessToken();
       if (!token) {
         Alert.alert("오류", "로그인 정보가 없습니다.");
@@ -85,32 +117,33 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
         return;
       }
 
-      console.log("Analyzing image:", photo.uri);
-      const data = await analyzeCardImage(token, photo.uri);
+      console.log("Requesting Scan for:", photo.uri);
+      const newJobId = await requestCardScan(token, photo.uri);
+      setJobId(newJobId);
       
-      if (data.status === 'success' && data.results) {
-          const mappedCard = mapOcrToCard(data.results);
-          console.log("OCR Success, Mapped:", mappedCard);
-          onScanComplete(mappedCard);
-      } else {
-          Alert.alert("인식 실패", "명함 정보를 읽을 수 없습니다.");
-      }
-
     } catch (error: any) {
-      console.error("Camera/OCR Error:", error);
-      Alert.alert("오류", "스캔 중 문제가 발생했습니다: " + error.message);
-    } finally {
-      setIsProcessing(false);
+      console.error("Capture/Request Error:", error);
+      Alert.alert("오류", "스캔 요청 실패: " + error.message);
+      setScanStatus('CAMERA');
     }
   };
+  
+  const handleSave = () => {
+      // Finalize
+      onScanComplete(editForm);
+  };
 
-  if (!permission) {
-    // Camera permissions are still loading.
-    return <View style={styles.container} />;
-  }
+  const handleRetry = () => {
+      setScanStatus('CAMERA');
+      setJobId(null);
+      setCapturedImageUri(null);
+      setScanItems([]);
+  };
 
+  if (!permission) return <View style={styles.container} />;
+  
   if (!permission.granted) {
-    return (
+      return (
       <View style={styles.container}>
         <Text style={{color:'white', marginBottom: 20}}>카메라 권한이 필요합니다.</Text>
         <TouchableOpacity onPress={requestPermission} style={{padding:10, backgroundColor:'white'}}>
@@ -121,6 +154,91 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
         </TouchableOpacity>
       </View>
     );
+  }
+  
+  // EDITING VIEW
+  if (scanStatus === 'EDITING' && capturedImageUri) {
+      return (
+          <View style={styles.container}>
+              <View style={styles.header}>
+                  <TouchableOpacity onPress={handleRetry} style={{padding: 10}}>
+                      <Text style={{color:'white'}}>재촬영</Text>
+                  </TouchableOpacity>
+                  <Text style={{color:'white', fontSize: 18, fontWeight: 'bold'}}>내용 확인</Text>
+                  <TouchableOpacity onPress={handleSave} style={{padding: 10}}>
+                      <Text style={{color:'#4CAF50', fontSize: 16, fontWeight:'bold'}}>완료</Text>
+                  </TouchableOpacity>
+              </View>
+              
+              <ScrollView style={{flex: 1, width: '100%'}}>
+                  {/* Image Preview */}
+                  <Image source={{ uri: capturedImageUri }} style={{ width: '100%', height: 250, resizeMode: 'contain', backgroundColor: '#333' }} />
+                  
+                  {/* Detected Items List (Raw Data Overlay replacement) */}
+                  <View style={{padding: 15, backgroundColor: '#000000'}}>
+                      <Text style={{color: '#aaa', marginBottom: 10}}>* 감지된 텍스트 (터치하여 수정)</Text>
+                      {scanItems.length === 0 && <Text style={{color: '#666'}}>감지된 텍스트가 없습니다.</Text>}
+                      <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8}}>
+                          {scanItems.map((item, idx) => (
+                              <TouchableOpacity key={idx} style={{backgroundColor: '#333', padding: 8, borderRadius: 4, marginBottom: 5}}>
+                                  <Text style={{color: '#fff', fontSize: 12}}>
+                                      <Text style={{color: '#4CAF50'}}>[{item.label}]</Text> {item.text}
+                                  </Text>
+                              </TouchableOpacity>
+                          ))}
+                      </View>
+                  </View>
+                  
+                  {/* Manual Edit Form */}
+                  <View style={{padding: 20}}>
+                      <Text style={localStyles.label}>이름</Text>
+                      <TextInput 
+                          style={localStyles.input} 
+                          value={editForm.nickname} 
+                          onChangeText={(t) => setEditForm({...editForm, nickname: t})}
+                          placeholder="이름"
+                          placeholderTextColor="#666"
+                      />
+                      
+                      <Text style={localStyles.label}>회사</Text>
+                      <TextInput 
+                          style={localStyles.input} 
+                          value={editForm.organization} 
+                          onChangeText={(t) => setEditForm({...editForm, organization: t})}
+                          placeholder="회사"
+                          placeholderTextColor="#666"
+                      />
+                      
+                      <Text style={localStyles.label}>직책</Text>
+                      <TextInput 
+                          style={localStyles.input} 
+                          value={editForm.position} 
+                          onChangeText={(t) => setEditForm({...editForm, position: t})}
+                          placeholder="직책"
+                          placeholderTextColor="#666"
+                      />
+                      
+                      <Text style={localStyles.label}>전화번호</Text>
+                      <TextInput 
+                          style={localStyles.input} 
+                          value={editForm.personPhone} 
+                          onChangeText={(t) => setEditForm({...editForm, personPhone: t})}
+                          placeholder="010-0000-0000"
+                          placeholderTextColor="#666"
+                      />
+                      
+                      <Text style={localStyles.label}>이메일</Text>
+                      <TextInput 
+                          style={localStyles.input} 
+                          value={editForm.cardEmail} 
+                          onChangeText={(t) => setEditForm({...editForm, cardEmail: t})}
+                          placeholder="user@example.com"
+                          placeholderTextColor="#666"
+                      />
+                  </View>
+              </ScrollView>
+          </View>
+      );
   }
 
   const titleText = purpose === 'ADD_CARD' ? '내 명함 스캔' : '명함 스캔';
@@ -156,8 +274,11 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
         </View>
 
         <View style={styles.controls}>
-             {isProcessing ? (
-                 <ActivityIndicator size="large" color="#fff" />
+             {scanStatus === 'PROCESSING' ? (
+                 <View style={{alignItems: 'center'}}>
+                     <ActivityIndicator size="large" color="#fff" />
+                     <Text style={{color: 'white', marginTop: 10}}>분석 중...</Text>
+                 </View>
              ) : (
                 <TouchableOpacity onPress={handleCapture} style={styles.captureButton}>
                     <View style={styles.captureInner} />
@@ -168,3 +289,21 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
     </View>
   );
 }
+
+const localStyles = StyleSheet.create({
+    label: {
+        color: '#aaa',
+        marginBottom: 5,
+        fontSize: 12,
+    },
+    input: {
+        backgroundColor: '#333',
+        color: 'white',
+        padding: 12,
+        borderRadius: 8,
+        marginBottom: 15,
+        borderWidth: 1,
+        borderColor: '#444'
+    }
+});
+

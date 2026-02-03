@@ -82,21 +82,19 @@ export function ContactsList({
   let filteredCards: WalletCardSummary[];
 
   if (activeTab === 'active' && searchResults && searchQuery.trim()) {
-      // 1. API 검색 결과가 있으면 우선 표시
+      // 1. API 검색 결과가 있으면 그 결과 표시
       filteredCards = searchResults;
-  } else {
-      // 2. 그 외의 경우 (기존 로직)
-      const targetCards = activeTab === 'active' ? activeCards : deletedCards;
-      
-      // 검색어가 있을 때 로컬 필터링 (Api 검색 실패시 or 휴지통)
-      // activeTab이 'active'여도 API 결과가 없으면(검색 전) 그냥 전체 보여주거나 로컬 검색
-      // 여기서는 'active' 탭에서 검색어 입력 중엔(엔터 치기 전) 로컬 필터링을 보여줄지 결정해야 함
-      // 기존 로직 유지: 입력 내용으로 실시간 로컬 필터링
-      filteredCards = targetCards.filter(card => 
+  } else if (activeTab === 'trash' && searchQuery.trim()) {
+      // 2. 휴지통일 경우 로컬 필터링 유지 (선택사항)
+      filteredCards = deletedCards.filter(card => 
         card.nickname?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         card.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         card.tags?.toLowerCase().includes(searchQuery.toLowerCase())
       );
+  } else {
+      // 3. 그 외의 경우 (활성 탭 검색 전, 또는 휴지통 검색어 없음) -> 전체 목록 표시
+      // "한글자씩 치면 검색결과 바뀌는 로직" 제거됨
+      filteredCards = activeTab === 'active' ? activeCards : deletedCards;
   }
 
   const getInitials = (name: string) => {

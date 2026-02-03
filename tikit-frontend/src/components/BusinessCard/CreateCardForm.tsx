@@ -31,12 +31,12 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
     }
 
     const cardData = {
-      name,
-      company,
+      nickname: name,
+      organization: company,
       position,
-      email,
-      phone,
-      designType,
+      cardEmail: email,
+      personPhone: phone,
+      cardType: designType,
     };
     
     console.log('[CreateCardForm] onSave 콜백 호출:', cardData);
@@ -51,7 +51,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 취소</Text>
           </TouchableOpacity>
-          <Text style={styles.title}>{initialData?.id ? '내 명함 수정' : '명함 만들기'}</Text>
+          <Text style={styles.title}>{initialData?.cardId ? '내 명함 수정' : '명함 만들기'}</Text>
           <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
             <Text style={styles.saveText}>저장</Text>
           </TouchableOpacity>

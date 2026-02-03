@@ -2,8 +2,10 @@
 
 import { StyleSheet, Dimensions, Platform } from 'react-native';
 
-const { width, height } = Dimensions.get('window');
-const SIDEBAR_WIDTH = width * 0.8;
+const { width } = Dimensions.get('window');
+// width가 undefined/null인 경우를 대비해 기본값(360) 설정
+const SAFE_WIDTH = typeof width === 'number' && !isNaN(width) ? width : 360;
+export const SIDEBAR_WIDTH = SAFE_WIDTH * 0.8;
 
 export const sidebarMenuStyles = StyleSheet.create({
   overlayContainer: {
