@@ -5,14 +5,22 @@ from app.core.config import settings
 
 class AIService:
     def __init__(self, redis_client):
-        # OpenAI 클라이언트 초기화
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        # OpenAI 클라이언트 초기화 (GMS Proxy 설정 적용)
+        self.client = OpenAI(
+            api_key=settings.OPENAI_API_KEY,
+            base_url=settings.OPENAI_BASE_URL
+        )
         self.redis = redis_client
         self.model = "text-embedding-3-large"
 
     def create_context_string(self, req):
         # [두괄식 전략] 이름과 회사를 가장 앞에 배치하여 변별력 극대화
         base = f"{req.name}({req.company if req.company else '소속 없음'})"
+        
+        # [중요] content(직책/소개)가 누락되어 있어서 추가함
+        if req.content:
+            base += f" - {req.content}"
+
         context = f"만난 곳: {req.location_name}, 일시: {req.exchange_date}"
         
         if req.weather: context += f", 날씨: {req.weather}"

@@ -11,10 +11,23 @@ interface CardDetailProps {
 }
 
 export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
-  const [memo, setMemo] = useState(card.notes || '');
+  // BusinessCard vs MyCard/WalletCard 필드 호환성 처리
+  const safeCard = {
+    ...card,
+    name: card.name || (card as any).nickname || '',
+    company: card.company || (card as any).organization || '',
+    position: card.position || '',
+    email: card.email || (card as any).cardEmail || '',
+    phone: card.phone || (card as any).personPhone || '',
+    tags: card.tags || (card as any).tag || [],
+    notes: card.notes || (card as any).memo || '',
+  };
+
+  const [memo, setMemo] = useState(safeCard.notes || '');
 
   // 이니셜 가져오기
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string) => {
+    if (!name) return '?';
     return name.charAt(0).toUpperCase();
   };
 
@@ -42,30 +55,30 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
         {/* 메인 카드 */}
         <View style={styles.mainCard}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(card.name)}</Text>
+            <Text style={styles.avatarText}>{getInitials(safeCard.name)}</Text>
           </View>
-          <Text style={styles.name}>{card.name}</Text>
-          <Text style={styles.position}>{card.position}</Text>
-          <Text style={styles.company}>{card.company}</Text>
+          <Text style={styles.name}>{safeCard.name}</Text>
+          <Text style={styles.position}>{safeCard.position}</Text>
+          <Text style={styles.company}>{safeCard.company}</Text>
 
           {/* 연락처 정보 */}
           <View style={styles.contactInfo}>
-            {card.email && (
+            {safeCard.email ? (
               <View style={styles.infoRow}>
                 <Feather name="mail" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{card.email}</Text>
+                <Text style={styles.infoText}>{safeCard.email}</Text>
               </View>
-            )}
-            {card.phone && (
+            ) : null}
+            {safeCard.phone ? (
               <View style={styles.infoRow}>
                 <Feather name="phone" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{card.phone}</Text>
+                <Text style={styles.infoText}>{safeCard.phone}</Text>
               </View>
-            )}
-            {card.address && (
+            ) : null}
+            {safeCard.address && (
               <View style={styles.infoRow}>
                 <Feather name="map-pin" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{card.address}</Text>
+                <Text style={styles.infoText}>{safeCard.address}</Text>
               </View>
             )}
           </View>
@@ -80,26 +93,26 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           <View style={styles.infoGrid}>
             <View style={styles.infoItem}>
               <Text style={styles.infoLabel}>교환 일시</Text>
-              <Text style={styles.infoValue}>{formatExchangeDate(card.exchangedAt)}</Text>
+              <Text style={styles.infoValue}>{formatExchangeDate(safeCard.exchangedAt || (safeCard as any).occurredAt)}</Text>
             </View>
             <View style={styles.infoItem}>
               <Text style={styles.infoLabel}>장소</Text>
-              <Text style={styles.infoValue}>{card.location?.address || '시작역 카페'}</Text>
+              <Text style={styles.infoValue}>{safeCard.location?.address || '시작역 카페'}</Text>
             </View>
           </View>
         </View>
 
         {/* 태그 */}
-        {card.tags && card.tags.length > 0 && (
+        {safeCard.tags && (Array.isArray(safeCard.tags) ? safeCard.tags.length > 0 : String(safeCard.tags).length > 0) && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Feather name="tag" size={18} color="#FFFFFF" />
               <Text style={styles.sectionTitle}>태그</Text>
             </View>
             <View style={styles.tags}>
-              {card.tags.map((tag, index) => (
+              {(Array.isArray(safeCard.tags) ? safeCard.tags : String(safeCard.tags).split(',')).map((tag, index) => (
                 <View key={index} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag}</Text>
+                  <Text style={styles.tagText}>{tag.trim()}</Text>
                 </View>
               ))}
             </View>
