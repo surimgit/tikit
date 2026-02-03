@@ -225,8 +225,10 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                      text: '확인',
                      onPress: () => {
                          console.log('[ScanModal] 저장 완료 확인 버튼 클릭. Purpose:', purpose);
-                         // [Fix] purpose를 함께 상위 컴포넌트로 전달하여 라우팅 오류 방지
-                         onScanComplete(editForm, purpose);
+                         // [Fix] purpose를 강제로 'ADD_CARD'로 설정 (내 명함을 생성했으므로)
+                         // 기존 purpose가 'EXCHANGE'여도, handleSave 흐름은 '내 명함 생성'임.
+                         const overridePurpose = 'ADD_CARD';
+                         onScanComplete(editForm, overridePurpose);
                      }
                  }
              ]);

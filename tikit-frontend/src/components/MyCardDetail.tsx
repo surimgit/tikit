@@ -27,7 +27,7 @@ export function MyCardDetail({
 }: MyCardDetailProps) {
   if (!card) return null;
 
-  const design = getCardDesign(card.cardType || 'blue');
+  const design = getCardDesign(card.designTemplate ?? card.cardType);
   // TODO: 서버에서 공유 횟수 API 추가 필요
   const sharedCount = 0; // 임시로 0으로 설정
   const historyCount = 0; // 임시로 0으로 설정

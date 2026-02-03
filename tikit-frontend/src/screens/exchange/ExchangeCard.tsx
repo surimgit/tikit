@@ -41,10 +41,21 @@ export function ExchangeCard({
   const displayPosition = currentCard.position || '직책';
   const displayTags = ['Developer', 'PM'];
 
-  const getGradientColors = (designType?: string): string[] => {
-    switch (designType) {
+  const getGradientColors = (designType?: string | number): string[] => {
+    // 1. 숫자형일 경우 문자열 ID로 변환
+    let typeStr = designType;
+    if (typeof designType === 'number') {
+        const designs = ['blue', 'purple', 'green', 'orange', 'pink', 'red'];
+        // 1-based index assumed from backend
+        const idx = (designType - 1) % designs.length;
+        typeStr = designs[idx >= 0 ? idx : 0];
+    }
+
+    switch (typeStr) {
       case 'blue': return ['#6366F1', '#8B5CF6'];
       case 'green': return ['#10B981', '#3B82F6'];
+      case 'orange': return ['#F97316', '#FB923C']; // Added Orange
+      case 'pink': return ['#EC4899', '#DB2777']; // Added Pink (Magenta)
       case 'red': return ['#EF4444', '#F97316'];
       case 'brown': return ['#92400E', '#DC2626'];
       case 'purple': return ['#7C3AED', '#EC4899'];
@@ -63,7 +74,7 @@ export function ExchangeCard({
 
   const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-  const gradientColors = getGradientColors(currentCard.cardType);
+  const gradientColors = getGradientColors(currentCard.designTemplate ?? currentCard.cardType);
   const primaryColor = gradientColors[0];
 
   useEffect(() => {
