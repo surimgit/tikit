@@ -1,6 +1,7 @@
 // 공통 API 호출 유틸리티 (axios 기반)
 import type { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import axios from 'axios';
+// @ts-ignore
+import axios from "axios/dist/axios.min.js";
 import { API_BASE_URL } from '@/config/api';
 import type { ApiResponse, ErrorResponse, ErrorFieldError } from '@/types/api';
 

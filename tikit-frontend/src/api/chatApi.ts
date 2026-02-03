@@ -1,4 +1,5 @@
-import axios from 'axios';
+// @ts-ignore
+import axios from 'axios/dist/axios.min.js';
 import { API_BASE_URL } from '@/config/api';
 import { getAccessToken } from '@/auth/tokenStorage';
 
