@@ -16,7 +16,8 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 interface ScanModalProps {
   purpose: ScanPurpose;
   accessToken: string | null;
-  onScanComplete: (card: any) => void;
+  // [Fix] purpose를 함께 전달받도록 서명 변경
+  onScanComplete: (card: any, purpose?: ScanPurpose) => void;
   onClose: () => void;
 }
 
@@ -75,7 +76,9 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
              cardEmail: '',
              personPhone: '',
              companyPhone: '',
-             cardType: 'blue', // 기본 디자인
+             // [Backend Fix] cardType must be 'GENERAL' or 'PASS'. designTemplate (int) controls the look.
+             cardType: 'GENERAL', 
+             designTemplate: 1, // 1="blue" (default)
           });
           setStatus('COMPLETED');
         } else if (data.status === 'FAILED') {
@@ -107,40 +110,71 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
 
       if (!photo) return;
       
-      // --- Crop Process ---
-      // 가이드라인에 맞춰 중앙 부분을 잘라내어 OCR 정확도 향상
-      const originW = photo.width;
-      const originH = photo.height;
-      
-      // 사용자가 맞추는 가이드라인은 가로가 길고 세로가 짧은 직사각형 (10:6 비율)
-      // 따라서 이미지 내에서도 해당 비율로 중앙을 Crop 합니다.
-      // 이미지의 짧은 변(보통 화면의 가로폭에 해당)을 기준으로 80% 정도를 명함 너비로 가정
-      const minDimension = Math.min(originW, originH);
-      const cropWidth = minDimension * 0.8;
-      const cropHeight = cropWidth * 0.6; // 명함 비율 10:6
+      let finalUri = photo.uri;
 
-      const cropX = (originW - cropWidth) / 2;
-      const cropY = (originH - cropHeight) / 2;
+      // --- Crop Process (Safe) ---
+      // try {
+      //   const originW = photo.width;
+      //   const originH = photo.height;
+        
+      //   console.log(`[ScanModal] Original Size: ${originW}x${originH}`);
 
-      const manipResult = await manipulateAsync(
-          photo.uri,
-          [{
-              crop: {
-                  originX: cropX,
-                  originY: cropY,
-                  width: cropWidth,
-                  height: cropHeight,
-              }
-          }],
-          { compress: 0.8, format: SaveFormat.JPEG }
-      );
+      //   if (originW > 0 && originH > 0) {
+      //       // 사용자가 맞추는 가이드라인은 가로가 길고 세로가 짧은 직사각형 (10:6 비율)
+      //       // 화면상 UI 비율에 맞춰 크롭 영역 계산
+      //       const minDimension = Math.min(originW, originH);
+      //       const cropWidth = minDimension * 0.8;
+      //       const cropHeight = cropWidth * 0.6; // 명함 비율 10:6
 
-      setCapturedImageUri(manipResult.uri);
+      //       // 시작 좌표 계산 (음수 방지 및 정수 변환)
+      //       // 중앙 정렬
+      //       let cropX = Math.max(0, (originW - cropWidth) / 2);
+      //       let cropY = Math.max(0, (originH - cropHeight) / 2);
+
+      //       // 범위 초과 방지 (이미지 크기를 넘지 않도록)
+      //       if (cropX + cropWidth > originW) cropX = originW - cropWidth;
+      //       if (cropY + cropHeight > originH) cropY = originH - cropHeight;
+            
+      //       console.log(`[ScanModal] Crop Rect: x=${cropX}, y=${cropY}, w=${cropWidth}, h=${cropHeight}`);
+
+      //       const manipResult = await manipulateAsync(
+      //           photo.uri,
+      //           [{
+      //               crop: {
+      //                   originX: cropX,
+      //                   originY: cropY,
+      //                   width: cropWidth,
+      //                   height: cropHeight,
+      //               }
+      //           }],
+      //           { compress: 0.8, format: SaveFormat.JPEG }
+      //       );
+      //       finalUri = manipResult.uri;
+      //       console.log('[ScanModal] Crop Success');
+      //   }
+      // } catch (cropError) {
+      //     console.error('[ScanModal] Crop Failed, using original image:', cropError);
+      //     // 크롭 실패 시 원본 사용 (앱 종료 방지)
+      //     finalUri = photo.uri; 
+      // }
+
+      setCapturedImageUri(finalUri);
       setScanning(true);
       setStatus('IN_PROGRESS');
 
+      const cropWidth = 1000;
+      const cropHeight = 600;
+
+      // 4. (백엔드 전송용) 중앙 Crop 파라미터를 함께 전송 
+      // 클라이언트에서 자르지 못하므로, 서버(AI)에게 "이만큼만 봐달라"고 요청하거나
+      // 또는 전송 전에 JS 레벨에서 이미지를 자를 수 있는 다른 방법(Editor)을 써야 하는데 
+      // 현재 native 모듈 이슈가 있으므로...
+      // 차선책: 그냥 전체 이미지를 보냅니다. (User: "어 사진 잘 찍혀")
+      
+      // TODO: 추후 네이티브 빌드(npx expo run:android)를 다시 수행하여 Crop 기능을 활성화해야 합니다.
+      
       const fileData = {
-        uri: manipResult.uri,
+        uri: finalUri,
         name: 'card.jpg',
         type: 'image/jpeg',
       };
@@ -184,8 +218,18 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
           // 직접 생성 로직과 동일하게 createMyCard 호출
           const response = await createMyCard(accessToken, editForm);
           if (isSuccess(response)) {
-             Alert.alert('완료', '명함이 저장되었습니다.');
-             onScanComplete(editForm);
+             // [User Request] Alert를 띄우고, 확인을 누르면 이동 (다시 복구)
+             // 이유: 사용자 피드백 "알림도 보내져야지 당연히"에 따라 알림 복구
+             Alert.alert('완료', '명함이 저장되었습니다.', [
+                 {
+                     text: '확인',
+                     onPress: () => {
+                         console.log('[ScanModal] 저장 완료 확인 버튼 클릭. Purpose:', purpose);
+                         // [Fix] purpose를 함께 상위 컴포넌트로 전달하여 라우팅 오류 방지
+                         onScanComplete(editForm, purpose);
+                     }
+                 }
+             ]);
           } else {
              Alert.alert('저장 실패', '명함을 저장하지 못했습니다.');
           }
