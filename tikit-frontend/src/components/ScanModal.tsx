@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Ima
 import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
 import { WalletCardSummary } from '@/types/wallet';
 import { ScanPurpose } from '@/app/state/app.types';
+import { getAllCardDesigns, CardDesignType } from '@/utils/cardDesign';
 import { cardScannerStyles } from '@/styles/cardScanner.styles';
 import { requestCardScan, getScanResult, ScanItem, CardScanResponse } from '@/api/ocr';
 import { getAccessToken } from '@/auth/tokenStorage';
@@ -11,7 +12,7 @@ const styles = cardScannerStyles;
 
 interface ScanModalProps {
   purpose: ScanPurpose;
-  onScanComplete: (card: Partial<WalletCardSummary>) => void;
+  onScanComplete: (card: Partial<WalletCardSummary> & { designTemplate?: number, cardType?: string }) => void;
   onClose: () => void;
 }
 
@@ -25,7 +26,8 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
   const [scanItems, setScanItems] = useState<ScanItem[]>([]);
   
   // Temporary form state for Editing mode
-  const [editForm, setEditForm] = useState<Partial<WalletCardSummary>>({});
+  const [editForm, setEditForm] = useState<Partial<WalletCardSummary> & { designTemplate?: number, cardType?: string }>({});
+  const [selectedDesign, setSelectedDesign] = useState<CardDesignType>('blue');
   
   const cameraRef = useRef<CameraView>(null);
   const [facing, setFacing] = useState<CameraType>('back');
@@ -70,8 +72,12 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
                     console.log("[ScanModal] Mapped Data:", form);
                     
                     setScanItems(items);
+                    
+                    // Always show EDITING (internal) form regardless of purpose, 
+                    // so users can pick color inside ScanModal for ADD_CARD too.
                     setEditForm(form);
-                    setScanStatus('EDITING'); // Trigger state change
+                    setScanStatus('EDITING'); 
+                    
                 } else if (result.status === 'FAILED') {
                     clearInterval(intervalId);
                     Alert.alert("실패", "명함 인식에 실패했습니다.");
@@ -130,7 +136,18 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
   
   const handleSave = () => {
       // Finalize
-      onScanComplete(editForm);
+      const designs = getAllCardDesigns();
+      const selectedIndex = designs.findIndex(d => d.id === selectedDesign);
+      // 1-based logic
+      const tmplVal = selectedIndex >= 0 ? selectedIndex + 1 : 1;
+
+      const itemsToSave = {
+          ...editForm,
+          cardType: selectedDesign,
+          designTemplate: tmplVal
+      };
+      
+      onScanComplete(itemsToSave);
   };
 
   const handleRetry = () => {
@@ -156,15 +173,17 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
     );
   }
   
-  // EDITING VIEW
-  if (scanStatus === 'EDITING' && capturedImageUri) {
+if (scanStatus === 'EDITING') {
+    // If capturedImageUri is null (should not happen in EDITING), render nothing or fallback
+    if (!capturedImageUri) return <View style={styles.container} />;
+
       return (
           <View style={styles.container}>
               <View style={styles.header}>
                   <TouchableOpacity onPress={handleRetry} style={{padding: 10}}>
                       <Text style={{color:'white'}}>재촬영</Text>
                   </TouchableOpacity>
-                  <Text style={{color:'white', fontSize: 18, fontWeight: 'bold'}}>내용 확인</Text>
+                  <Text style={{color:'white', fontSize: 18, fontWeight: 'bold'}}>명함 정보 확인</Text>
                   <TouchableOpacity onPress={handleSave} style={{padding: 10}}>
                       <Text style={{color:'#4CAF50', fontSize: 16, fontWeight:'bold'}}>완료</Text>
                   </TouchableOpacity>
@@ -174,7 +193,7 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
                   {/* Image Preview */}
                   <Image source={{ uri: capturedImageUri }} style={{ width: '100%', height: 250, resizeMode: 'contain', backgroundColor: '#333' }} />
                   
-                  {/* Detected Items List (Raw Data Overlay replacement) */}
+                  {/* Detected Items List */}
                   <View style={{padding: 15, backgroundColor: '#000000'}}>
                       <Text style={{color: '#aaa', marginBottom: 10}}>* 감지된 텍스트 (터치하여 수정)</Text>
                       {scanItems.length === 0 && <Text style={{color: '#666'}}>감지된 텍스트가 없습니다.</Text>}
@@ -191,6 +210,33 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
                   
                   {/* Manual Edit Form */}
                   <View style={{padding: 20}}>
+                      {/* 디자인 선택 UI (ADD_CARD 용) */}
+                      {purpose === 'ADD_CARD' && (
+                          <View style={{marginBottom: 24}}>
+                              <Text style={localStyles.label}>디자인 선택</Text>
+                              <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8}}>
+                                  {getAllCardDesigns().map((design) => (
+                                      <TouchableOpacity
+                                          key={design.id}
+                                          style={{
+                                              width: 44, 
+                                              height: 44, 
+                                              borderRadius: 22, 
+                                              backgroundColor: design.bg,
+                                              borderWidth: selectedDesign === design.id ? 3 : 0,
+                                              borderColor: 'white',
+                                              justifyContent: 'center',
+                                              alignItems: 'center'
+                                          }}
+                                          onPress={() => setSelectedDesign(design.id)}
+                                      >
+                                          {selectedDesign === design.id && <Text style={{fontSize: 20, color: 'white'}}>✓</Text>}
+                                      </TouchableOpacity>
+                                  ))}
+                              </View>
+                          </View>
+                      )}
+
                       <Text style={localStyles.label}>이름</Text>
                       <TextInput 
                           style={localStyles.input} 

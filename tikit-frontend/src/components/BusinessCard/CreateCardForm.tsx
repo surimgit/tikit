@@ -30,6 +30,14 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       return;
     }
 
+    const designs = getAllCardDesigns();
+    const selectedDesignIndex = designs.findIndex(d => d.id === designType);
+    // 1-based index (default to 1 if not found)
+    const designTemplateValue = selectedDesignIndex >= 0 ? selectedDesignIndex + 1 : 1;
+    
+    // Debug Log
+    console.log(`[CreateCardForm] Saving... Type=${designType}, Index=${selectedDesignIndex}, TemplateValue=${designTemplateValue}`);
+
     const cardData = {
       nickname: name,
       organization: company,
@@ -37,6 +45,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       cardEmail: email,
       personPhone: phone,
       cardType: designType,
+      designTemplate: designTemplateValue,
     };
     
     console.log('[CreateCardForm] onSave 콜백 호출:', cardData);

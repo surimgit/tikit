@@ -20,7 +20,12 @@ export function getAllCardDesigns(): CardDesign[] {
   return allDesigns;
 }
 
-export function getCardDesign(id: string): CardDesign {
+export function getCardDesign(id: string | number | undefined): CardDesign {
+  if (typeof id === 'number') {
+      // 1-based index mapping to array
+      const index = (id - 1) % allDesigns.length;
+      return allDesigns[index >= 0 ? index : 0];
+  }
   return allDesigns.find(d => d.id === id) || allDesigns[0];
 }
 
