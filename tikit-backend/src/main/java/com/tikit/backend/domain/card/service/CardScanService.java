@@ -13,95 +13,117 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+
+import com.tikit.backend.domain.ai.AIServiceClient;
+import com.tikit.backend.domain.ai.OCRResponse;
 
 @Service
 public class CardScanService {
 
     // 임시 메모리 저장소 (DB 연동 전 테스트용)
     private final Map<String, CardScanResultResponse> scanResults = new ConcurrentHashMap<>();
+    private final AIServiceClient aiServiceClient;
+
+    public CardScanService(AIServiceClient aiServiceClient) {
+        this.aiServiceClient = aiServiceClient;
+    }
 
     public CardScanResponse requestScan(CardScanRequest request) {
         // 1. Job ID 생성
         String jobId = "job_" + UUID.randomUUID().toString().substring(0, 8);
         
-        // 2. 가상의 OCR 처리 결과 생성 (Mock Data)
-        // 실제로는 여기서 비동기 이벤트를 발생시켜야 함
-        CardScanResultResponse mockResult = createMockResult(jobId, request.getFile());
-        scanResults.put(jobId, mockResult);
+        // 2. 초기 상태 저장 (PROCESSING)
+        CardScanResultResponse initialStatus = new CardScanResultResponse(
+            jobId, 
+            ScanStatus.PROCESSING, 
+            null, null, null, null, null, 
+            List.of(), 
+            LocalDateTime.now().toString()
+        );
+        scanResults.put(jobId, initialStatus);
 
-        // CardScanResponse 레코드 필드에 맞춰서 null 값 채움 (PROCESSING 상태이므로 데이터 없음)
+        // 3. 비동기 OCR 처리 시작 (실제 AI 서비스 호출)
+        try {
+            // [중요] 비동기 처리 시 MultipartFile 스트림이 닫히는 문제 방지
+            // 동기적으로 파일 데이터를 읽어서 넘겨줌
+            byte[] fileBytes = request.getFile().getBytes();
+            String originalFilename = request.getFile().getOriginalFilename();
+            
+            CompletableFuture.runAsync(() -> processOCR(jobId, fileBytes, originalFilename));
+        } catch (Exception e) {
+            e.printStackTrace();
+            handleFailure(jobId);
+        }
+
         return new CardScanResponse(
             jobId, 
             ScanStatus.PROCESSING, 
-            null, // name
-            null, // email
-            null, // personPhone
-            null, // companyPhone
-            null, // faxNum
-            null, // organization
-            null, // position
-            null, // address
-            null, // webUrl
+            null, null, null, null, null, null, null, null, null,
             LocalDateTime.now().toString()
         );
     }
 
     public CardScanResultResponse getScanResult(String jobId) {
-        CardScanResultResponse result = scanResults.get(jobId);
-        
-        if (result == null) {
-            // 결과가 없으면 PENDING 상태로 리턴하거나 404 예외 처리
-            // 여기서는 편의상 없는 경우 처리 중으로 간주하거나 null 리턴
-            // 실제 구현 시 예외 처리 필요
-             return new CardScanResultResponse(
-                jobId, 
-                ScanStatus.PROCESSING, 
-                null, null, null, null, null, 
-                List.of(), 
-                LocalDateTime.now().toString()
-            );
-        }
-        
-        // 상태를 DONE으로 변경하여 리턴 (Polling 시뮬레이션)
-        if (result.status() == ScanStatus.PROCESSING) {
-             CardScanResultResponse doneResult = new CardScanResultResponse(
-                result.jobId(),
-                ScanStatus.DONE,
-                result.name(),
-                result.email(),
-                result.phoneNumber(),
-                result.organization(),
-                result.position(),
-                result.items(),
-                result.occurredAt()
-            );
-            scanResults.put(jobId, doneResult);
-            return doneResult;
-        }
-
-        return result;
+        // 폴링 요청 시 현재 상태 리턴
+        return scanResults.get(jobId);
     }
 
-    private CardScanResultResponse createMockResult(String jobId, MultipartFile file) {
-        List<CardScanResultResponse.ScanItem> items = new ArrayList<>();
-        
-        // Mock Raw Data (좌표 정보 등이 있으면 좋겠지만 일단 텍스트 위주)
-        items.add(new CardScanResultResponse.ScanItem("홍길동", "name", 0.98));
-        items.add(new CardScanResultResponse.ScanItem("hong@tikit.com", "email", 0.95));
-        items.add(new CardScanResultResponse.ScanItem("010-1234-5678", "phone", 0.99));
-        items.add(new CardScanResultResponse.ScanItem("티킷 주식회사", "company", 0.88));
-        items.add(new CardScanResultResponse.ScanItem("개발팀장", "position", 0.90));
+    private void processOCR(String jobId, byte[] fileBytes, String originalFilename) {
+        try {
+            // AI 서버로 이미지 전송 및 분석 요청 (byte array 사용)
+            OCRResponse ocrResponse = aiServiceClient.analyzeCardImage(fileBytes, originalFilename);
+            
+            if ("success".equals(ocrResponse.status())) {
+                // OCR 결과를 도메인 모델로 변환
+                List<CardScanResultResponse.ScanItem> items = ocrResponse.results().stream()
+                    .map(r -> new CardScanResultResponse.ScanItem(r.text(), r.label(), r.confidence()))
+                    .toList();
 
-        return new CardScanResultResponse(
-            jobId,
-            ScanStatus.PROCESSING, // 처음엔 처리 중 상태
-            "홍길동",
-            "hong@tikit.com",
-            "010-1234-5678",
-            "티킷 주식회사",
-            "개발팀장",
-            items,
+                String name = findValueByLabel(items, "name");
+                String email = findValueByLabel(items, "email");
+                String phone = findValueByLabel(items, "mobile");
+                if (phone == null) phone = findValueByLabel(items, "tel");
+                String company = findValueByLabel(items, "company");
+                String position = findValueByLabel(items, "position");
+
+                CardScanResultResponse doneResult = new CardScanResultResponse(
+                    jobId,
+                    ScanStatus.DONE,
+                    name,
+                    email,
+                    phone,
+                    company,
+                    position,
+                    items,
+                    LocalDateTime.now().toString()
+                );
+                scanResults.put(jobId, doneResult);
+            } else {
+                 handleFailure(jobId);
+            }
+        } catch (Exception e) {
+            e.printStackTrace(); // 로깅 필요
+            handleFailure(jobId);
+        }
+    }
+
+    private void handleFailure(String jobId) {
+         CardScanResultResponse failedResult = new CardScanResultResponse(
+            jobId, 
+            ScanStatus.FAILED, 
+            null, null, null, null, null, 
+            List.of(), 
             LocalDateTime.now().toString()
         );
+        scanResults.put(jobId, failedResult);
+    }
+    
+    private String findValueByLabel(List<CardScanResultResponse.ScanItem> items, String label) {
+        return items.stream()
+            .filter(i -> label != null && label.equals(i.label()))
+            .findFirst()
+            .map(CardScanResultResponse.ScanItem::text)
+            .orElse(null);
     }
 }
