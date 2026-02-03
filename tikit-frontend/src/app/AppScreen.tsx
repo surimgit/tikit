@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { AppState } from './state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
-import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 
 // 화면 컴포넌트들
 import { MainLandingPage } from '@/pages/landing/MainLandingPage';
@@ -133,6 +133,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
         <FindIdPwModal
           visible={modal.type === 'FIND_ID'}
           onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+          onPasswordReset={() => dispatch({ type: 'OPEN_MODAL', modal: 'PASSWORD_RESET' })}
         />
       );
     }
