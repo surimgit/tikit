@@ -89,25 +89,32 @@ public class AIServiceClient {
     }
 
     /**
-     * OCR 명함 분석 요청
+     * OCR 명함 분석 요청 (MultipartFile 사용 - 동기 호출용)
      */
     public OCRResponse analyzeCardImage(org.springframework.web.multipart.MultipartFile file) {
+        try {
+            return analyzeCardImage(file.getBytes(), file.getOriginalFilename());
+        } catch (Exception e) {
+             log.error("Failed to read file bytes: {}", e.getMessage());
+             return new OCRResponse("failed", java.util.Collections.emptyList());
+        }
+    }
+
+    /**
+     * OCR 명함 분석 요청 (byte[] 사용 - 비동기 호출용)
+     */
+    public OCRResponse analyzeCardImage(byte[] fileBytes, String originalFilename) {
         RestTemplate restTemplate = new RestTemplate();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
         org.springframework.util.MultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
-        try {
-            body.add("file", new org.springframework.core.io.ByteArrayResource(file.getBytes()) {
-                @Override
-                public String getFilename() {
-                    return file.getOriginalFilename(); // 중요: 파일명이 있어야 AI 서버(FastAPI)가 인식함
-                }
-            });
-        } catch (Exception e) {
-             log.error("Failed to read file bytes: {}", e.getMessage());
-             return new OCRResponse("failed", java.util.Collections.emptyList());
-        }
+        body.add("file", new org.springframework.core.io.ByteArrayResource(fileBytes) {
+            @Override
+            public String getFilename() {
+                return originalFilename != null ? originalFilename : "card_image.jpg";
+            }
+        });
 
         HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 

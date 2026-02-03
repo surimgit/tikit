@@ -170,7 +170,8 @@ export function AppModals({
         >
           <CreateCardModal
             onClose={() => dispatch({ type: 'CLOSE_MODAL' })}
-            onSelectScan={() => dispatch({ type: 'OPEN_SCAN_MODAL', payload: { purpose: 'ADD_CARD' } })}
+            // [Fix] purpose를 payload가 아닌 최상위 속성으로 전달 (Reducer 호환성)
+            onSelectScan={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'ADD_CARD' })}
             onSelectManual={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_FORM' })}
           />
         </Modal>
@@ -207,12 +208,16 @@ export function AppModals({
             accessToken={ accessToken || '' }
             purpose={state.modal.payload?.purpose || 'EXCHANGE'}
             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
-            onScanComplete={(data: any) =>
+            // [Fix] ScanModal에서 전달받은 purpose를 최우선으로 사용
+            onScanComplete={(data: any, childPurpose?: any) => {
+              const effectivePurpose = childPurpose || state.modal.payload?.purpose;
+              console.log('[AppModals] Scan Complete. Effective Purpose:', effectivePurpose);
+              
               onScanComplete(
                 data,
-                state.modal.payload?.purpose === 'ADD_CARD' ? 'add_card' : 'exchange'
-              )
-            }
+                effectivePurpose === 'ADD_CARD' ? 'add_card' : 'exchange'
+              );
+            }}
           />
         </Modal>
       )}
