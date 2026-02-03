@@ -14,26 +14,51 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { findId } from '@/services/auth';
+import { isSuccess } from '@/utils/http';
 import { findIdPwModalStyles as styles } from '@/styles/findIdPwModal.styles';
 
 interface FindIdPwModalProps {
   visible: boolean;
   onClose: () => void;
+  onPasswordReset?: () => void;
 }
 
-export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) {
+export default function FindIdPwModal({ visible, onClose, onPasswordReset }: FindIdPwModalProps) {
   const [activeTab, setActiveTab] = useState<'id' | 'password'>('id');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (!name || !phone) {
+      Alert.alert('입력 확인', '이름과 전화번호를 입력해주세요.');
+      return;
+    }
+
     if (activeTab === 'id') {
-      // 아이디 찾기 로직 (임시)
-      Alert.alert('인증번호 발송', '인증번호가 휴대폰으로 발송되었습니다.');
+      try {
+        setIsLoading(true);
+        const response = await findId({ name, phoneNumber: phone });
+        if (isSuccess(response)) {
+          Alert.alert('아이디 찾기 결과', `등록된 이메일: ${response.data?.emailMasked || ''}`);
+        } else {
+          Alert.alert('아이디 찾기 실패', response.message || '아이디 찾기에 실패했습니다.');
+        }
+      } catch (error: any) {
+        Alert.alert('아이디 찾기 실패', error?.message || '아이디 찾기 중 오류가 발생했습니다.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // 비밀번호 재설정은 전용 화면으로 이동
+    onClose();
+    if (onPasswordReset) {
+      onPasswordReset();
     } else {
-      // 비밀번호 재설정 로직 (임시)
-      Alert.alert('비밀번호 재설정', '비밀번호 재설정 절차를 시작합니다.');
-      // 여기에 비밀번호 재설정 모달을 띄우는 로직 추가 가능
+      Alert.alert('비밀번호 재설정', '비밀번호 재설정 화면으로 이동할 수 없습니다.');
     }
   };
 
@@ -111,7 +136,7 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
             </Text>
 
             {/* Submit Button */}
-            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8} disabled={isLoading}>
               <LinearGradient
                 colors={['#8B5CF6', '#7C3AED']}
                 start={{ x: 0, y: 0 }}
@@ -119,7 +144,7 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
                 style={styles.gradient}
               >
                 <Text style={styles.submitButtonText}>
-                  {activeTab === 'id' ? '인증번호 발송' : '비밀번호 재설정'}
+                  {isLoading ? '처리 중...' : (activeTab === 'id' ? '아이디 찾기' : '비밀번호 재설정')}
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
