@@ -146,9 +146,6 @@ export function ContactsList({
           onSubmitEditing={handleSearch}
           returnKeyType="search"
         />
-        <TouchableOpacity onPress={handleSearch}>
-            <Feather name="arrow-right-circle" size={18} color="#6B7280" />
-        </TouchableOpacity>
       </View>
 
       {isSearching && (
@@ -193,7 +190,7 @@ export function ContactsList({
               </View>
               <Text style={styles.cardPosition}>{card.position}</Text>
               <View style={styles.cardRow}>
-                <Feather name="briefcase" size={14} color="#9CA3AF" />
+                <Feather name="home" size={14} color="#9CA3AF" />
                 <Text style={styles.cardCompany}>{card.organization}</Text>
               </View>
               {card.meetPlaceAddr && (
@@ -204,9 +201,11 @@ export function ContactsList({
               )}
               {card.tags && (
                 <View style={styles.tags}>
-                  <View style={styles.tag}>
-                    <Text style={styles.tagText}>{card.tags}</Text>
-                  </View>
+                  {card.tags.split(',').map((tag, i) => (
+                    <View key={i} style={styles.tag}>
+                      <Text style={styles.tagText}>{tag.trim()}</Text>
+                    </View>
+                  ))}
                 </View>
               )}
             </View>
