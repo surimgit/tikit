@@ -36,13 +36,23 @@ export function MyCardsPage({
   };
 
   useEffect(() => {
-    if (propCards && propCards.length > 0) {
-      setCards(propCards as MyCardSummary[]);
-      setLoading(false);
-      return;
+     // [Fix] 화면 진입 시 무조건 최신 데이터 로드 (강제 동기화)
+     loadCards();
+  }, [accessToken]); // props 제거, 진입 시마다 로드
+
+  /*
+  useEffect(() => {
+    // [Fix] propCards가 업데이트되면 항상 반영하도록 수정 (단순 초기화x)
+    if (propCards) {
+       console.log('[MyCardsPage] Props updated, count:', propCards.length);
+       setCards(propCards as MyCardSummary[]);
+       setLoading(false);
+    } else {
+       // prop 없으면 직접 로딩
+       loadCards();
     }
-    loadCards();
-  }, [propCards]);
+  }, [propCards, accessToken]); // accessToken 갱신 시에도 재로드 고려
+  */
 
   const loadCards = async () => {
     if (!accessToken) {
