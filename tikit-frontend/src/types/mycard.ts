@@ -19,6 +19,7 @@ export interface MyCardSummary {
 	profileImageUrl?: string;
 	isMainCard?: boolean;
 	isPublic?: boolean;
+	tags?: string;
 }
 
 

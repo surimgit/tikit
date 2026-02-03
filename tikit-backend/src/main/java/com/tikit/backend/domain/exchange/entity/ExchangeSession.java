@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * 교환 세션 레디스 구현 클래스
- * */
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -47,4 +47,28 @@ public class ExchangeSession {
     @Builder.Default
     @Schema(description = "사용자 ID별 1회용 코드 해시값")
     private Map<Long, String> codeHashes = new HashMap<>();
+
+    @Schema(description = "만난 시간", example = "2024-05-20T14:30:00")
+    private String meetAt;
+
+    @Schema(description = "만난 장소명", example = "강남역")
+    private String meetPlaceName;
+
+    @Schema(description = "위도")
+    private String meetLat;
+
+    @Schema(description = "경도")
+    private String meetLng;
+
+    @Schema(description = "장소 주소")
+    private String meetPlaceAddr;
+
+    @Schema(description = "카카오 장소 ID")
+    private String meetKakaoPlaceId;
+
+    @Schema(description = "날씨")
+    private String meetWeather;
+
+    @Schema(description = "기온")
+    private Double meetTemp;
 }

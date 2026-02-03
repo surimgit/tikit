@@ -1,4 +1,7 @@
-package com.tikit.backend.common.s3; // 패키지명 수정 필수
+package com.tikit.backend.common.infra.s3;
+
+import java.io.IOException;
+import java.util.UUID;
 
 import io.awspring.cloud.s3.S3Template;
 import lombok.RequiredArgsConstructor;
@@ -6,8 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor

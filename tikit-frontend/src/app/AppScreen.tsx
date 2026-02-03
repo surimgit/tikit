@@ -190,6 +190,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       return (
         <ContactsList
           cards={cards}
+          accessToken={accessToken || undefined}
           onSelectCard={(card) => dispatch({ type: 'SELECT_CARD', card })}
           onDeleteCard={onDeleteCard}
           onRestoreCard={onRestoreCard}

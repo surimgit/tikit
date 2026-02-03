@@ -10,13 +10,13 @@ public class CardScanRequest {
     @NotNull
     @Schema(description = "명함 이미지 파일", type = "string", format = "binary", requiredMode =
             Schema.RequiredMode.REQUIRED)
-    private MultipartFile image;
+    private MultipartFile file;
 
-    public MultipartFile getImage() {
-        return image;
+    public MultipartFile getFile() {
+        return file;
     }
 
-    public void setImage(MultipartFile image) {
-        this.image = image;
+    public void setFile(MultipartFile file) {
+        this.file = file;
     }
 }
