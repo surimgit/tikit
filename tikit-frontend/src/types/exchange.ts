@@ -24,6 +24,12 @@ export interface ExchangeSessionCreateRequest {
 	partnerUserId: number; // int64
 	myCardId: number; // int64
 	partnerCardId: number; // int64
+	placeName?: string;
+	lat?: number;
+	lng?: number;
+	placeAddr?: string;
+	weather?: string;
+	temp?: number;
 }
 
 
@@ -39,6 +45,10 @@ export interface ExchangeSessionCreateResponse {
 export interface ExchangeGroupSessionCreateRequest {
 	hostCardId: number; // int64
 	durationMinutes?: number; // int32, 1~30
+	placeName?: string;
+	lat?: number;
+	lng?: number;
+	placeAddr?: string;
 }
 
 

@@ -3,7 +3,13 @@
 // (모두 ApiResponse<T>의 data 필드 타입)
 // ============================================
 
-export type CardScanStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
+export type CardScanStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "DONE" | "PROCESSING";
+
+export interface ScanItem {
+    text: string;
+    label: string;
+    confidence: number;
+}
 
 // 명함 스캔 결과 조회 응답
 // ApiResponse<CardScanResultResponse>의 data 필드
@@ -15,6 +21,7 @@ export interface CardScanResultResponse {
 	phoneNumber?: string;
 	organization?: string;
 	position?: string;
+    items?: ScanItem[];
 	occurredAt: string;
 }
 

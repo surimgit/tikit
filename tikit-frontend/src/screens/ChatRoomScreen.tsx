@@ -9,19 +9,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
-    Image,
-} from 'react-native';
-import { chatApi } from '@/api/chatApi';
-import {
-    View,
-    Text,
-    TextInput,
-    ScrollView,
-    TouchableOpacity,
-    StyleSheet,
-    KeyboardAvoidingView,
-    Platform,
-    Alert,
 } from 'react-native';
 import { getChatMessages, sendChatMessage } from '@/services/chat';
 import { getAccessToken } from '@/auth/tokenStorage';
@@ -97,7 +84,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
     };
 
     const connectStomp = async () => {
-        const token = await getAccessToken;
+        const token = await getAccessToken();
         if (!token) return;
 
         const wsUrl = API_BASE_URL.replace(/^http/, 'ws') + '/ws-stomp';
@@ -117,7 +104,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
                             id: body.id || Date.now(),
                             text: body.message,
                             type: body.type,
-                            isMe: body.snederId === myCardId,
+                            isMe: body.senderId === myCardId,
                             time: formatTime(body.createdAt || new Date().toISOString()),
                         };
 

@@ -186,4 +186,38 @@ export const contactsListStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  
+  // Missing styles added
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 'auto', // Push to right
+  },
+  iconButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#2D2833',
+  },
+  iconText: {
+    fontSize: 16, // Emoji size
+  },
+  deleteButton: {
+    padding: 8,
+    borderRadius: 8,
+    backgroundColor: '#EF444420',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteText: {
+    fontSize: 14,
+    color: '#EF4444',
+  },
+  restoreText: {
+    fontSize: 14,
+    color: '#10B981',
+  },
+  permanentDeleteText: {
+    fontSize: 14,
+    color: '#EF4444',
+  },
 });
