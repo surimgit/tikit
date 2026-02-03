@@ -3,6 +3,7 @@ import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
 import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCardList } from '@/services/mycard';
+import { deleteWalletCard, fetchWalletTrashList, deleteWalletTrashCard } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { AppState, ViewType } from './state/app.types';
 
@@ -95,6 +96,7 @@ export function useAppHandlers(input: HandlersInput) {
       console.log('성공', `${scannedCard.name}님의 명함이 보관함에 저장되었습니다!`);
     }
   }, [state, accessToken, dispatch, cards, setCards]);
+  // }, [dispatch, cards, setCards]);
 
   const handleCreateCard = useCallback(async (cardData: Partial<MyCardSummary>) => {
     const cardsArray = Array.isArray(myCards) ? myCards : [];
@@ -103,10 +105,11 @@ export function useAppHandlers(input: HandlersInput) {
         // 토큰이 없으면 로컬 업데이트만 수행
         if (state.screen.editingMyCardIndex !== null) {
           const updatedCards = [...cardsArray];
-          updatedCards[state.screen.editingMyCardIndex] = cardData;
+          // 타입 강제 변환 (로컬 모드일 때만)
+          updatedCards[state.screen.editingMyCardIndex] = cardData as Partial<MyCardSummary>;
           setMyCards(updatedCards);
         } else {
-          setMyCards([...cardsArray, cardData]);
+          setMyCards([...cardsArray, cardData as Partial<MyCardSummary>]);
         }
       } else {
         // 토큰이 있으면 서버 반영
@@ -232,25 +235,71 @@ export function useAppHandlers(input: HandlersInput) {
     }
   }, [state.isRefreshingMyInfo, loadMyInfo, dispatch]);
 
-  const handleDeleteCard = useCallback((cardId: number) => {
-    const updatedCards = cards.map(c => c.id === cardId ? { ...c, deletedAt: new Date() } : c);
-    setCards(updatedCards);
-  }, [cards, setCards]);
+  const handleDeleteCard = useCallback(async (cardId: number) => {
+    if (!accessToken) {
+      console.warn('명함 삭제: accessToken 없음');
+      return;
+    }
 
-  const handleRestoreCard = useCallback((cardId: number) => {
-    const updatedCards = cards.map(c => {
-      if (c.id === cardId) {
-        const { deletedAt, ...rest } = c;
-        return rest;
+    try {
+      console.log(`명함 휴지통 이동 시작: ${cardId}`);
+      const result = await deleteWalletCard(accessToken, cardId);
+      
+      if (result.success) {
+        console.log(`명함 ${cardId} 휴지통 이동 완료`);
+        // 메모리에서 status를 'deleted'로 변경
+        const updatedCards = cards.map(c => 
+          c.cardId === cardId ? { ...c, status: 'deleted' } : c
+        );
+        setCards(updatedCards);
+      } else {
+        console.warn('명함 삭제 실패:', result.message);
       }
-      return c;
-    });
-    setCards(updatedCards);
-  }, [cards, setCards]);
+    } catch (error) {
+      console.error('명함 삭제 오류:', error);
+    }
+  }, [accessToken, cards, setCards]);
 
-  const handlePermanentDelete = useCallback((cardId: number) => {
-    setCards(cards.filter(c => c.id !== cardId));
-  }, [cards, setCards]);
+  const handleRestoreCard = useCallback(async (cardId: number) => {
+    if (!accessToken) {
+      console.warn('명함 복원: accessToken 없음');
+      return;
+    }
+
+    try {
+      console.log(`명함 복원 시작: ${cardId}`);
+      // TODO: 복원 API 구현 필요 (현재 백엔드에 없음)
+      // 임시로 메모리에서만 처리
+      const updatedCards = cards.map(c => 
+        c.cardId === cardId ? { ...c, status: undefined } : c
+      );
+      setCards(updatedCards);
+      console.log(`명함 ${cardId} 복원 완료 (로컬)`);
+    } catch (error) {
+      console.error('명함 복원 오류:', error);
+    }
+  }, [accessToken, cards, setCards]);
+
+  const handlePermanentDelete = useCallback(async (cardId: number) => {
+    if (!accessToken) {
+      console.warn('명함 영구삭제: accessToken 없음');
+      return;
+    }
+
+    try {
+      console.log(`명함 영구삭제 시작: ${cardId}`);
+      const result = await deleteWalletTrashCard(accessToken, cardId);
+      
+      if (result.success) {
+        console.log(`명함 ${cardId} 영구삭제 완료`);
+        setCards(cards.filter(c => c.cardId !== cardId));
+      } else {
+        console.warn('명함 영구삭제 실패:', result.message);
+      }
+    } catch (error) {
+      console.error('명함 영구삭제 오류:', error);
+    }
+  }, [accessToken, cards, setCards]);
 
   const handleDeleteMyCard = useCallback(async (index: number) => {
     const target = myCards[index];

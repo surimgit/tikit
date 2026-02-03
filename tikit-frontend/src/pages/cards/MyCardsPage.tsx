@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
 import type { MyCardSummary } from '@/types/mycard';
-import { styles } from '@/styles/myCardsCollection.styles';
+import { contactsListStyles as styles } from '@/styles/contactsList.styles';
 
 interface MyCardsPageProps {
   accessToken: string | null;
+  cards?: Partial<MyCardSummary>[];
   onCardPress?: (cardId: number) => void;
   onCreateCard?: () => void;
   onClose?: () => void;
@@ -13,17 +15,34 @@ interface MyCardsPageProps {
 
 export function MyCardsPage({
   accessToken,
+  cards: propCards,
   onCardPress,
   onCreateCard,
   onClose,
 }: MyCardsPageProps) {
-  const [cards, setCards] = useState<MyCardSummary[]>([]);
+  const [cards, setCards] = useState<MyCardSummary[]>(() => (propCards as MyCardSummary[]) || []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredCards = cards.filter(card =>
+    card.nickname?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    card.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    card.position?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const getInitials = (name: string) => {
+    return name.charAt(0).toUpperCase();
+  };
 
   useEffect(() => {
+    if (propCards && propCards.length > 0) {
+      setCards(propCards as MyCardSummary[]);
+      setLoading(false);
+      return;
+    }
     loadCards();
-  }, []);
+  }, [propCards]);
 
   const loadCards = async () => {
     if (!accessToken) {
@@ -111,12 +130,35 @@ export function MyCardsPage({
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: '#111827' }]}>
+    <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: '#FFFFFF' }]}>내 명함</Text>
+        {onClose && (
+          <TouchableOpacity onPress={onClose} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+        )}
+        <Text style={styles.title}>내 명함</Text>
+      </View>
+
+      <View style={styles.searchContainer}>
+        <Feather name="search" size={18} color="#6B7280" style={styles.searchIcon} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="이름, 회사, 직책으로 검색..."
+          placeholderTextColor="#6B7280"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+      </View>
+
+      <View style={styles.stats}>
+        <View style={styles.statItem}>
+          <Text style={styles.statLabel}>총 명함</Text>
+          <Text style={styles.statValue}>{cards.length}장</Text>
+        </View>
         {onCreateCard && (
-          <TouchableOpacity style={styles.addButton} onPress={onCreateCard}>
-            <Text style={styles.addButtonText}>+ 추가</Text>
+          <TouchableOpacity onPress={onCreateCard} style={{ padding: 8, backgroundColor: '#3B82F6', borderRadius: 8 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>+ 추가</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -131,58 +173,76 @@ export function MyCardsPage({
           />
         }
       >
-        {cards.length > 0 ? (
-          cards.map((card) => (
-            <View key={card.cardId} style={[styles.card, { backgroundColor: '#1F2937', marginBottom: 12 }]}>
-              <TouchableOpacity
-                style={{ flex: 1 }}
-                onPress={() => onCardPress?.(card.cardId)}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                  <Text style={[styles.cardName, { color: '#FFFFFF' }]}>{card.nickname || '이름 없음'}</Text>
+        {filteredCards.map((card) => (
+          <TouchableOpacity
+            key={card.cardId}
+            style={styles.card}
+            onPress={() => onCardPress?.(card.cardId)}
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{getInitials(card.nickname || 'N')}</Text>
+            </View>
+
+            <View style={styles.cardContent}>
+              <View style={styles.cardHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={styles.cardName}>{card.nickname || '이름 없음'}</Text>
                   {card.isMainCard && (
-                    <View style={{ marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: '#3B82F6', borderRadius: 4 }}>
+                    <View style={{ marginLeft: 8, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#3B82F6', borderRadius: 4 }}>
                       <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' }}>대표</Text>
                     </View>
                   )}
                   {card.isPublic && (
-                    <View style={{ marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: '#10B981', borderRadius: 4 }}>
+                    <View style={{ marginLeft: 4, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#10B981', borderRadius: 4 }}>
                       <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' }}>공개</Text>
                     </View>
                   )}
                 </View>
-                <Text style={[styles.cardPosition, { color: '#D1D5DB' }]}>{card.position || '-'}</Text>
-                <Text style={[styles.cardCompany, { color: '#9CA3AF' }]}>{card.organization || '-'}</Text>
-                {card.cardEmail && (
-                  <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 4 }}>📧 {card.cardEmail}</Text>
-                )}
-                {card.personPhone && (
-                  <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 2 }}>📱 {card.personPhone}</Text>
-                )}
-              </TouchableOpacity>
-              
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#374151' }}>
-                {!card.isMainCard && (
-                  <TouchableOpacity
-                    style={{ flex: 1, padding: 8, backgroundColor: '#3B82F6', borderRadius: 8, alignItems: 'center' }}
-                    onPress={() => handleSetMainCard(card.cardId)}
-                  >
-                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>⭐ 대표 설정</Text>
-                  </TouchableOpacity>
-                )}
                 <TouchableOpacity
-                  style={{ flex: 1, padding: 8, backgroundColor: '#EF4444', borderRadius: 8, alignItems: 'center' }}
                   onPress={() => handleDeleteCard(card.cardId)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>🗑️ 삭제</Text>
+                  <Feather name="trash-2" size={18} color="#EF4444" />
                 </TouchableOpacity>
               </View>
+              <Text style={styles.cardPosition}>{card.position || '-'}</Text>
+              <View style={styles.cardRow}>
+                <Feather name="briefcase" size={14} color="#9CA3AF" />
+                <Text style={styles.cardCompany}>{card.organization || '-'}</Text>
+              </View>
+              {card.cardEmail && (
+                <View style={styles.cardRow}>
+                  <Feather name="mail" size={14} color="#9CA3AF" />
+                  <Text style={styles.cardLocation}>{card.cardEmail}</Text>
+                </View>
+              )}
+              {card.personPhone && (
+                <View style={styles.cardRow}>
+                  <Feather name="phone" size={14} color="#9CA3AF" />
+                  <Text style={styles.cardLocation}>{card.personPhone}</Text>
+                </View>
+              )}
+              
+              {!card.isMainCard && (
+                <TouchableOpacity
+                  style={{ marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#374151', borderRadius: 6, alignSelf: 'flex-start' }}
+                  onPress={() => handleSetMainCard(card.cardId)}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '600' }}>⭐ 대표로 설정</Text>
+                </TouchableOpacity>
+              )}
             </View>
-          ))
-        ) : (
-          <View style={{ padding: 20, alignItems: 'center' }}>
-            <Text style={{ color: '#9CA3AF', fontSize: 14 }}>내 명함이 없습니다</Text>
-            <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 4 }}>+ 추가 버튼으로 명함을 만들어보세요</Text>
+          </TouchableOpacity>
+        ))}
+
+        {filteredCards.length === 0 && (
+          <View style={{ padding: 40, alignItems: 'center' }}>
+            <Text style={{ color: '#9CA3AF', fontSize: 14 }}>
+              내 명함이 없습니다
+            </Text>
+            {onCreateCard && (
+              <Text style={{ color: '#6B7280', fontSize: 12, marginTop: 4 }}>+ 추가 버튼으로 명함을 만들어보세요</Text>
+            )}
           </View>
         )}
       </ScrollView>
