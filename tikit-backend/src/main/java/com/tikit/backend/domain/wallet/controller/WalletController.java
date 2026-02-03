@@ -1,12 +1,33 @@
 package com.tikit.backend.domain.wallet.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.wallet.dto.*;
+import com.tikit.backend.domain.wallet.dto.WalletCardDetailResponse;
+import com.tikit.backend.domain.wallet.dto.WalletCardListResponse;
+import com.tikit.backend.domain.wallet.dto.WalletCardSummary;
+import com.tikit.backend.domain.wallet.dto.WalletDeleteResponse;
+import com.tikit.backend.domain.wallet.dto.WalletGuestbookRequest;
+import com.tikit.backend.domain.wallet.dto.WalletGuestbookResponse;
+import com.tikit.backend.domain.wallet.dto.WalletMetLocationResponse;
+import com.tikit.backend.domain.wallet.dto.WalletRestoreResponse;
+import com.tikit.backend.domain.wallet.dto.WalletSyncResponse;
+import com.tikit.backend.domain.wallet.dto.WalletTrashListResponse;
 import com.tikit.backend.domain.wallet.service.AISearchService;
 import com.tikit.backend.domain.wallet.service.WalletService;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -16,9 +37,6 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.*;
 
 /**
  * 명함첩 API 컨트롤러.
@@ -390,14 +408,60 @@ public class WalletController {
         return ApiResponse.ok(walletService.getMetLocation(ownerId, cardId));
     }
 
-        private long parseUserId(Jwt jwt) {
-                if (jwt == null || jwt.getSubject() == null) {
-                        throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
-                }
-                try {
-                        return Long.parseLong(jwt.getSubject());
-                } catch (NumberFormatException e) {
-                        throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
-                }
+    private long parseUserId(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null) {
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
         }
+        try {
+            return Long.parseLong(jwt.getSubject());
+        } catch (NumberFormatException e) {
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
+        }
+    }
+
+    @Operation(
+            summary = "휴지통 명함 복구",
+            description = "휴지통에 있는 명함을 다시 내 명함첩(LINKED)으로 복구한다.",
+            operationId = "WALL-10",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletRestoreResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @PatchMapping("/restore/{cardId}")
+    public ApiResponse<WalletRestoreResponse> restoreWalletCard(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.restoreWalletCard(ownerId, cardId));
+    }
 }

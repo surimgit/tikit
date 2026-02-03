@@ -72,7 +72,7 @@ export const resetPassword = (data: PasswordResetRequest) =>
 
 // 카카오 토큰 교환(모바일)
 export const exchangeKakaoToken = (data: KakaoTokenExchangeRequest) =>
-  apiFetch<KakaoTokenExchangeResponse>("/api/v1/auth/kakao/exchange-token", {
+  apiFetch<KakaoTokenExchangeResponse>("/api/v1/auth/oauth/kakao/token", {
     method: "POST",
     body: data,
   });
