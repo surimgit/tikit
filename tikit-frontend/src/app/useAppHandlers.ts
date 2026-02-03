@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
-import { UserInfo } from '@/hooks/legacy/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCardList } from '@/services/mycard';
-import { deleteWalletCard, fetchWalletTrashList, deleteWalletTrashCard } from '@/services/wallet';
+import { deleteWalletCard, restoreWalletCard, deleteWalletTrashCard } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { AppState, ViewType } from './state/app.types';
 
@@ -247,9 +247,9 @@ export function useAppHandlers(input: HandlersInput) {
       
       if (result.success) {
         console.log(`명함 ${cardId} 휴지통 이동 완료`);
-        // 메모리에서 status를 'deleted'로 변경
+        // 메모리에서 status를 'TRASH'로 변경
         const updatedCards = cards.map(c => 
-          c.cardId === cardId ? { ...c, status: 'deleted' } : c
+          c.cardId === cardId ? { ...c, status: 'TRASH' } : c
         );
         setCards(updatedCards);
       } else {
@@ -268,13 +268,17 @@ export function useAppHandlers(input: HandlersInput) {
 
     try {
       console.log(`명함 복원 시작: ${cardId}`);
-      // TODO: 복원 API 구현 필요 (현재 백엔드에 없음)
-      // 임시로 메모리에서만 처리
-      const updatedCards = cards.map(c => 
-        c.cardId === cardId ? { ...c, status: undefined } : c
-      );
-      setCards(updatedCards);
-      console.log(`명함 ${cardId} 복원 완료 (로컬)`);
+      const result = await restoreWalletCard(accessToken, cardId);
+
+      if (result.success) {
+        const updatedCards = cards.map((c) =>
+          c.cardId === cardId ? { ...c, status: 'LINKED' } : c
+        );
+        setCards(updatedCards);
+        console.log(`명함 ${cardId} 복원 완료`);
+      } else {
+        console.warn('명함 복원 실패:', result.message);
+      }
     } catch (error) {
       console.error('명함 복원 오류:', error);
     }
