@@ -57,26 +57,35 @@ export function useAppHandlers(input: HandlersInput) {
   const handleScanComplete = useCallback(async (scannedCard: CardScanResultResponse, source?: string) => {
     // NEW: purpose 기반으로 처리 (source는 하위호환용)
     const purpose = source === 'add_card' ? 'ADD_CARD' : 'EXCHANGE';
+    console.log(`[AppHandlers] handleScanComplete. Source: ${source}, Purpose: ${purpose}`);
     
     if (purpose === 'ADD_CARD') {
       // [FIX] ScanModal에서 이미 createMyCard로 저장을 완료했습니다.
       // 따라서 여기서는 폼을 다시 열지 않고, 목록을 갱신한 뒤 보관함으로 이동합니다.
-      console.log('[AppHandlers] 명함 저장 완료 확인. 목록 갱신 및 이동');
       
+      // 1. 먼저 모달 닫기
       dispatch({ type: 'CLOSE_SCAN_MODAL' });
+
+      // 2. [중요] 즉시 페이지 이동 (API 대기 안 함)
+      // 사용자가 "저장"을 느낄 수 있도록 즉시 반응
+      setTimeout(() => {
+          dispatch({ type: 'NAVIGATE', view: 'mycards' });
+      }, 50); // 모달 닫힘 애니메이션 고려 50ms 딜레이
       
       if (accessToken) {
         try {
+          console.log('[AppHandlers] 명함 목록 갱신 시작...');
           const result = await fetchMyCardList(accessToken);
           if (isSuccess(result)) {
+            console.log(`[AppHandlers] 명함 목록 갱신 성공 (총 ${result.data.cards?.length}개)`);
             setMyCards(result.data.cards);
+          } else {
+             console.warn('[AppHandlers] 명함 목록 갱신 실패 (API Error):', result);
           }
         } catch (e) {
-          console.error('[AppHandlers] 명함 목록 갱신 실패:', e);
+          console.error('[AppHandlers] 명함 목록 갱신 중 예외 발생:', e);
         }
       }
-
-      dispatch({ type: 'NAVIGATE', view: 'mycards' });
 
       // OLD Logic (Draft -> Form)
       /*
