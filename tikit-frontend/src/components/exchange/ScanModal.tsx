@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Image, ScrollView, TextInput, KeyboardAvoidingView, Platform, Dimensions } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Ionicons } from '@expo/vector-icons';
 import { getCardScanResult, createCardScan } from '@/services/cardscan';
 import { createMyCard } from '@/services/mycard';
@@ -106,12 +107,40 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
 
       if (!photo) return;
       
-      setCapturedImageUri(photo.uri);
+      // --- Crop Process ---
+      // 가이드라인에 맞춰 중앙 부분을 잘라내어 OCR 정확도 향상
+      const originW = photo.width;
+      const originH = photo.height;
+      
+      // 사용자가 맞추는 가이드라인은 가로가 길고 세로가 짧은 직사각형 (10:6 비율)
+      // 따라서 이미지 내에서도 해당 비율로 중앙을 Crop 합니다.
+      // 이미지의 짧은 변(보통 화면의 가로폭에 해당)을 기준으로 80% 정도를 명함 너비로 가정
+      const minDimension = Math.min(originW, originH);
+      const cropWidth = minDimension * 0.8;
+      const cropHeight = cropWidth * 0.6; // 명함 비율 10:6
+
+      const cropX = (originW - cropWidth) / 2;
+      const cropY = (originH - cropHeight) / 2;
+
+      const manipResult = await manipulateAsync(
+          photo.uri,
+          [{
+              crop: {
+                  originX: cropX,
+                  originY: cropY,
+                  width: cropWidth,
+                  height: cropHeight,
+              }
+          }],
+          { compress: 0.8, format: SaveFormat.JPEG }
+      );
+
+      setCapturedImageUri(manipResult.uri);
       setScanning(true);
       setStatus('IN_PROGRESS');
 
       const fileData = {
-        uri: photo.uri,
+        uri: manipResult.uri,
         name: 'card.jpg',
         type: 'image/jpeg',
       };
