@@ -44,7 +44,17 @@ public class CardScanService {
         scanResults.put(jobId, initialStatus);
 
         // 3. 비동기 OCR 처리 시작 (실제 AI 서비스 호출)
-        CompletableFuture.runAsync(() -> processOCR(jobId, request.getFile()));
+        try {
+            // [중요] 비동기 처리 시 MultipartFile 스트림이 닫히는 문제 방지
+            // 동기적으로 파일 데이터를 읽어서 넘겨줌
+            byte[] fileBytes = request.getFile().getBytes();
+            String originalFilename = request.getFile().getOriginalFilename();
+            
+            CompletableFuture.runAsync(() -> processOCR(jobId, fileBytes, originalFilename));
+        } catch (Exception e) {
+            e.printStackTrace();
+            handleFailure(jobId);
+        }
 
         return new CardScanResponse(
             jobId, 
@@ -59,10 +69,10 @@ public class CardScanService {
         return scanResults.get(jobId);
     }
 
-    private void processOCR(String jobId, MultipartFile file) {
+    private void processOCR(String jobId, byte[] fileBytes, String originalFilename) {
         try {
-            // AI 서버로 이미지 전송 및 분석 요청
-            OCRResponse ocrResponse = aiServiceClient.analyzeCardImage(file);
+            // AI 서버로 이미지 전송 및 분석 요청 (byte array 사용)
+            OCRResponse ocrResponse = aiServiceClient.analyzeCardImage(fileBytes, originalFilename);
             
             if ("success".equals(ocrResponse.status())) {
                 // OCR 결과를 도메인 모델로 변환
