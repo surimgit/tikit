@@ -93,4 +93,8 @@ public class Relation {
     public void markLinked() {
         this.status = RelationStatus.LINKED;
     }
+
+    public void restore() {
+        this.status = RelationStatus.LINKED;
+    }
 }
