@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { resetPassword } from '@/auth/passwordReset';
+import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { resetPassword } from '@/services/auth';
+import { isSuccess } from '@/utils/http';
 import { getStyles } from '@/styles/passwordResetScreen.styles';
 
 interface PasswordResetScreenProps {
@@ -22,17 +23,17 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
   const handleResetPassword = async () => {
     // 입력 검증
     if (!email || !name || !phoneNumber || !verifyCode || !newPassword) {
-      Alert.alert('입력 확인', '모든 필드를 입력해주세요.');
+      console.log('입력 확인', '모든 필드를 입력해주세요.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      Alert.alert('비밀번호 확인', '비밀번호가 일치하지 않습니다.');
+      console.log('비밀번호 확인', '비밀번호가 일치하지 않습니다.');
       return;
     }
 
     if (newPassword.length < 8) {
-      Alert.alert('비밀번호 확인', '비밀번호는 최소 8자 이상이어야 합니다.');
+      console.log('비밀번호 확인', '비밀번호는 최소 8자 이상이어야 합니다.');
       return;
     }
 
@@ -46,20 +47,23 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
         newPassword,
         verifyCode,
       });
-
-      Alert.alert(
-        '비밀번호 재설정 완료',
-        '비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인해주세요.',
-        [
-          {
-            text: '확인',
-            onPress: onBack,
-          },
-        ]
-      );
+      if (isSuccess(response)) {
+        console.log(
+          '비밀번호 재설정 완료',
+          '비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인해주세요.',
+          [
+            {
+              text: '확인',
+              onPress: onBack,
+            },
+          ]
+        );
+      } else {
+        console.log('재설정 실패', response.message || '비밀번호 재설정 실패');
+      }
     } catch (error: any) {
       console.error('비밀번호 재설정 실패:', error);
-      Alert.alert('재설정 실패', error.message || '비밀번호 재설정 중 오류가 발생했습니다.');
+      console.log('재설정 실패', error.message || '비밀번호 재설정 중 오류가 발생했습니다.');
     } finally {
       setIsLoading(false);
     }

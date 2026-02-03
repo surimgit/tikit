@@ -28,8 +28,8 @@ export function ContactsList({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'trash' | 'map'>('active');
 
-  const activeCards = cards.filter(card => !card.status || card.status !== 'deleted');
-  const deletedCards = cards.filter(card => card.status === 'deleted');
+  const activeCards = cards.filter(card => !card.status || card.status !== 'TRASH');
+  const deletedCards = cards.filter(card => card.status === 'TRASH');
   
   const thisWeekCards = activeCards.filter(card => {
     if (!card.meetAt) return false;

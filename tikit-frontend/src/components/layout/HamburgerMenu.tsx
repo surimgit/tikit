@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, Text, ScrollView } from 'react-native';
 import { appStyles } from '@/styles/app.styles';
-import { UserInfo } from '@/hooks/useKakaoAuth';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
