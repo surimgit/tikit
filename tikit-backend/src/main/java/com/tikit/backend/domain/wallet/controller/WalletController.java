@@ -458,4 +458,50 @@ public class WalletController {
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);
         }
     }
+
+    @Operation(
+            summary = "휴지통 명함 복구",
+            description = "휴지통에 있는 명함을 다시 내 명함첩(LINKED)으로 복구한다.",
+            operationId = "WALL-10",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = WalletRestoreResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"cardId\":2001,\"occurredAt\":\"2026-01-17T10:12:11Z\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
+            )
+    })
+    @PatchMapping("/restore/{cardId}")
+    public ApiResponse<WalletRestoreResponse> restoreWalletCard(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.restoreWalletCard(ownerId, cardId));
+    }
 }
