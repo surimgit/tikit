@@ -193,103 +193,109 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
       return <View style={styles.container}><Text style={{color:'white'}}>Need Camera Permission</Text></View>;
   }
 
-  // --- [편집 화면] Bottom Sheet UI ---
-  if (status === 'COMPLETED' && capturedImageUri) {
-      // (제거된 필터링 로직)
- 
+  // --- [편집 화면] Full Screen UI ---
+  if (status === 'COMPLETED') {
       return (
           <View style={localStyles.editContainer}>
-               {/* 1. 배경 이미지 (상단) */}
-              <View style={localStyles.imageContainer}>
-                  <Image source={{ uri: capturedImageUri }} style={localStyles.previewImage} />
-                  <TouchableOpacity onPress={handleRetry} style={localStyles.retryButton}>
-                      <Ionicons name="camera-reverse" size={24} color="white" />
+               {/* 1. Header (Navigation) */}
+               <View style={localStyles.editHeader}>
+                  <TouchableOpacity onPress={handleRetry} style={localStyles.iconButton}>
+                      <Ionicons name="arrow-back" size={24} color="#fff" />
                   </TouchableOpacity>
-              </View>
+                  <Text style={localStyles.headerTitle}>정보 확인</Text>
+                  <View style={{width: 40}} /> 
+               </View>
 
-               {/* 2. Bottom Sheet (입력 폼) */}
+               {/* 2. Main Content */}
               <KeyboardAvoidingView 
                 behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={localStyles.bottomSheet}
+                style={{ flex: 1 }}
               >
-                  <View style={localStyles.sheetHandle} />
-                  
-                  <View style={localStyles.headerRow}>
-                      <Text style={localStyles.sheetTitle}>내용 확인</Text>
-                      <TouchableOpacity onPress={handleSave}>
-                          <Text style={localStyles.doneButton}>완료</Text>
-                      </TouchableOpacity>
-                  </View>
+                  <ScrollView 
+                    style={localStyles.formScroll} 
+                    contentContainerStyle={{paddingBottom: 120}}
+                    showsVerticalScrollIndicator={false}
+                  >
+                      {/* Guide Text */}
+                      <View style={{paddingHorizontal: 20, marginBottom: 20}}>
+                        <Text style={localStyles.guideBigText}>
+                            <Text style={{color: '#8B5CF6'}}>터치</Text>해서 빈칸을 채워보세요
+                        </Text>
+                        <Text style={localStyles.guideSubText}>
+                            인식된 텍스트를 누르면 입력창에 추가됩니다.
+                        </Text>
+                      </View>
 
-                   {/* 3. Detected Chips (Horizontal Scroll) */}
-                  <View style={[localStyles.chipsContainer, { paddingHorizontal: 20 }]}>
-                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                          {scanItems.length === 0 ? (
-                              <Text style={{color:'#999', fontSize: 13}}>감지된 텍스트가 없습니다.</Text>
-                          ) : scanItems.map((item, idx) => (
-                              <TouchableOpacity 
-                                key={idx} 
-                                style={[
-                                    localStyles.chip, 
-                                    // activeField && isLabelMatch(...) 제거
-                                ]}
-                                onPress={() => insertTextToActiveField(item.text)}
-                              >
-                                  <Text style={[
-                                      localStyles.chipText,
-                                      // activeField && isLabelMatch(...) 제거
-                                  ]}>
-                                      {item.text}
-                                  </Text>
-                              </TouchableOpacity>
-                          ))}
-                      </ScrollView>
-                  </View>
+                      {/* 3. Detected Chips */}
+                      <View style={localStyles.chipsContainer}>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{paddingHorizontal: 20}}>
+                              {scanItems.length === 0 ? (
+                                  <Text style={{color:'#666', fontSize: 13}}>감지된 텍스트가 없습니다.</Text>
+                              ) : scanItems.map((item, idx) => (
+                                  <TouchableOpacity 
+                                    key={idx} 
+                                    style={localStyles.chip}
+                                    onPress={() => insertTextToActiveField(item.text)}
+                                    activeOpacity={0.7}
+                                  >
+                                      <Text style={localStyles.chipText}>{item.text}</Text>
+                                  </TouchableOpacity>
+                              ))}
+                          </ScrollView>
+                      </View>
 
-                  {/* 4. Input Fields */}
-                  <ScrollView style={localStyles.formScroll} contentContainerStyle={{paddingBottom: 40}}>
-                      <FloatingInput 
-                        icon="person-outline" 
-                        label="이름" 
-                        value={editForm.nickname} 
-                        onChange={(t) => setEditForm({...editForm, nickname: t})} 
-                        onFocus={() => setActiveField('nickname')}
-                        active={activeField === 'nickname'}
-                      />
-                      <FloatingInput 
-                        icon="business-outline" 
-                        label="회사" 
-                        value={editForm.organization} 
-                        onChange={(t) => setEditForm({...editForm, organization: t})} 
-                        onFocus={() => setActiveField('organization')}
-                        active={activeField === 'organization'}
-                      />
-                      <FloatingInput 
-                        icon="briefcase-outline" 
-                        label="직책" 
-                        value={editForm.position} 
-                        onChange={(t) => setEditForm({...editForm, position: t})} 
-                        onFocus={() => setActiveField('position')}
-                        active={activeField === 'position'}
-                      />
-                      <FloatingInput 
-                        icon="call-outline" 
-                        label="전화번호" 
-                        value={editForm.personPhone} 
-                        onChange={(t) => setEditForm({...editForm, personPhone: t})} 
-                        onFocus={() => setActiveField('personPhone')}
-                        active={activeField === 'personPhone'}
-                      />
-                      <FloatingInput 
-                        icon="mail-outline" 
-                        label="이메일" 
-                        value={editForm.cardEmail} 
-                        onChange={(t) => setEditForm({...editForm, cardEmail: t})} 
-                        onFocus={() => setActiveField('cardEmail')}
-                        active={activeField === 'cardEmail'}
-                      />
+                      {/* 4. Input Fields */}
+                      <View style={{paddingHorizontal: 20}}>
+                          <FloatingInput 
+                            icon="person-outline" 
+                            label="이름" 
+                            value={editForm.nickname} 
+                            onChange={(t) => setEditForm({...editForm, nickname: t})} 
+                            onFocus={() => setActiveField('nickname')}
+                            active={activeField === 'nickname'}
+                          />
+                          <FloatingInput 
+                            icon="business-outline" 
+                            label="회사" 
+                            value={editForm.organization} 
+                            onChange={(t) => setEditForm({...editForm, organization: t})} 
+                            onFocus={() => setActiveField('organization')}
+                            active={activeField === 'organization'}
+                          />
+                          <FloatingInput 
+                            icon="briefcase-outline" 
+                            label="직책" 
+                            value={editForm.position} 
+                            onChange={(t) => setEditForm({...editForm, position: t})} 
+                            onFocus={() => setActiveField('position')}
+                            active={activeField === 'position'}
+                          />
+                          <FloatingInput 
+                            icon="call-outline" 
+                            label="전화번호" 
+                            value={editForm.personPhone} 
+                            onChange={(t) => setEditForm({...editForm, personPhone: t})} 
+                            onFocus={() => setActiveField('personPhone')}
+                            active={activeField === 'personPhone'}
+                          />
+                          <FloatingInput 
+                            icon="mail-outline" 
+                            label="이메일" 
+                            value={editForm.cardEmail} 
+                            onChange={(t) => setEditForm({...editForm, cardEmail: t})} 
+                            onFocus={() => setActiveField('cardEmail')}
+                            active={activeField === 'cardEmail'}
+                          />
+                      </View>
                   </ScrollView>
               </KeyboardAvoidingView>
+
+              {/* 5. Floating Save Button */}
+              <View style={localStyles.bottomContainer}>
+                  <TouchableOpacity onPress={handleSave} style={localStyles.saveButton}>
+                      <Text style={localStyles.saveButtonText}>저장하기</Text>
+                  </TouchableOpacity>
+              </View>
           </View>
       );
   }
@@ -382,129 +388,92 @@ const FloatingInput = ({ icon, label, value, onChange, onFocus, active }: Floati
 };
 
 const localStyles = StyleSheet.create({
-    // Edit Screen
+    // Edit Screen (Full Screen Dark Theme)
     editContainer: {
         flex: 1,
-        backgroundColor: '#000',
+        backgroundColor: '#121212', // Deep Dark Background
+        paddingTop: Platform.OS === 'android' ? 40 : 60,
     },
-    imageContainer: {
-        height: '40%', // 상단 차지
-        width: '100%',
-        backgroundColor: '#111',
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 20, // 위아래 여백을 줘서 가로 느낌 강조
-    },
-    previewImage: {
-        width: '100%',
-        height: '100%',
-        resizeMode: 'contain', 
-        transform: [{ rotate: '90deg' }], // 세로로 찍힌 명함을 가로로 눕혀 보여줌
-    },
-    retryButton: {
-        position: 'absolute',
-        top: 40,
-        left: 20,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        padding: 8,
-        borderRadius: 20,
-    },
-    
-    // Bottom Sheet
-    bottomSheet: {
-        flex: 1,
-        backgroundColor: '#1E1E1E',
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        marginTop: -20, // 이미지 위로 살짝 겹치게
-        paddingTop: 10,
-        paddingHorizontal: 0,
-        elevation: 10,
-    },
-    sheetHandle: {
-        width: 40,
-        height: 5,
-        backgroundColor: '#444',
-        borderRadius: 3,
-        alignSelf: 'center',
-        marginBottom: 15,
-    },
-    headerRow: {
+    editHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
         paddingHorizontal: 20,
-        marginBottom: 15,
+        marginBottom: 30, // Spacing before content
+        height: 50,
     },
-    sheetTitle: {
+    headerTitle: {
         color: 'white',
         fontSize: 18,
         fontWeight: 'bold',
     },
-    doneButton: {
-        color: '#8B5CF6', // Tikit Brand Purple
-        fontSize: 16,
+    iconButton: {
+        padding: 5,
+    },
+    
+    // Guide Texts
+    guideBigText: {
+        color: 'white',
+        fontSize: 24,
         fontWeight: 'bold',
+        marginBottom: 8,
+        lineHeight: 32,
+    },
+    guideSubText: {
+        color: '#aaa',
+        fontSize: 14,
+        lineHeight: 20,
     },
 
     // Filter Chips
     chipsContainer: {
-        height: 50,
-        marginBottom: 10,
-        // paddingHorizontal is applied inline above to the View (20)
+        height: 60,
+        marginBottom: 20,
     },
     chip: {
-        backgroundColor: '#333',
+        backgroundColor: '#2A2A2A',
         paddingHorizontal: 16,
-        paddingVertical: 8,
-        borderRadius: 20,
-        marginRight: 8,
+        paddingVertical: 10,
+        borderRadius: 12,
+        marginRight: 10,
         justifyContent: 'center',
-        height: 36,
-    },
-    activeChip: {
-        backgroundColor: '#8B5CF6',
+        height: 44,
         borderWidth: 1,
-        borderColor: '#A78BFA',
+        borderColor: '#333',
     },
     chipText: {
         color: '#ddd',
-        fontSize: 14,
-    },
-    activeChipText: {
-        color: 'white',
-        fontWeight: 'bold',
+        fontSize: 15,
+        fontWeight: '500',
     },
     
     // Form
     formScroll: {
         flex: 1,
-        paddingHorizontal: 20,
     },
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#2A2A2A',
-        borderRadius: 12,
-        marginBottom: 12,
-        paddingHorizontal: 15,
-        height: 56,
+        backgroundColor: '#1E1E1E', // Slightly lighter than bg
+        borderRadius: 16,
+        marginBottom: 16,
+        paddingHorizontal: 20,
+        height: 64,
         borderWidth: 1,
-        borderColor: 'transparent',
+        borderColor: '#333',
     },
     activeInputContainer: {
-        borderColor: '#8B5CF6', // Active Border
-        backgroundColor: '#323232', // Slightly Lighter
+        borderColor: '#8B5CF6', // Active Purple Border
+        backgroundColor: '#252030', // Very subtle purple tint bg
     },
     iconContainer: {
-        marginRight: 10,
+        marginRight: 15,
         width: 24,
         alignItems: 'center',
     },
-    // Left-aligned Label
     labelFixed: {
         fontSize: 14,
-        width: 60, // Fixed width for alignment "Gap"
+        width: 60, 
         fontWeight: '600',
     },
     textInput: {
@@ -512,18 +481,50 @@ const localStyles = StyleSheet.create({
         color: 'white',
         fontSize: 16,
         height: '100%',
-        marginLeft: 10, // Additional logic gap
+        marginLeft: 10, 
     },
-    // Removed old floatingLabel styles
 
-    // Rectangle Guide Frame
+    // Bottom Action Area
+    bottomContainer: {
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        padding: 20,
+        backgroundColor: '#121212', // Cover content behind
+        borderTopWidth: 1,
+        borderTopColor: '#222',
+        paddingBottom: Platform.OS === 'ios' ? 40 : 20,
+    },
+    saveButton: {
+        backgroundColor: '#8B5CF6',
+        borderRadius: 16,
+        height: 56,
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: "#8B5CF6",
+        shadowOffset: {
+            width: 0,
+            height: 4,
+        },
+        shadowOpacity: 0.3,
+        shadowRadius: 4.65,
+        elevation: 8,
+    },
+    saveButtonText: {
+        color: 'white',
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+
+    // Legacy (Used for Rectangle Guide Frame)
     rectFrameContainer: {
         ...StyleSheet.absoluteFillObject,
         justifyContent: 'center',
         alignItems: 'center',
     },
     rectFrame: {
-        width: SCREEN_WIDTH * 0.75, // 좀 더 넓게
+        width: SCREEN_WIDTH * 0.75, 
         height: (SCREEN_WIDTH * 0.75) * 0.6, 
         borderWidth: 2,
         borderColor: 'white', 
