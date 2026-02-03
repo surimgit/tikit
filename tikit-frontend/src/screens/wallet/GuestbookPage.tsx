@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { guestbookPageStyles as styles } from '@/styles/guestbookPage.styles';
+import { guestbookPageStyles as styles } from '@/styles/screens/other/guestbookPage.styles';
 
 interface GuestbookMessage {
   id: string;

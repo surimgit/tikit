@@ -1,75 +1,86 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { chatPageStyles as styles } from '@/styles/chatPage.styles';
-
-interface ChatRoom {
-  id: number;
-  name: string;
-  company: string;
-  lastMessage: string;
-  time: string;
-  unreadCount: number;
-  avatar: string;
-}
+import { chatPageStyles as styles } from '@/styles/screens/chat/chatPage.styles';
+import { getChatRooms } from '@/services/chat';
+import type { ChatRoomListDto } from '@/types/chat';
 
 interface ChatPageProps {
-  onSelectRoom?: (roomId: number) => void;
+  accessToken?: string;
+  onSelectRoom?: (roomId: number, roomName?: string) => void;
 }
 
-// 채팅방 목록 페이지
-export function ChatPage({ onSelectRoom }: ChatPageProps) {
+export function ChatPage({ accessToken, onSelectRoom }: ChatPageProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // 더미 채팅방 데이터
-  const [chatRooms] = useState<ChatRoom[]>(__DEV__ ? [
-    {
-      id: 1,
-      name: '강대혜',
-      company: 'Innovation Labs',
-      lastMessage: '네, 다음 주에 미팅 가능해요!',
-      time: '30분 전',
-      unreadCount: 2,
-      avatar: '강',
-    },
-    {
-      id: 2,
-      name: '이서연',
-      company: 'Design Studio Plus',
-      lastMessage: '포트폴리오 보내드렸습니다',
-      time: '2시간 전',
-      unreadCount: 0,
-      avatar: '이',
-    },
-    {
-      id: 3,
-      name: '박준영',
-      company: 'Venture Partners',
-      lastMessage: '감사합니다!',
-      time: '1일 전',
-      unreadCount: 0,
-      avatar: '박',
-    },
-  ] : []);
+  const [chatRooms, setChatRooms] = useState<ChatRoomListDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadRooms = useCallback(async () => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await getChatRooms(accessToken);
+      if (res.success && res.data) {
+        setChatRooms(Array.isArray(res.data) ? res.data : []);
+      }
+    } catch (e) {
+      console.error('[ChatPage] 채팅방 목록 조회 실패:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [accessToken]);
+
+  useEffect(() => {
+    loadRooms();
+  }, [loadRooms]);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadRooms();
+  };
 
   const filteredRooms = chatRooms.filter(room =>
-    room.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    room.company.toLowerCase().includes(searchQuery.toLowerCase())
+    (room.name ?? '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const formatTime = (dateStr?: string) => {
+    if (!dateStr) return '';
+    try {
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffMin = Math.floor(diffMs / 60000);
+      if (diffMin < 1) return '방금';
+      if (diffMin < 60) return `${diffMin}분 전`;
+      const diffHour = Math.floor(diffMin / 60);
+      if (diffHour < 24) return `${diffHour}시간 전`;
+      const diffDay = Math.floor(diffHour / 24);
+      return `${diffDay}일 전`;
+    } catch {
+      return '';
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#3B82F6" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <Text style={styles.title}>채팅</Text>
-      </View>
-
       {/* 검색바 */}
       <View style={styles.searchContainer}>
         <Feather name="search" size={18} color="#6B7280" style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
-          placeholder="이름 또는 회사로 검색..."
+          placeholder="이름으로 검색..."
           placeholderTextColor="#6B7280"
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -77,17 +88,20 @@ export function ChatPage({ onSelectRoom }: ChatPageProps) {
       </View>
 
       {/* 채팅방 목록 */}
-      <ScrollView style={styles.chatList}>
+      <ScrollView
+        style={styles.chatList}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor="#3B82F6" />}
+      >
         {filteredRooms.map((room) => (
           <TouchableOpacity
-            key={room.id}
+            key={room.roomId}
             style={styles.chatRoom}
-            onPress={() => onSelectRoom && onSelectRoom(room.id)}
+            onPress={() => onSelectRoom?.(room.roomId!, room.name)}
           >
             {/* 아바타 */}
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{room.avatar}</Text>
-              {room.unreadCount > 0 && (
+              <Text style={styles.avatarText}>{(room.name ?? '?').charAt(0)}</Text>
+              {(room.unreadCount ?? 0) > 0 && (
                 <View style={styles.unreadBadge}>
                   <Text style={styles.unreadText}>{room.unreadCount}</Text>
                 </View>
@@ -97,20 +111,19 @@ export function ChatPage({ onSelectRoom }: ChatPageProps) {
             {/* 채팅방 정보 */}
             <View style={styles.chatInfo}>
               <View style={styles.chatHeader}>
-                <Text style={styles.chatName}>{room.name}</Text>
-                <Text style={styles.chatTime}>{room.time}</Text>
+                <Text style={styles.chatName}>{room.name ?? '채팅방'}</Text>
+                <Text style={styles.chatTime}>{formatTime(room.lastMessageTime)}</Text>
               </View>
-              <Text style={styles.chatCompany}>{room.company}</Text>
-              <Text 
+              <Text
                 style={styles.chatLastMessage}
                 numberOfLines={1}
               >
-                {room.lastMessage}
+                {room.lastMessage ?? ''}
               </Text>
             </View>
           </TouchableOpacity>
         ))}
-        
+
         {filteredRooms.length === 0 && (
           <View style={styles.emptyContainer}>
             <Feather name="message-circle" size={48} color="#6B7280" />
@@ -122,4 +135,3 @@ export function ChatPage({ onSelectRoom }: ChatPageProps) {
     </View>
   );
 }
-

@@ -5,8 +5,8 @@ import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 
 import { Feather } from '@expo/vector-icons';
 
 // 스타일 및 UI 컴포넌트 임포트
-import { appStyles } from '@/styles/app.styles';
-import { exchangeFlowStyles as eStyles } from '@/styles/exchangeFlow.styles';
+import { appStyles } from '@/styles/components/app.styles';
+import { exchangeFlowStyles as eStyles } from '@/styles/components/exchange/exchangeFlow.styles';
 
 import { ExchangeCard } from '@/screens/exchange/ExchangeCard';
 import { NFCExchange } from '@/screens/exchange/NFCExchange';
@@ -47,6 +47,7 @@ interface Props {
   accessToken?: string;
   onLogout?: () => Promise<boolean>;
   onRefreshMyCards?: () => void;
+  activeTab?: 'card' | 'pass';
 }
 
 const styles = appStyles;
@@ -63,13 +64,13 @@ export default function ExchangeFlow({
   accessToken,
   onLogout,
   onRefreshMyCards,
+  activeTab = 'card',
 }: Props): React.JSX.Element {
 
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
   const wait = (ms:number)=>new Promise(r=>setTimeout(r, ms));
@@ -251,35 +252,8 @@ export default function ExchangeFlow({
 
   const myToken = deriveMyToken(myCards[activeMyCardIndex]);
   return (
-    <SafeAreaView style={eStyles.safeArea}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
-      <View style={eStyles.header}>
-        <TouchableOpacity style={eStyles.iconButton} onPress={() => setIsSidebarOpen(true)}>
-          <Feather name="menu" size={24} color="#fff" />
-        </TouchableOpacity>
-
-        <View style={eStyles.toggleContainer}>
-          <TouchableOpacity
-            style={[eStyles.toggleButton, activeTab === 'card' && eStyles.activeToggleCard]}
-            onPress={() => setActiveTab('card')}
-          >
-            <Text style={[eStyles.toggleText, activeTab === 'card' && eStyles.activeToggleText]}>명함</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[eStyles.toggleButton, activeTab === 'pass' && eStyles.activeTogglePass]}
-            onPress={() => setActiveTab('pass')}
-          >
-            <Text style={[eStyles.toggleText, activeTab === 'pass' && eStyles.activeToggleTextPass]}>출입증</Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity style={eStyles.iconButton} onPress={() => setCurrentView('notifications')}>
-          <View>
-            <Feather name="bell" size={24} color="#fff" />
-            <View style={eStyles.badge} />
-          </View>
-        </TouchableOpacity>
-      </View>
 
       <View style={eStyles.content}>
         {activeTab === 'card' ? (
@@ -369,6 +343,6 @@ export default function ExchangeFlow({
       {exchangeSession.status === 'completed' && (
         <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
       )}
-    </SafeAreaView>
+    </View>
   );
 }

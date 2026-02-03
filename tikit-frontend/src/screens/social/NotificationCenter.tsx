@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Modal } from 'react-native';
-import { NotificationCenterStyles as styles } from '@/styles/notificationCenter.styles';
+import { NotificationCenterStyles as styles } from '@/styles/components/notifications/notificationCenter.styles';
 
 interface NotificationCenterProps {
   notifications: any[];
@@ -19,7 +19,14 @@ export function NotificationCenter({
   onMarkAllAsRead,
   onDeleteAll,
 }: NotificationCenterProps) {
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  console.log('[NotificationCenter] 렌더링됨');
+  console.log('[NotificationCenter] notifications:', notifications);
+  
+  // 안전한 배열 처리
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  console.log('[NotificationCenter] safeNotifications 개수:', safeNotifications.length);
+  
+  const unreadCount = safeNotifications.filter(n => n && !n.isRead).length;
 
   return (
     <Modal visible={true} animationType="slide" transparent>
@@ -47,14 +54,14 @@ export function NotificationCenter({
           </View>
 
           <ScrollView style={styles.list}>
-            {notifications.length === 0 ? (
+            {safeNotifications.length === 0 ? (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyIcon}>🔔</Text>
                 <Text style={styles.emptyText}>알림이 없습니다</Text>
                 <Text style={styles.emptySubText}>새로운 알림이 도착하면 여기에 표시됩니다</Text>
               </View>
             ) : (
-              notifications.map((notif) => (
+              safeNotifications.map((notif) => (
                 <TouchableOpacity
                   key={notif.notificationId || notif.id}
                   style={[

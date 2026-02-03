@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { getCardDesign } from '@/utils/cardDesign';
-import { myCardDetailStyles } from '@/styles/myCardDetail.styles';
+import { myCardDetailStyles } from '@/styles/shared/myCardDetail.styles';
 import type { MyCardSummary } from '@/types/mycard';
 
 const styles = myCardDetailStyles;

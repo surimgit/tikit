@@ -14,6 +14,7 @@ import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
 import HamburgerMenu from '@/components/layout/HamburgerMenu';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { GlobalHeader } from '@/components/layout/GlobalHeader';
 import { SplashScreen } from '@/screens/auth/SplashScreen';
 
 // Hooks
@@ -22,18 +23,20 @@ import { useMyCards } from '@/hooks/legacy/useMyCards';
 import { useWalletCards } from '@/hooks/legacy/useWalletCards';
 import { useLoginHandler } from '@/hooks/legacy/useLoginHandler';
 import { useLogoutHandler } from '@/hooks/legacy/useLogoutHandler';
-import { appStyles } from '@/styles/app.styles';
+import { appStyles } from '@/styles/components/app.styles';
 
 const styles = appStyles;
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
+  const [showSplash, setShowSplash] = useState(true);
 
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useAuth();
   const { myCards, setMyCards, setMainCard, loadMyCards, isLoading: isLoadingMyCards } = useMyCards(isLoggedIn, accessToken);
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
 
   // // Hooks
   // const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn } = useKakaoAuth();
@@ -98,10 +101,10 @@ export default function App() {
   //   checkAndUpdateCards();
   // }, [isLoggedIn, accessToken, myCards.length]);
 
-  // // 스플래시 화면 표시
-  // if (showSplash) {
-  //   return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  // }
+  // 스플래시 화면 표시
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
 
   // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
   if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
@@ -115,6 +118,25 @@ export default function App() {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
+
+      {/* 고정 헤더 */}
+      {state.screen.hasStarted && (
+        <GlobalHeader
+          currentView={state.screen.currentView}
+          onHamburgerPress={() => setIsHamburgerOpen(true)}
+          onNotificationPress={() => {
+            console.log('[App] 알림 버튼 클릭!');
+            console.log('[App] 현재 알림:', notifications);
+            console.log('[App] 알림 타입:', typeof notifications);
+            console.log('[App] 알림 수:', notifications?.length);
+            console.log('[App] unreadCount:', unreadCount);
+            dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
+          }}
+          unreadCount={unreadCount}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        />
+      )}
 
       {/* 메인 콘텐츠 영역 */}
       <View style={styles.mainContent}>
@@ -151,6 +173,7 @@ export default function App() {
               loadMyCards(accessToken);
             }
           }}
+          activeTab={activeTab}
         />
       </View>
 

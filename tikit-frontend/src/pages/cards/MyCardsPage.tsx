@@ -3,7 +3,7 @@ import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator,
 import { Feather } from '@expo/vector-icons';
 import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
 import type { MyCardSummary } from '@/types/mycard';
-import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { contactsListStyles as styles } from '@/styles/components/lists/contactsList.styles';
 
 interface MyCardsPageProps {
   accessToken: string | null;
@@ -131,15 +131,6 @@ export function MyCardsPage({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        {onClose && (
-          <TouchableOpacity onPress={onClose} style={styles.backButton}>
-            <Feather name="arrow-left" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-        )}
-        <Text style={styles.title}>내 명함</Text>
-      </View>
-
       <View style={styles.searchContainer}>
         <Feather name="search" size={18} color="#6B7280" style={styles.searchIcon} />
         <TextInput

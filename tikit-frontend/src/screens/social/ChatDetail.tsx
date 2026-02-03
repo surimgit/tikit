@@ -1,55 +1,94 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { chatDetailStyles as styles } from '@/styles/chatDetail.styles';
-
-interface Message {
-  id: number;
-  text: string;
-  isMe: boolean;
-  time: string;
-}
+import { chatDetailStyles as styles } from '@/styles/screens/chat/chatDetail.styles';
+import { getChatMessages, sendChatMessage } from '@/services/chat';
+import type { ChatRoomMessageItem } from '@/types/chat';
 
 interface ChatDetailProps {
   roomId: number;
   roomName?: string;
   roomCompany?: string;
   onBack: () => void;
+  accessToken?: string;
+  myUserId?: number;
 }
 
-export function ChatDetail({ roomId, roomName = '채팅', roomCompany, onBack }: ChatDetailProps) {
+export function ChatDetail({ roomId, roomName = '채팅', roomCompany, onBack, accessToken, myUserId }: ChatDetailProps) {
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<Message[]>(__DEV__ ? [
-    { id: 1, text: '안녕하세요! 명함 교환 감사합니다.', isMe: false, time: '10:30' },
-    { id: 2, text: '네, 반갑습니다!', isMe: true, time: '10:31' },
-    { id: 3, text: '혹시 다음 주에 미팅 가능하신가요?', isMe: false, time: '10:32' },
-    { id: 4, text: '네, 다음 주에 미팅 가능해요!', isMe: true, time: '10:35' },
-  ] : []);
+  const [messages, setMessages] = useState<ChatRoomMessageItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const scrollRef = useRef<ScrollView>(null);
 
-  const handleSend = () => {
-    if (!message.trim()) return;
+  const loadMessages = useCallback(async () => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await getChatMessages(accessToken, roomId);
+      if (res.success && res.data) {
+        setMessages(Array.isArray(res.data) ? res.data : []);
+      }
+    } catch (e) {
+      console.error('[ChatDetail] 메시지 조회 실패:', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [accessToken, roomId]);
 
-    const newMessage: Message = {
-      id: messages.length + 1,
-      text: message,
-      isMe: true,
-      time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
-    };
+  useEffect(() => {
+    loadMessages();
+  }, [loadMessages]);
 
-    setMessages([...messages, newMessage]);
+  useEffect(() => {
+    // 새 메시지 추가될 때 스크롤
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+  }, [messages.length]);
+
+  const handleSend = async () => {
+    if (!message.trim() || !accessToken) return;
+
+    const text = message.trim();
     setMessage('');
 
-    // 자동 응답 (개발 중)
-    setTimeout(() => {
-      const botReply: Message = {
-        id: messages.length + 2,
-        text: '메시지를 받았습니다. 곧 답변 드리겠습니다!',
-        isMe: false,
-        time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages(prev => [...prev, botReply]);
-    }, 1000);
+    try {
+      const res = await sendChatMessage(accessToken, roomId, text);
+      if (res.success && res.data) {
+        setMessages(prev => [...prev, {
+          messageId: res.data!.id ?? Date.now(),
+          roomId: res.data!.roomId ?? roomId,
+          senderId: res.data!.senderId ?? (myUserId ?? 0),
+          message: res.data!.message ?? text,
+          type: res.data!.type ?? 'TEXT',
+          createdAt: res.data!.createdAt ?? new Date().toISOString(),
+        }]);
+      }
+    } catch (e) {
+      console.error('[ChatDetail] 메시지 전송 실패:', e);
+    }
   };
+
+  const formatTime = (dateStr: string) => {
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
+  const isMyMessage = (senderId: number) => {
+    return myUserId != null && senderId === myUserId;
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#3B82F6" />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -72,27 +111,30 @@ export function ChatDetail({ roomId, roomName = '채팅', roomCompany, onBack }:
       </View>
 
       {/* 메시지 리스트 */}
-      <ScrollView 
-        style={styles.messageList} 
+      <ScrollView
+        ref={scrollRef}
+        style={styles.messageList}
         contentContainerStyle={styles.messageListContent}
-        ref={(ref) => ref?.scrollToEnd({ animated: true })}
       >
-        {messages.map((msg) => (
-          <View
-            key={msg.id}
-            style={[
-              styles.messageBubble,
-              msg.isMe ? styles.myMessage : styles.theirMessage,
-            ]}
-          >
-            <Text style={[styles.messageText, msg.isMe && styles.myMessageText]}>
-              {msg.text}
-            </Text>
-            <Text style={[styles.messageTime, msg.isMe && styles.myMessageTime]}>
-              {msg.time}
-            </Text>
-          </View>
-        ))}
+        {messages.map((msg) => {
+          const mine = isMyMessage(msg.senderId);
+          return (
+            <View
+              key={msg.messageId}
+              style={[
+                styles.messageBubble,
+                mine ? styles.myMessage : styles.theirMessage,
+              ]}
+            >
+              <Text style={[styles.messageText, mine && styles.myMessageText]}>
+                {msg.message}
+              </Text>
+              <Text style={[styles.messageTime, mine && styles.myMessageTime]}>
+                {formatTime(msg.createdAt)}
+              </Text>
+            </View>
+          );
+        })}
       </ScrollView>
 
       {/* 입력창 */}
@@ -120,4 +162,3 @@ export function ChatDetail({ roomId, roomName = '채팅', roomCompany, onBack }:
     </KeyboardAvoidingView>
   );
 }
-

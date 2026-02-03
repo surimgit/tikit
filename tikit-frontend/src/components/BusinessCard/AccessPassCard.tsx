@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { accessPassCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/accessPassCard.styles';
+import { accessPassCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/components/BusinessCard/accessPassCard.styles';
 
 interface AccessPassCardProps {
   cards: any[];
@@ -157,46 +157,37 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
         ]}
       >
         <LinearGradient
-          colors={['#FFFFFF', '#E5E7EB', '#D1D5DB']}
+          colors={['#E5E7EB', '#D1D5DB', '#9CA3AF']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.card}
         >
-          <View style={styles.bgCircleTop} />
-          <View style={styles.bgCircleBottom} />
-
           <View style={styles.header}>
-            <View style={styles.avatar}>
-              <Ionicons name="person" size={42} color="#6B7280" />
+            <View style={styles.profileCircle}>
+              <Text style={{ fontSize: 30 }}>🔐</Text>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.brandTitle}>TIKIT</Text>
-              <Text style={styles.brandSub}>Access Pass</Text>
+            <View style={styles.logoBox}>
+              <Text style={styles.logoTitle}>TIKIT</Text>
+              <Text style={styles.logoSub}>Digital Access Pass</Text>
             </View>
           </View>
 
-          <View style={styles.content}>
-            <View>
-              <Text style={styles.name}>{currentCard.name}</Text>
-              <Text style={styles.passTypeText}>출입증</Text>
-            </View>
-
-            <View style={styles.info}>
-              <View style={styles.row}>
-                <Ionicons name="business" size={22} color="#4B5563" />
-                <Text style={styles.company}>{currentCard.company}</Text>
-              </View>
-              <Text style={styles.position}>{currentCard.position}</Text>
-            </View>
+          <View style={styles.body}>
+            <Text style={styles.nameText}>{currentCard.name}</Text>
           </View>
 
           <View style={styles.footer}>
-            <View style={styles.separator} />
-            <View style={styles.bar} />
+            <View style={styles.companyRow}>
+              <Ionicons name="briefcase-outline" size={20} color="white" />
+              <Text style={styles.companyText}>{currentCard.company}</Text>
+            </View>
+            <Text style={styles.positionText}>{currentCard.position}</Text>
           </View>
+          
+          <View style={styles.decoBar} />
 
           <View style={styles.watermark}>
-            <Feather name="wifi" size={130} color="rgba(0,0,0,0.05)" />
+            <Feather name="wifi" size={130} color="rgba(255,255,255,0.05)" />
           </View>
 
           {/* 반짝이 효과 */}
@@ -217,13 +208,13 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
           {/* 화살표 버튼 (고정) */}
           {currentIndex < cards.length - 1 && (
             <TouchableOpacity onPress={handleNext} style={styles.navButtonRight}>
-              <Feather name="chevron-right" size={28} color="#4B5563" />
+              <Feather name="chevron-right" size={28} color="rgba(255,255,255,0.8)" />
             </TouchableOpacity>
           )}
 
           {currentIndex > 0 && (
             <TouchableOpacity onPress={handlePrev} style={styles.navButtonLeft}>
-              <Feather name="chevron-left" size={28} color="#4B5563" />
+              <Feather name="chevron-left" size={28} color="rgba(255,255,255,0.8)" />
             </TouchableOpacity>
           )}
         </LinearGradient>
