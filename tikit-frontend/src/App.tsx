@@ -38,68 +38,73 @@ export default function App() {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
 
-  // // Hooks
-  // const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn } = useKakaoAuth();
-  // const { myCards, setMyCards, setMainCard, updateAllCardsWithData } = useMyCards(isLoggedIn, accessToken);
-  const handleCardReceived = (card: any): void => {
-    dispatch({ type: 'SELECT_CARD', card });
-    dispatch({ type: 'NAVIGATE', view: 'contacts' });
-    dispatch({ type: 'CLOSE_MODAL' });
-  };
+    const handleCardReceived = (card: any): void => {
+        dispatch({ type: 'SELECT_CARD', card });
+        dispatch({ type: 'NAVIGATE', view: 'contacts' });
+        dispatch({ type: 'CLOSE_MODAL' });
+    };
 
-  const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
-    isLoggedIn,
-    accessToken,
-    walletCards,
-    setWalletCards,
-    onCardReceived: handleCardReceived,
-    registerFCMToken,
-  });
+    const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
+        isLoggedIn,
+        accessToken,
+        walletCards,
+        setWalletCards,
+        onCardReceived: handleCardReceived,
+        registerFCMToken,
+    });
 
-  // Handlers
-  const { handleScanComplete, handleCreateCard, handleViewChange, handleUpdateCard, handleNotificationClick, handleLoginSuccess, handleRefreshMyInfo, handleDeleteCard, handleRestoreCard, handlePermanentDelete, handleDeleteMyCard } = useAppHandlers({
-    state, dispatch, cards: walletCards, setCards: setWalletCards, myCards, setMyCards, accessToken, setMainCard, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, handleLogin, handleNormalLogin, handleSimpleLogin, handleLogout, notifications, markAsRead, markAllAsRead,
-  });
+    // Handlers
+    const {
+        handleScanComplete,
+        handleCreateCard,
+        handleViewChange,
+        handleUpdateCard,
+        handleNotificationClick,
+        handleLoginSuccess,
+        handleRefreshMyInfo,
+        handleDeleteCard,
+        handleRestoreCard,
+        handlePermanentDelete,
+        handleDeleteMyCard,
+    } = useAppHandlers({
+        state,
+        dispatch,
+        cards: walletCards,
+        setCards: setWalletCards,
+        myCards,
+        setMyCards,
+        accessToken,
+        setMainCard,
+        loadMyInfo,
+        setAccessToken,
+        setRefreshToken,
+        setUserInfo,
+        setIsLoggedIn,
+        handleLogin,
+        handleNormalLogin,
+        handleSimpleLogin,
+        handleLogout,
+        notifications,
+        markAsRead,
+        markAllAsRead,
+    });
 
-  const handleCompleteNFCExchange = (): void => {
-    dispatch({ type: 'CLOSE_MODAL' });
-  };
+    const handleCompleteNFCExchange = (): void => {
+        dispatch({ type: 'CLOSE_MODAL' });
+    };
 
-  // Sync login state
-  useLoginHandler({ isLoggedIn, state, dispatch });
+    // Sync login state
+    useLoginHandler({ isLoggedIn, state, dispatch });
 
-  // Sync logout state
-  useLogoutHandler({ isLoggedIn, state, dispatch });
+    // Sync logout state
+    useLogoutHandler({ isLoggedIn, state, dispatch });
 
-  // App 시작 (로드 완료 시)
-  useEffect(() => {
-    if (!state.screen.hasStarted) {
-      dispatch({ type: 'START_APP' });
-    }
-  }, []);
-
-
-  // // 🚨 [수정됨] 가짜 데이터 주입 코드 삭제함!
-  // // 이제 진짜 DB 데이터와 로그인 상태에만 반응합니다.
-
-  // // 명함 자동 업데이트 (로그인 시)
-  // useEffect(() => {
-  //   const checkAndUpdateCards = async () => {
-  //     try {
-  //       const hasUpdated = await AsyncStorage.getItem('cardsUpdated');
-        
-  //       if (isLoggedIn && accessToken && myCards.length === 4 && !hasUpdated) {
-  //         console.log('🔥 명함 자동 업데이트 시작...');
-  //         await updateAllCardsWithData(accessToken);
-  //         await AsyncStorage.setItem('cardsUpdated', 'true');
-  //       }
-  //     } catch (error) {
-  //       console.error('❌ 명함 업데이트 확인 실패:', error);
-  //     }
-  //   };
-
-  //   checkAndUpdateCards();
-  // }, [isLoggedIn, accessToken, myCards.length]);
+    // App 시작 (로드 완료 시)
+    useEffect(() => {
+        if (!state.screen.hasStarted) {
+            dispatch({ type: 'START_APP' });
+        }
+    }, []);
 
   // 스플래시 화면 표시
   if (showSplash) {
@@ -125,11 +130,6 @@ export default function App() {
           currentView={state.screen.currentView}
           onHamburgerPress={() => setIsHamburgerOpen(true)}
           onNotificationPress={() => {
-            console.log('[App] 알림 버튼 클릭!');
-            console.log('[App] 현재 알림:', notifications);
-            console.log('[App] 알림 타입:', typeof notifications);
-            console.log('[App] 알림 수:', notifications?.length);
-            console.log('[App] unreadCount:', unreadCount);
             dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
           }}
           unreadCount={unreadCount}
@@ -177,7 +177,7 @@ export default function App() {
         />
       </View>
 
-      {state.screen.hasStarted && (
+      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && (
         <BottomNav currentView={state.screen.currentView} onViewChange={handleViewChange} />
       )}
 
