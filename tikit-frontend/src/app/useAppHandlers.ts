@@ -54,13 +54,32 @@ export function useAppHandlers(input: HandlersInput) {
     };
   }, []);
 
-  const handleScanComplete = useCallback((scannedCard: CardScanResultResponse, source?: string) => {
+  const handleScanComplete = useCallback(async (scannedCard: CardScanResultResponse, source?: string) => {
     // NEW: purpose 기반으로 처리 (source는 하위호환용)
     const purpose = source === 'add_card' ? 'ADD_CARD' : 'EXCHANGE';
     
     if (purpose === 'ADD_CARD') {
-      // ADD_CARD: SCANNER 닫고 CREATE_FORM에 draftCard 전달
-      // 스캔 결과를 MyCardSummary로 변환 (cardId는 나중에 서버에서 부여됨)
+      // [FIX] ScanModal에서 이미 createMyCard로 저장을 완료했습니다.
+      // 따라서 여기서는 폼을 다시 열지 않고, 목록을 갱신한 뒤 보관함으로 이동합니다.
+      console.log('[AppHandlers] 명함 저장 완료 확인. 목록 갱신 및 이동');
+      
+      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+      
+      if (accessToken) {
+        try {
+          const result = await fetchMyCardList(accessToken);
+          if (isSuccess(result)) {
+            setMyCards(result.data.cards);
+          }
+        } catch (e) {
+          console.error('[AppHandlers] 명함 목록 갱신 실패:', e);
+        }
+      }
+
+      dispatch({ type: 'NAVIGATE', view: 'mycards' });
+
+      // OLD Logic (Draft -> Form)
+      /*
       const draftCard: Omit<MyCardSummary, 'cardId'> & { cardId?: number } = {
         nickname: scannedCard.name,
         cardEmail: scannedCard.email,
@@ -68,7 +87,7 @@ export function useAppHandlers(input: HandlersInput) {
         organization: scannedCard.organization,
         position: scannedCard.position,
       };
-      dispatch({ type: 'CLOSE_SCAN_MODAL' });
+      
       setTimeout(() => {
         dispatch({ 
           type: 'OPEN_MODAL', 
@@ -76,6 +95,7 @@ export function useAppHandlers(input: HandlersInput) {
           payload: { draftCard }
         });
       }, 100);
+      */
     } else {
       // EXCHANGE: 스캔 결과를 보관함에 직접 추가
       const newCard: any = {
