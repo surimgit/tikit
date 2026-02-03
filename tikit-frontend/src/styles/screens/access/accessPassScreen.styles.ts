@@ -1,12 +1,12 @@
-// src/styles/exchangeCard.styles.ts
+// src/styles/accessPassScreen.styles.ts
 
 import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
-export const CARD_WIDTH = width * 0.82;
+export const CARD_WIDTH = width * 0.88;
 export const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
-export const exchangeCardStyles = StyleSheet.create({
+export const accessPassScreenStyles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -35,7 +35,7 @@ export const exchangeCardStyles = StyleSheet.create({
   guideLine: {
     width: 2,
     height: 16,
-    backgroundColor: '#A78BFA', // 연보라색
+    backgroundColor: '#9CA3AF',
     borderRadius: 1,
   },
   guideText: {
@@ -46,7 +46,7 @@ export const exchangeCardStyles = StyleSheet.create({
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    shadowColor: '#8B5CF6',
+    shadowColor: '#9CA3AF',
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.6,
     shadowRadius: 30,
@@ -69,8 +69,8 @@ export const exchangeCardStyles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.3)', // 반투명 테두리
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderColor: 'rgba(55, 65, 81, 0.3)', // 반투명 테두리
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -78,13 +78,13 @@ export const exchangeCardStyles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   logoTitle: {
-    color: '#fff',
+    color: '#1F2937',
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: 1,
   },
   logoSub: {
-    color: 'rgba(255,255,255,0.7)',
+    color: '#6B7280',
     fontSize: 11,
   },
   body: {
@@ -93,7 +93,7 @@ export const exchangeCardStyles = StyleSheet.create({
   nameText: {
     fontSize: 42, // 이름 엄청 크게!
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#111827',
     marginBottom: 10,
     letterSpacing: -0.5,
   },
@@ -118,11 +118,11 @@ export const exchangeCardStyles = StyleSheet.create({
   companyText: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#fff',
+    color: '#1F2937',
   },
   positionText: {
     fontSize: 17,
-    color: 'rgba(255,255,255,0.7)',
+    color: '#4B5563',
     paddingLeft: 30, // 아이콘 너비만큼 들여쓰기
   },
   decoBar: {
@@ -131,7 +131,7 @@ export const exchangeCardStyles = StyleSheet.create({
     left: 30,
     width: 50,
     height: 4,
-    backgroundColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: 'rgba(0,0,0,0.2)',
     borderRadius: 2,
   },
   shine: {

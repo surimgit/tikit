@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { noticesPageStyles as styles } from '@/styles/noticesPage.styles';
+import { noticesPageStyles as styles } from '@/styles/components/sidebar/noticesPage.styles';
 
 interface Notice {
   id: string;

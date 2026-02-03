@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Ima
 import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
 import { WalletCardSummary } from '@/types/wallet';
 import { ScanPurpose } from '@/app/state/app.types';
-import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
 import { requestCardScan, getScanResult, ScanItem, CardScanResponse } from '@/api/ocr';
 import { getAccessToken } from '@/auth/tokenStorage';
 

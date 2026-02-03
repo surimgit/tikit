@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { MyCardSummary } from '@/types/mycard';
 import { getAllCardDesigns, CardDesign } from '@/utils/cardDesign';
-import { myCardsCollectionStyles as styles } from '@/styles/myCardsCollection.styles';
+import { myCardsCollectionStyles as styles } from '@/styles/screens/cards/myCardsCollection.styles';
 
 interface MyCardsCollectionProps {
   myCards: Partial<MyCardSummary>[];

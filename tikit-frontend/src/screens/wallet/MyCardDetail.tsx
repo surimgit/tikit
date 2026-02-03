@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 import { GuestbookPage } from './GuestbookPage';
-import { myCardDetailStyles as styles } from '@/styles/myCardDetail.styles';
+import { myCardDetailStyles as styles } from '@/styles/shared/myCardDetail.styles';
 
 interface MyCardDetailProps {
   card: Partial<BusinessCard>;

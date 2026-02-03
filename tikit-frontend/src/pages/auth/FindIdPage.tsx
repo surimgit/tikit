@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { findId } from '@/services/auth';
-import { getStyles } from '@/styles/findIdScreen.styles';
+import { getStyles } from '@/styles/screens/auth/findIdScreen.styles';
 import { isSuccess } from '@/utils/http';
 
 interface FindIdPageProps {

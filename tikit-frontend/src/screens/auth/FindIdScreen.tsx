@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { findId } from '@/auth/findId';
-import { getStyles } from '@/styles/findIdScreen.styles';
+import { getStyles } from '@/styles/screens/auth/findIdScreen.styles';
 
 interface FindIdScreenProps {
   onBack: () => void;

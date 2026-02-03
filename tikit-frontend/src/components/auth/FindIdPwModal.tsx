@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { findId } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
-import { findIdPwModalStyles as styles } from '@/styles/findIdPwModal.styles';
+import { findIdPwModalStyles as styles } from '@/styles/components/auth/findIdPwModal.styles';
 
 interface FindIdPwModalProps {
   visible: boolean;

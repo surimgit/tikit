@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import { accessPassScreenStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/accessPassScreen.styles';
+import { accessPassScreenStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/screens/access/accessPassScreen.styles';
 
 interface AccessPassScreenProps {
   name: string;

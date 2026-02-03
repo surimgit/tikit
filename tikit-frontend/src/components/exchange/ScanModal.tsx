@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getCardScanResult, createCardScan } from '@/services/cardscan';
 import { createMyCard } from '@/services/mycard';
 import { isSuccess } from '@/utils/http';
-import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
 import type { CardScanResultResponse, CardScanStatus, CardScanRequest, ScanItem } from '@/types/cardscan';
 import type { ScanPurpose } from '@/app/state/app.types';
 

@@ -235,14 +235,24 @@ export function AppModals({
         presentationStyle="pageSheet"
         onRequestClose={() => dispatch({ type: 'CLOSE_MODAL' })}
       >
-        <NotificationFeed
-          notifications={notifications}
-          onClose={() => dispatch({ type: 'CLOSE_MODAL' })}
-          onNotificationClick={onNotificationClick}
-          onMarkAsRead={onMarkAsRead}
-          onMarkAllAsRead={onMarkAllAsRead}
-          onDeleteAll={onDeleteAllNotifications}
-        />
+        {state.modal.type === 'NOTIFICATIONS' && (() => {
+          console.log('[AppModals] 알림 모달 렌더링');
+          console.log('[AppModals] notifications:', notifications);
+          console.log('[AppModals] notifications type:', typeof notifications);
+          const safeNotifications = Array.isArray(notifications) ? notifications : [];
+          console.log('[AppModals] safeNotifications 개수:', safeNotifications.length);
+          
+          return (
+            <NotificationFeed
+              notifications={safeNotifications}
+              onClose={() => dispatch({ type: 'CLOSE_MODAL' })}
+              onNotificationClick={onNotificationClick}
+              onMarkAsRead={onMarkAsRead}
+              onMarkAllAsRead={onMarkAllAsRead}
+              onDeleteAll={onDeleteAllNotifications}
+            />
+          );
+        })()}
       </Modal>
 
       {/* 5. 내 정보 모달 */}

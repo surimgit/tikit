@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { signUp } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
-import { signupModalStyles as styles } from '@/styles/signupModal.styles';
+import { signupModalStyles as styles } from '@/styles/screens/auth/signupModal.styles';
 
 interface SignupPageProps {
   onBack: () => void;

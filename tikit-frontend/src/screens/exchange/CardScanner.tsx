@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { getCardScanResult } from '@/services/cardscan';
 import { isSuccess } from '@/utils/http';
 import type { CardScanResponse, CardScanResultResponse, CardScanStatus } from '@/types/cardscan';
-import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
 
 const styles = cardScannerStyles;
 

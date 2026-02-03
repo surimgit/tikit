@@ -72,6 +72,7 @@ interface AppScreenProps {
   onRefreshMyCards: () => void;
   // incoming changes 검증 필요
   handleLogout: () => Promise<boolean>;
+  activeTab?: 'card' | 'pass';
 }
 
 export const AppScreen: React.FC<AppScreenProps> = ({
@@ -99,6 +100,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   onMarkAllAsRead,
   onLoginSuccess,
   onRefreshMyCards,
+  activeTab,
 }) => {
   const { screen, modal } = state;
 
@@ -183,6 +185,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           accessToken={accessToken || undefined}
           onLogout={handleLogout}
           onRefreshMyCards={onRefreshMyCards}
+          activeTab={activeTab}
         />
       );
 
@@ -249,10 +252,10 @@ export const AppScreen: React.FC<AppScreenProps> = ({
       );
 
     case 'chat':
-      // return <ChatRoomScreen route={{ params: { roomId: 0, partnerName: '채팅' } }} />;
       return (
-        <ChatPage 
-          onSelectRoom={(roomId) => dispatch({ type: 'NAVIGATE', view: 'chat_detail', payload: { roomId } })}
+        <ChatPage
+          accessToken={accessToken || undefined}
+          onSelectRoom={(roomId, roomName) => dispatch({ type: 'NAVIGATE', view: 'chat_detail', payload: { roomId, roomName } })}
         />
       );
 
@@ -263,6 +266,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
           roomName={screen.payload?.roomName}
           roomCompany={screen.payload?.roomCompany}
           onBack={() => dispatch({ type: 'NAVIGATE', view: 'chat' })}
+          accessToken={accessToken || undefined}
+          myUserId={userInfo?.userId}
         />
       );
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
-import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import { createCardFormStyles } from '@/styles/shared/createCardForm.styles';
 import type { MyCardSummary } from '@/types/mycard';
 
 const styles = createCardFormStyles;

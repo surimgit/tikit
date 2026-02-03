@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { contactsListStyles as styles } from '@/styles/components/lists/contactsList.styles';
 import { WalletCardSummary } from '@/types/wallet';
 import { searchWallet } from '@/api/wallet';
 

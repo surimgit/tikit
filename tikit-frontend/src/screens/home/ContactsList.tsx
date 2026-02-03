@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { WalletCardSummary } from '@/types/wallet';
-import { contactsListStyles as styles } from '@/styles/contactsList.styles';
+import { contactsListStyles as styles } from '@/styles/components/lists/contactsList.styles';
 import { searchWallet } from '@/api/wallet';
 
 interface ContactsListProps {
@@ -108,15 +108,6 @@ export function ContactsList({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        {onBack && (
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Feather name="arrow-left" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-        )}
-        <Text style={styles.title}>명함 보관함</Text>
-      </View>
-
       <View style={styles.tabs}>
         <TouchableOpacity
           style={[styles.tab, activeTab === 'active' && styles.tabActive]}

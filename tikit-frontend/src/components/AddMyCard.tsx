@@ -4,7 +4,7 @@ import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
 import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
 import { createMyCard } from '@/services/mycard';
 import { isSuccess } from '@/utils/http';
-import { addMyCardStyles as styles } from '@/styles/addMyCard.styles';
+import { addMyCardStyles as styles } from '@/styles/components/cards/addMyCard.styles';
 import type { MyCardCreateResponse } from '@/types/mycard';
 
 type Mode = 'idle' | 'chooser' | 'manual';

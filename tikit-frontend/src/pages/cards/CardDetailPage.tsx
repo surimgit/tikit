@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { fetchMyCardDetail, updateMyCard, deleteMyCard } from '@/services/mycard';
 import type { MyCardDetailResponse, MyCardPatchRequest } from '@/types/mycard';
 import { isSuccess } from '@/utils/http';
-import { cardDetailStyles as styles } from '@/styles/cardDetail.styles';
+import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.styles';
 
 interface CardDetailPageProps {
   accessToken: string | null;

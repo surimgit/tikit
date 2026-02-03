@@ -13,7 +13,7 @@ import * as Location from 'expo-location';
 import { ExchangeSession } from '@/app/state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { createExchangeSession, confirmGroupExchange } from '@/services/exchange';
-import { nfcExchangeInitiationStyles as styles } from '@/styles/nfcExchangeInitiation.styles';
+import { nfcExchangeInitiationStyles as styles } from '@/styles/screens/exchange/nfcExchangeInitiation.styles';
 
 interface NFCExchangeInitiationProps {
   myCardId: number | undefined;
