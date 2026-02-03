@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import { chatApi } from '@/api/chatApi';
+import { getChatMessages, sendChatMessage } from '@/services/chat';
 import { getAccessToken } from '@/auth/tokenStorage';
 
 interface Message {
@@ -40,15 +40,20 @@ export function ChatRoomScreen({ route }: ChatRoomScreenProps) {
     try {
       setLoading(true);
       const token = await getAccessToken();
-      const serverData = await chatApi.getMessages(roomId);
-      
+      const res = await getChatMessages(token!, roomId);
+      if (!res.success) {
+        Alert.alert('오류', res.message || '메시지를 불러오는데 실패했습니다.');
+        return;
+      }
+      const serverData = res.data ?? [];
+
       const formattedData: Message[] = serverData.map((m: any) => ({
-        id: m.id,
-        text: m.message || m.content,
-        isMe: m.senderId === token, // 실제로는 userId 비교 필요
-        time: new Date(m.createdAt).toLocaleTimeString('ko-KR', { 
-          hour: '2-digit', 
-          minute: '2-digit' 
+        id: m.messageId,
+        text: m.message,
+        isMe: false, // TODO: 실제 userId 비교 필요
+        time: new Date(m.createdAt).toLocaleTimeString('ko-KR', {
+          hour: '2-digit',
+          minute: '2-digit'
         }),
       }));
 
@@ -79,7 +84,8 @@ export function ChatRoomScreen({ route }: ChatRoomScreenProps) {
     setMessage('');
 
     try {
-      await chatApi.sendMessage(roomId, messageToSend);
+      const token = await getAccessToken();
+      await sendChatMessage(token!, roomId, messageToSend);
     } catch (error) {
       console.error('메시지 전송 실패:', error);
       Alert.alert('오류', '메시지 전송에 실패했습니다.');

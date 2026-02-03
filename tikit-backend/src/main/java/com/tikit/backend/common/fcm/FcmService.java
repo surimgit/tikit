@@ -4,7 +4,6 @@ package com.tikit.backend.common.fcm;
 import com.google.firebase.messaging.*;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
-import org.hibernate.engine.jdbc.batch.spi.Batch;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 
@@ -77,7 +76,7 @@ public class FcmService {
                 .build();
 
         try {
-            BatchResponse response = FirebaseMessaging.getInstance().sendMulticast(message);
+            BatchResponse response = FirebaseMessaging.getInstance().sendEachForMulticast(message);
             log.info("FCM 단체 전송 완료: 성공 {}, 실패 {}", response.getSuccessCount(), response.getFailureCount());
         }catch(FirebaseMessagingException e){
             log.error("FCM 단체 전송 중 에러 발생", e);

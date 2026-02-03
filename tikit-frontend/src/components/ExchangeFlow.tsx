@@ -1,26 +1,52 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
-import { appStyles } from '@/styles/app.styles';
-import { BusinessCard, ViewType, ExchangeSession } from '@/types';
-import { createExchangeSession } from '@/api/exchange';
-import { fetchWalletCards, fetchWalletCardDetail } from '@/api/wallet';
-import { useStompMessaging } from '@/hooks/useStompMessaging';
+// 기본 React 및 React Native 컴포넌트/훅 임포트
+import * as Location from 'expo-location';
+import React, { useEffect, useState } from 'react';
+import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 
-import { ExchangeCard } from '@/components/BusinessCard/ExchangeCard';
-import { NFCExchange } from '@/components/NFCExchange';
-import { SuccessAnimation } from '@/components/SuccessAnimation';
-import { ExchangeComplete } from '@/components/ExchangeComplete';
+// 스타일 및 UI 컴포넌트 임포트
+import { appStyles } from '@/styles/app.styles';
+import { exchangeFlowStyles as eStyles } from '@/styles/exchangeFlow.styles';
+
+import { ExchangeCard } from '@/screens/exchange/ExchangeCard';
+import { NFCExchange } from '@/screens/exchange/NFCExchange';
+import { SuccessAnimation } from '@/components/exchange/SuccessAnimation';
+import { ExchangeComplete } from '@/screens/exchange/ExchangeComplete';
+import { SidebarMenu } from '@/components/layout/SidebarMenu';
+import { AccessPassCard } from '@/components/BusinessCard/AccessPassCard';
+
+import { createExchangeSession } from '@/services/exchange';
+import { fetchWalletCardDetail } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
+import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
+import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
+import { useFCMReady } from '@/hooks/legacy/useFCMReady';
+
+// 수정중 (NFC 교환 관련 타입)
+import { MyCardSummary } from '@/types/mycard'
+import { UserMeResponse } from '@/types/user'
+
+export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'account' | 'notifications' | 'notices' | 'guide' | 'settings';
+
+export interface ExchangeSession {
+  status: 'idle' | 'ready' | 'success' | 'completed';
+  matchedUser?: MyCardSummary | null;
+}
+
+type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'userId'>;
 
 interface Props {
-  myCards: Partial<BusinessCard>[];
-  onOpenScanner: (myCardId?: number) => void;
-  onNavigateNFCExchange: (myCardId?: number) => void;
-  onNewCardExchanged: (card: BusinessCard) => void;
-  setSelectedCard: (card: BusinessCard) => void;
+  myCards: Partial<MyCardSummary>[];
+  onOpenScanner: (myCardId: number) => void;
+  onNavigateNFCExchange: (myCardId: number) => void;
+  onNewCardExchanged: (card: MyCardSummary) => void;
+  setSelectedCard: (card: MyCardSummary | Partial<MyCardSummary>) => void;
   setCurrentView: (view: ViewType) => void;
   onSelectMyCard: (index: number) => void;
   myUserId?: number;
   accessToken?: string;
+  onLogout?: () => Promise<boolean>;
+  onRefreshMyCards?: () => void;
 }
 
 const styles = appStyles;
@@ -35,58 +61,60 @@ export default function ExchangeFlow({
   onSelectMyCard,
   myUserId,
   accessToken,
+  onLogout,
+  onRefreshMyCards,
 }: Props): React.JSX.Element {
+
+  const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
-  // HCE/Reader 모드 상태: 'hce'로 시작, 스와이프 시 'reader'로 전환
-  const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('hce');
-
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
+  // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
+  const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
+  const wait = (ms:number)=>new Promise(r=>setTimeout(r, ms));
   // STOMP 연결 상태 모니터링
   const { isConnected: isStompConnected } = useStompMessaging(
     () => {}, // setCards 더미 함수
     {
       isLoggedIn: !!accessToken,
-      accessToken: accessToken || null,
+      accessToken: accessToken,
     }
   );
 
-  const deriveMyToken = (card: Partial<BusinessCard> | undefined, index: number): string => {
-    // Format: "userId:cardId" for NFC exchange
-    const cardId = card?.id ?? `local-${index + 1}`;
-    
-    console.log('[ExchangeFlow] deriveMyToken - myUserId:', myUserId, 'cardId:', cardId);
-    
-    if (myUserId && cardId) {
-      const token = `${myUserId}:${cardId}`;
-      console.log('[ExchangeFlow] Generated token:', token);
-      return token;
+  useEffect(() => {
+    if (accessToken && (!myCards || myCards.length === 0)) {
+      onRefreshMyCards?.();
     }
+  }, [accessToken, myCards, onRefreshMyCards]);
+
+  const deriveMyToken = (card: Partial<MyCardSummary> | undefined): string => {
+    // Format: "userId:cardId" for NFC exchange(NFC 태깅을 했을때 HCE쪽 교환 토큰)
+    const cardId = card?.cardId ?? null;
+    const userId = myUserId ?? null;
+    console.log('[ExchangeFlow] deriveMyToken - myUserId:', userId, 'cardId:', cardId);
     
-    console.warn('[ExchangeFlow] myUserId or cardId missing, using fallback:', cardId);
-    return String(cardId);
+    if (userId == null || cardId == null) {
+      return '';
+    }
+
+    const token = `${userId}:${cardId}`;
+    return token;
   };
 
   const handleSwipeUp = async (): Promise<void> => {
     if (!myCards.length) {
-      Alert.alert('내 명함이 없습니다', '먼저 내 명함을 만들어주세요.', [{ text: '확인' }]);
+      console.warn('[ExchangeFlow] ⚠️ 내 명함이 없습니다');
       return;
     }
 
     // Debug: Show myUserId and cardId before starting NFC
     const currentCard = myCards[activeMyCardIndex];
-    const cardId = currentCard?.id;
-    const debugInfo = `myUserId: ${myUserId || 'NULL'}\ncardId: ${cardId || 'NULL'}\naccessToken: ${accessToken ? '있음' : 'NULL'}`;
+    const cardId = currentCard?.cardId;
+    console.log('[ExchangeFlow] NFC 교환 시작 - myUserId:', myUserId, 'cardId:', cardId, 'accessToken:', accessToken ? '있음' : 'NULL');
     
-    Alert.alert('🔍 NFC 교환 시작 전 확인', debugInfo, [
-      {
-        text: '계속',
-        onPress: () => {
-          setExchangeSession({ status: 'ready' });
-          console.log('[Exchange] NFC 교환 시작');
-        }
-      },
-      { text: '취소' }
-    ]);
+    setExchangeSession({ status: 'ready' });
+    console.log('[Exchange] NFC 교환 시작');
   };
 
   const handlePeerToken = async (peerToken: string): Promise<void> => {
@@ -94,86 +122,103 @@ export default function ExchangeFlow({
     
     try {
       // peerToken 파싱: "userId:cardId" 형식
-      const parts = peerToken.split(':');
-      const peerId = parts[0];
-      const peerCardId = parts[1];
-      const myCardId = myCards[activeMyCardIndex]?.id;
+      const [peerId, peerCardId] = peerToken.split(':');
+      const myCardId = myCards[activeMyCardIndex]?.cardId;
       
-      Alert.alert('1️⃣ 파싱 결과', `peerId: ${peerId}\npeerCardId: ${peerCardId}\nmyCardId: ${myCardId}`);
+      if (!peerId || !peerCardId || !myCardId) {
+        throw new Error(`토큰 파싱 실패: peerId=${peerId}, peerCardId=${peerCardId}, myCardId=${myCardId}`);
+      }
+
+      console.log('[Exchange] 파싱 결과 - peerId:', peerId, 'peerCardId:', peerCardId, 'myCardId:', myCardId);
       
       if (!peerCardId || !accessToken || !myCardId) {
-        throw new Error('상대방 명함 정보가 부족합니다.');
+        throw new Error(`상대방 명함 정보가 부족합니다.`);
       }
       
       console.log('[Exchange] Parsed peer info - userId:', peerId, 'cardId:', peerCardId);
 
-      // 1) 교환 세션 생성
-      Alert.alert('2️⃣ 교환 세션 생성', '서버에 교환 요청 시작...');
-      const sessionResponse = await createExchangeSession(
-        {
-          partnerUserId: Number(peerId),
-          myCardId: Number(myCardId),
-          partnerCardId: Number(peerCardId),
-        },
-        accessToken
-      );
-      console.log('[Exchange] API 응답:', JSON.stringify(sessionResponse, null, 2));
-      Alert.alert('✅ API 응답', `상태: ${sessionResponse.status}\n응답 전체: ${JSON.stringify(sessionResponse)}`);
-      Alert.alert('✅ 교환 세션 완료', '서버에 교환 요청이 성공했습니다');
+      // 1-1) 위치 정보 수집 (AI 인덱싱용)
+      let locationData = {
+        lat: undefined as number | undefined,
+        lng: undefined as number | undefined,
+        placeAddr: undefined as string | undefined,
+        placeName: undefined as string | undefined,
+      };
 
-      const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-      // 2) wallet 재조회 (명함이 추가될 때까지 폴링)
-      /*
-      Alert.alert('3️⃣ Wallet 폴링', '명함이 추가될 때까지 확인 중...');
-      let refreshedCardId: number | undefined;
-      const maxAttempts = 10;
-      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-        const refreshedCards = await fetchWalletCards(accessToken);
-        console.log(`[Exchange] 폴링 ${attempt}/${maxAttempts} - refreshedCards:`, refreshedCards);
-        console.log(`[Exchange] 찾는 카드 ID: ${peerCardId} (type: ${typeof peerCardId})`);
-        console.log(`[Exchange] Wallet의 카드 IDs:`, refreshedCards.map(c => `${c.id}(${typeof c.id})`).join(', '));
-        
-        refreshedCardId = refreshedCards.find((card) => card.id === Number(peerCardId))?.id;
-        
-        Alert.alert(`폴링 ${attempt}/${maxAttempts}`, `Wallet: ${refreshedCards.length}개 명함\n찾는 ID: ${peerCardId}\n발견: ${refreshedCardId ? '✅' : '❌'}\n\nWallet IDs: ${refreshedCards.map(c => c.id).join(', ')}`);
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          // 정확도 Balanced: 빠르고 배터리 소모 적음
+          const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          locationData.lat = location.coords.latitude;
+          locationData.lng = location.coords.longitude;
 
-        if (refreshedCardId) {
-          break;
+          // 좌표 -> 주소 변환 (Reverse Geocoding)
+          const reverseGeocode = await Location.reverseGeocodeAsync({
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude
+          });
+
+          if (reverseGeocode.length > 0) {
+            const addr = reverseGeocode[0];
+            // 주소 포맷팅: 시/도 + 시/군/구 + 도로명/동
+            const parts = [addr.region, addr.city, addr.street || addr.district, addr.name]
+              .filter(part => part && part !== 'null');
+            const fullAddr = [...new Set(parts)].join(' '); // 중복 제거 후 조합
+            
+            locationData.placeAddr = fullAddr;
+            locationData.placeName = (addr.name || addr.street) ?? undefined;
+            console.log('[Exchange] 위치 수집 성공:', locationData);
+          }
+        } else {
+          console.log('[Exchange] 위치 권한 거부됨');
         }
-
-        if (attempt < maxAttempts) {
-          await sleep(3000);
-        }
+      } catch (err) {
+        console.warn('[Exchange] 위치 정보 수집 실패 (건너뜀):', err);
       }
 
-      if (!refreshedCardId) {
-        Alert.alert('❌ 폴링 실패', '명함이 wallet에 추가되지 않았습니다');
-        throw new Error('명함이 아직 추가되지 않았습니다. 잠시 후 다시 시도해주세요.');
-      }
-      
-      Alert.alert('✅ Wallet 폴링 완료', `명함 ID: ${refreshedCardId}`);
-      */
+      // 1-2) 교환 세션 생성 요청 (위치 정보 포함)
+      console.log('[Exchange] 교환 세션 생성 중...');
+      const sessionResponse = await createExchangeSession(accessToken, {
+        partnerUserId: Number(peerId),
+        myCardId: Number(myCardId),
+        partnerCardId: Number(peerCardId),
+        ...locationData
+      });
 
-      // 3) 상세 조회
-      /*
-      Alert.alert('4️⃣ 상세 조회', '명함 상세 정보 가져오는 중...');
-      const peerCard = await fetchWalletCardDetail(accessToken, Number(refreshedCardId));
-      Alert.alert('✅ 상세 조회 완료', `이름: ${peerCard.name}\n회사: ${peerCard.company || '없음'}`);
+      if (!isSuccess(sessionResponse)) {
+        console.error('[Exchange] ⚠️ 교환 세션 생성 실패:', sessionResponse.message);
+        throw new Error(sessionResponse.message);
+      }
+
+      console.log('[Exchange] ✅ 교환 세션 완료:', sessionResponse.data);
+
+      // 2) 상대방 명함 상세 조회
+      const cardDetailResponse = await fetchWalletCardDetail(accessToken, Number(peerCardId));
       
-      // NFC 태깅은 교환 의지 표현이므로 자동으로 success 상태로 진행
-      Alert.alert('5️⃣ 완료', '교환 성공 애니메이션 표시');
-      setExchangeSession({ status: 'success', matchedUser: peerCard });
-      */
+      if (!isSuccess(cardDetailResponse)) {
+        console.error('[Exchange] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
+        throw new Error(cardDetailResponse.message);
+      }
+
+      console.log('[Exchange] ✅ 명함 조회 완료:', cardDetailResponse.data);
+      
+      // 성공 애니메이션 표시
+      setExchangeSession({ 
+        status: 'success', 
+        matchedUser: cardDetailResponse.data as any // WalletCardDetailResponse → MyCardSummary 호환
+      });
+
     } catch (error) {
       console.error('[Exchange] peerToken 처리 실패:', error);
-      Alert.alert('오류', error instanceof Error ? error.message : 'NFC 데이터 처리에 실패했습니다.');
+      console.warn('[Exchange] 💥 NFC 데이터 처리 오류:', error instanceof Error ? error.message : '알 수 없는 오류');
       setExchangeSession({ status: 'idle' });
     }
   };
 
   const handleSuccessAnimationComplete = (): void => {
     if (exchangeSession.matchedUser) {
-      const newCard: BusinessCard = exchangeSession.matchedUser as BusinessCard;
+      const newCard = exchangeSession.matchedUser;
       onNewCardExchanged(newCard);
       setExchangeSession({ status: 'completed', matchedUser: newCard });
     }
@@ -192,69 +237,138 @@ export default function ExchangeFlow({
     setExchangeSession({ status: 'idle' });
   };
 
+  const getPrimaryColor = (designType?: string) => {
+    switch (designType) {
+      case 'blue': return '#6366F1';
+      case 'green': return '#10B981';
+      case 'red': return '#EF4444';
+      case 'brown': return '#92400E';
+      case 'purple': return '#7C3AED';
+      default: return '#8B5CF6';
+    }
+  };
+  const primaryColor = getPrimaryColor(myCards[activeMyCardIndex]?.cardType);
+
+  const myToken = deriveMyToken(myCards[activeMyCardIndex]);
   return (
-    <>
-      <View style={styles.exchangeContainer}>
-        <View style={styles.topBar}>
-          <TouchableOpacity onPress={onOpenScanner} style={styles.scanButton}>
-            <Text style={styles.scanButtonText}>명함 스캔</Text>
+    <SafeAreaView style={eStyles.safeArea}>
+      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <View style={eStyles.header}>
+        <TouchableOpacity style={eStyles.iconButton} onPress={() => setIsSidebarOpen(true)}>
+          <Feather name="menu" size={24} color="#fff" />
+        </TouchableOpacity>
+
+        <View style={eStyles.toggleContainer}>
+          <TouchableOpacity
+            style={[eStyles.toggleButton, activeTab === 'card' && eStyles.activeToggleCard]}
+            onPress={() => setActiveTab('card')}
+          >
+            <Text style={[eStyles.toggleText, activeTab === 'card' && eStyles.activeToggleText]}>명함</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[eStyles.toggleButton, activeTab === 'pass' && eStyles.activeTogglePass]}
+            onPress={() => setActiveTab('pass')}
+          >
+            <Text style={[eStyles.toggleText, activeTab === 'pass' && eStyles.activeToggleTextPass]}>출입증</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.exchangeArea}>
-          {exchangeSession.status === 'idle' && nfcMode === 'hce' && (
-            <ExchangeCard
-              cards={myCards}
-              onSwipeUp={() => {
-                setNfcMode('reader');
-                setExchangeSession({ status: 'ready' });
-              }}
-              isReady={false}
-              onCardClick={(index) => onSelectMyCard(index)}
-              onCardChange={setActiveMyCardIndex}
-            />
-          )}
-          {exchangeSession.status === 'ready' && nfcMode === 'reader' && (
-            <View>
-              <View style={{ padding: 12, backgroundColor: '#f5f5f5', borderBottomWidth: 1, borderBottomColor: '#ddd' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#333' }}>🔌 STOMP 연결 상태</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: isStompConnected ? '#4CAF50' : '#FF9800',
-                        marginRight: 6,
-                      }}
-                    />
-                    <Text style={{ fontSize: 12, color: isStompConnected ? '#4CAF50' : '#FF9800', fontWeight: '500' }}>
-                      {isStompConnected ? '연결됨' : '대기 중'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-              <NFCExchange
-                visible={true}
-                myToken={deriveMyToken(myCards[activeMyCardIndex], activeMyCardIndex)}
-                onPeerToken={handlePeerToken}
-                onCancel={() => {
-                  setNfcMode('hce');
-                  handleCancelExchange();
-                }}
-              />
-            </View>
-          )}
-        </View>
+
+        <TouchableOpacity style={eStyles.iconButton} onPress={() => setCurrentView('notifications')}>
+          <View>
+            <Feather name="bell" size={24} color="#fff" />
+            <View style={eStyles.badge} />
+          </View>
+        </TouchableOpacity>
       </View>
 
-      {exchangeSession.status === 'success' && (
-        <SuccessAnimation onComplete={handleSuccessAnimationComplete} />
+      <View style={eStyles.content}>
+        {activeTab === 'card' ? (
+          <ExchangeCard
+            cards={myCards}
+            onSwipeUp={async() => {
+              console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
+              setNfcMode('hce');
+              setExchangeSession({ status: 'ready' });
+              if (!isStompConnected && !fcmReady) {
+                console.warn('[ExchangeFlow] ⚠️ 서버 연결 대기 중 - STOMP/FCM 모두 미연결');
+                console.log('[ExchangeFlow] ⏳ 연결 대기 중... 800ms 대기');
+                await wait(800);
+              } else {
+                console.log('[ExchangeFlow] ✅ NFC 교환 시작!');
+              }
+            }}
+            isReady={isStompConnected || fcmReady}
+            onCardClick={(index) => onSelectMyCard(index)}
+            onCardChange={setActiveMyCardIndex}
+          />
+        ) : (
+          <AccessPassCard
+            cards={myCards}
+            onSwipeUp={async() => {
+              console.log('[ExchangeFlow] 출입증 스와이프 (미구현)');
+            }}
+            isReady={false}
+            onCardClick={(index) => onSelectMyCard(index)}
+          />
+        )}
+      </View>
+
+        <SidebarMenu
+          visible={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          onScanClick={() => {
+            setIsSidebarOpen(false);
+            onOpenScanner(myCards[activeMyCardIndex]?.cardId ?? 0);
+          }}
+          onAccountClick={() => setCurrentView('account')}
+          onNoticesClick={() => setCurrentView('notices')}
+          onGuideClick={() => setCurrentView('guide')}
+          onSettingsClick={() => setCurrentView('settings')}
+          onLogout={onLogout || (async () => false)}
+          userName={myCards[activeMyCardIndex]?.nickname || '사용자'}
+          userEmail={myCards[activeMyCardIndex]?.cardEmail || ''}
+        />
+
+      {exchangeSession.status === 'ready' && nfcMode === 'hce' && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.9)' }}>
+          <View style={{ padding: 12, backgroundColor: '#f5f5f5', borderBottomWidth: 1, borderBottomColor: '#ddd' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: '#333' }}>🔌 STOMP 연결 상태</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: isStompConnected ? '#4CAF50' : '#FF9800',
+                    marginRight: 6,
+                  }}
+                />
+                <Text style={{ fontSize: 12, color: isStompConnected ? '#4CAF50' : '#FF9800', fontWeight: '500' }}>
+                  {isStompConnected ? '연결됨' : '대기 중'}
+                </Text>
+              </View>
+            </View>
+          </View>
+          {!myToken ? (
+            <Text style={{ padding: 16, color: 'red' }}>오류: 내 토큰이 준비되지 않았습니다.(userId/cardId 확인 필요)</Text>
+          ) : (
+            <NFCExchange
+              visible={true}
+              myToken={myToken}
+              onPeerToken={handlePeerToken}
+              onCancel={() => {
+                setNfcMode('reader');
+                handleCancelExchange();
+              }}
+            />
+          )}
+        </View>
       )}
 
       {exchangeSession.status === 'completed' && (
         <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
       )}
-    </>
+    </SafeAreaView>
   );
 }

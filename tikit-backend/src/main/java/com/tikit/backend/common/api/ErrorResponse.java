@@ -28,7 +28,7 @@ import java.util.List;
 @Getter
 @AllArgsConstructor
 @Schema(name = "ErrorResponse", description = "표준 에러 응답 포맷")
-public class          ErrorResponse {
+public class ErrorResponse {
 
     @Schema(
             description = "표준 에러 코드. ErrorCode enum name을 그대로 사용",

@@ -90,7 +90,7 @@ public class WalletService {
     /**
      * 명함첩 업데이트 체크
      * <p>
-     * {@link WalletSyncState#getLastUpdateId() lastUpdateId}비교 후 변경 목록을 반환한다.
+     * {@code getLastUpdateId() lastUpdateId}비교 후 변경 목록을 반환한다.
      * </p>
      * */
     @Transactional(readOnly = true)
@@ -200,6 +200,19 @@ public class WalletService {
     public WalletGuestbookResponse writeGuestbook(long ownerId, long cardId, WalletGuestbookRequest req) {
         // 후순위로 밀려서 구현 안할 예정
         return new WalletGuestbookResponse("OK", nowUtc());
+    }
+
+    // 삭제한 명함 복구
+    @Transactional
+    public WalletRestoreResponse restoreWalletCard(long ownerId, long cardId) {
+        Relation relation = relationRepository
+                .findByOwner_UserIdAndTargetCard_CardId(ownerId, cardId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        // 상태를 LINKED로 변경
+        relation.markLinked();
+
+        return new WalletRestoreResponse(cardId, nowUtc());
     }
 
     /**

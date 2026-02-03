@@ -13,7 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/images") 
+@RequestMapping("/api/v1/images")
 @RequiredArgsConstructor
 public class ImageController {
 
@@ -22,9 +22,8 @@ public class ImageController {
     @PostMapping("/upload")
     public ResponseEntity<Map<String, String>> upload(@RequestPart("file") MultipartFile file) {
         try {
-            // 서비스에게 일 시키기
             String imageUrl = s3Service.uploadImage(file);
-            
+
             // 결과(이미지 주소)를 JSON으로 포장해서 응답
             return ResponseEntity.ok(Collections.singletonMap("url", imageUrl));
         } catch (Exception e) {

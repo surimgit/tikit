@@ -4,9 +4,11 @@ export const initialState: AppState = {
   screen: {
     hasStarted: false,
     currentView: 'exchange',
+    activeTab: 'card',
     selectedCard: null,
     selectedMyCard: null,
     editingMyCardIndex: null,
+    payload: undefined,
   },
   modal: { type: 'NONE' },
   isRefreshingMyInfo: false,
@@ -29,11 +31,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           currentView: action.view,
           selectedCard: null,
           selectedMyCard: null,
+          payload: action.payload,
         },
         modal: {
           type: action.view === 'nfc_exchange' ? 'NONE' : state.modal.type,
           payload: action.payload || state.modal.payload,
         },
+      };
+
+    case 'SET_ACTIVE_TAB':
+      return {
+        ...state,
+        screen: { ...state.screen, activeTab: action.tab },
       };
 
     case 'SELECT_CARD':
@@ -75,7 +84,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         screen: {
           ...state.screen,
           // payload에 editingIndex가 있으면 설정
-          editingMyCardIndex: action.payload?.editingIndex ?? state.screen.editingMyCardIndex,
+          // editingMyCardIndex: action.payload?.editingIndex ?? state.screen.editingMyCardIndex,
+
+          // 아래는 gpt코드 - 윤성
+          // payload에 editingIndex가 있으면 설정, 새 명함 만들기면 초기화
+          editingMyCardIndex:
+            action.payload?.editingIndex ??
+            (action.modal === 'CREATE_FORM' ? null : state.screen.editingMyCardIndex),
         },
         modal: { type: action.modal, payload: action.payload },
       };
@@ -83,6 +98,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'CLOSE_MODAL':
       return {
         ...state,
+        screen: { ...state.screen, editingMyCardIndex: null }, // 모달 닫을 때 항상 초기화
         modal: { type: 'NONE' },
       };
 
