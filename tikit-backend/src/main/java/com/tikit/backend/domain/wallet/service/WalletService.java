@@ -209,9 +209,8 @@ public class WalletService {
                 .findByOwner_UserIdAndTargetCard_CardId(ownerId, cardId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
 
-        // 상태를 LINKED로 변경 (Entity에 해당 비즈니스 로직 메소드가 있다고 가정)
-        // 만약 setter를 쓴다면: relation.setRelationStatus(RelationStatus.LINKED);
-        relation.restore();
+        // 상태를 LINKED로 변경
+        relation.markLinked();
 
         return new WalletRestoreResponse(cardId, nowUtc());
     }
