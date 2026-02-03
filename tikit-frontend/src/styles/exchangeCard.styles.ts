@@ -1,115 +1,144 @@
-import { Dimensions, StyleSheet } from 'react-native';
+// src/styles/exchangeCard.styles.ts
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+import { StyleSheet, Dimensions } from 'react-native';
+
+const { width } = Dimensions.get('window');
+export const CARD_WIDTH = width * 0.82;
+export const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 export const exchangeCardStyles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#111827' },
-  header: {
-    padding: 20,
+  container: {
     alignItems: 'center',
-    gap: 8,
-  },
-  wifiIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#1F2937',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  wifiIcon: { fontSize: 16 },
-  wifiText: {
-    color: '#10B981',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  swipeHint: {
-    color: '#9CA3AF',
-    fontSize: 12,
-  },
-  cardContainer: {
-    flex: 1,
     justifyContent: 'center',
+    marginTop: 20,
+  },
+  guideContainer: {
     alignItems: 'center',
-    padding: 20,
+    marginTop: -10,
+    marginBottom: 16,
   },
-  card: {
-    width: SCREEN_WIDTH - 60,
-    height: 400,
-  },
-  cardContent: {
-    flex: 1,
-    borderRadius: 24,
-    padding: 24,
-    justifyContent: 'space-between',
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  guideBanner: {
+    width: CARD_WIDTH + 20,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
-  categoryBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '600',
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
-  categoryIcon: { fontSize: 24 },
-  cardInfo: {
-    gap: 8,
+  guideLine: {
+    width: 2,
+    height: 16,
+    backgroundColor: '#A78BFA', // 연보라색
+    borderRadius: 1,
   },
-  name: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  position: {
-    fontSize: 18,
-    color: 'rgba(255,255,255,0.9)',
+  guideText: {
+    color: '#E5E7EB',
+    fontSize: 14,
     fontWeight: '500',
   },
-  company: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.7)',
+  cardWrapper: {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    shadowColor: '#8B5CF6',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.6,
+    shadowRadius: 30,
+    elevation: 16,
   },
-  cardFooter: {
+  cardGradient: {
+    flex: 1,
+    borderRadius: 32, // 더 둥글게
+    padding: 28,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  profileCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.3)', // 반투명 테두리
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoBox: {
     alignItems: 'flex-end',
   },
-  cardCount: {
-    color: 'rgba(255,255,255,0.5)',
-    fontSize: 12,
+  logoTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: 1,
   },
-  navigation: {
+  logoSub: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 11,
+  },
+  body: {
+    marginTop: 20,
+  },
+  nameText: {
+    fontSize: 42, // 이름 엄청 크게!
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 10,
+    letterSpacing: -0.5,
+  },
+  tagRow: {
     flexDirection: 'row',
-    gap: 16,
-    marginTop: 24,
+    gap: 10,
   },
-  navButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#1F2937',
-    justifyContent: 'center',
+  tagText: {
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '500',
+  },
+  footer: {
+    marginBottom: 30,
+  },
+  companyRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    marginBottom: 6,
   },
-  navButtonDisabled: {
-    opacity: 0.3,
+  companyText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#fff',
   },
-  navButtonText: {
-    color: '#FFFFFF',
-    fontSize: 24,
+  positionText: {
+    fontSize: 17,
+    color: 'rgba(255,255,255,0.7)',
+    paddingLeft: 30, // 아이콘 너비만큼 들여쓰기
   },
-  instructions: {
-    padding: 20,
-    gap: 8,
-    alignItems: 'center',
+  decoBar: {
+    position: 'absolute',
+    bottom: 30,
+    left: 30,
+    width: 50,
+    height: 4,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 2,
   },
-  instructionText: {
-    color: '#6B7280',
-    fontSize: 12,
+  shine: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 120,
+    zIndex: 20,
   },
 });

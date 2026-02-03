@@ -96,9 +96,8 @@ public class SecurityConfig {
                         // 채팅
                         .requestMatchers(
                                 "/chat.html",          // 채팅 테스트 페이지
-                                "/favicon.ico",        // 아이콘
-                                "/ws-stomp/**",        // 소켓 연결 주소
-                                "/api/v1/chat/**"      // 채팅 API (목록 조회, 생성 등)
+                                "/ws-stomp/**",
+                                "/favicon.ico"         // 아이콘
                         ).permitAll()
 
                         // admin

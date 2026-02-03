@@ -1,6 +1,22 @@
-import { BusinessCard, ViewType } from '@/types/index';
+import type { MyCardSummary } from '@/types/mycard';
 
-export type ModalType = 
+export type ViewType =
+  | 'exchange'
+  | 'contacts'
+  | 'chat'
+  | 'chat_detail'
+  | 'biometric'
+  | 'mycards'
+  | 'mycard_detail'
+  | 'map'
+  | 'notifications'
+  | 'nfc_exchange'
+  | 'account'
+  | 'notices'
+  | 'guide'
+  | 'settings';
+
+export type ModalType =
   | 'NONE'
   | 'SCANNER'
   | 'CREATE_MODAL'
@@ -14,7 +30,11 @@ export type ModalType =
   | 'PASSWORD_RESET'
   | 'FIND_ID'
   | 'SIGNUP'
-  | 'NFC_EXCHANGE';
+  | 'NFC_EXCHANGE'
+  | 'USER_GUIDE'
+  | 'SETTINGS'
+  | 'ACCOUNT'
+  | 'NOTICES';
 
 export type ScanPurpose = 'ADD_CARD' | 'EXCHANGE';
 
@@ -33,9 +53,11 @@ export interface ExchangeSession {
 export interface ScreenState {
   hasStarted: boolean;
   currentView: ViewType;
-  selectedCard: BusinessCard | null;
-  selectedMyCard: { card: Partial<BusinessCard>; index: number } | null;
+  activeTab: 'card' | 'pass';
+  selectedCard: MyCardSummary | null;
+  selectedMyCard: { card: Partial<MyCardSummary>; index: number } | null;
   editingMyCardIndex: number | null;
+  payload?: Record<string, any>;
 }
 
 export interface ModalState {
@@ -60,8 +82,9 @@ export interface AppState {
 export type AppAction =
   | { type: 'START_APP' }
   | { type: 'NAVIGATE'; view: ViewType; payload?: Record<string, any> }
-  | { type: 'SELECT_CARD'; card: BusinessCard | null }
-  | { type: 'SELECT_MY_CARD'; card: Partial<BusinessCard>; index: number }
+  | { type: 'SET_ACTIVE_TAB'; tab: 'card' | 'pass' }
+  | { type: 'SELECT_CARD'; card: MyCardSummary | null }
+  | { type: 'SELECT_MY_CARD'; card: Partial<MyCardSummary>; index: number }
   | { type: 'DESELECT_MY_CARD' }
   | { type: 'EDIT_MY_CARD'; index: number }
   | { type: 'CLEAR_EDIT_INDEX' }
@@ -71,6 +94,6 @@ export type AppAction =
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
   | { type: 'SET_SCANNING'; value: boolean }
-  | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<BusinessCard> }
+  | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<MyCardSummary>; partnerUserId: number; accessToken: string }
   | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'RESET_APP' };

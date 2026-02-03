@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Swagger 문서 전용 응답 모델.
  *
- * <p>ApiResponse<T>는 제네릭이라 Swagger에서 data 스키마가 뭉개질 수 있다.
+ * <p>{@code ApiResponse <T>}는 제네릭이라 Swagger에서 data 스키마가 뭉개질 수 있다.
  * 또한 ApiResponse는 무인자 생성자가 없어서 상속 기반 문서 래퍼가 컴파일되지 않는다.</p>
  *
  * <p>따라서 문서에서는 ApiResponse와 동일한 shape을 가진 모델을 별도로 둔다.</p>

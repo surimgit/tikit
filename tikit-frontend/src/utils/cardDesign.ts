@@ -1,64 +1,62 @@
-// Card design system with multiple selectable themes
 export type CardDesignType = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
 
 export interface CardDesign {
   id: CardDesignType;
-  bg: string;
-  accentColor: string;
   label: string;
+  bg: string;
   emoji: string;
 }
 
-export const cardDesigns: Record<CardDesignType, CardDesign> = {
-  blue: {
-    id: 'blue',
-    bg: '#3B82F6',
-    accentColor: '#2563EB',
-    label: '블루',
-    emoji: '🔵',
+const allDesigns: CardDesign[] = [
+  { id: 'blue', label: 'Blue', bg: '#3B82F6', emoji: '💧' },
+  { id: 'purple', label: 'Purple', bg: '#8B5CF6', emoji: '🔮' },
+  { id: 'green', label: 'Green', bg: '#22C55E', emoji: '🌿' },
+  { id: 'orange', label: 'Orange', bg: '#F97316', emoji: '🍊' },
+  { id: 'pink', label: 'Pink', bg: '#EC4899', emoji: '🌸' },
+  { id: 'red', label: 'Red', bg: '#EF4444', emoji: '🔥' },
+];
+
+export function getAllCardDesigns(): CardDesign[] {
+  return allDesigns;
+}
+
+export function getCardDesign(id: string): CardDesign {
+  return allDesigns.find(d => d.id === id) || allDesigns[0];
+}
+
+// 카테고리별 디자인 정보 (명함 교환 완료 화면용)
+export interface CategoryDesign {
+  gradient: string[];
+  icon: string; // Ionicons name
+}
+
+const categoryDesigns: Record<string, CategoryDesign> = {
+  default: {
+    gradient: ['#6366F1', '#8B5CF6', '#A855F7'],
+    icon: 'briefcase-outline',
   },
-  purple: {
-    id: 'purple',
-    bg: '#8B5CF6',
-    accentColor: '#7C3AED',
-    label: '퍼플',
-    emoji: '🟣',
+  business: {
+    gradient: ['#3B82F6', '#2563EB'],
+    icon: 'briefcase-outline',
   },
-  green: {
-    id: 'green',
-    bg: '#10B981',
-    accentColor: '#059669',
-    label: '그린',
-    emoji: '🟢',
+  tech: {
+    gradient: ['#8B5CF6', '#7C3AED'],
+    icon: 'hardware-chip-outline',
   },
-  orange: {
-    id: 'orange',
-    bg: '#F97316',
-    accentColor: '#EA580C',
-    label: '오렌지',
-    emoji: '🟠',
+  creative: {
+    gradient: ['#EC4899', '#DB2777'],
+    icon: 'color-palette-outline',
   },
-  pink: {
-    id: 'pink',
-    bg: '#EC4899',
-    accentColor: '#DB2777',
-    label: '핑크',
-    emoji: '🌸',
+  marketing: {
+    gradient: ['#F97316', '#EA580C'],
+    icon: 'megaphone-outline',
   },
-  red: {
-    id: 'red',
-    bg: '#EF4444',
-    accentColor: '#DC2626',
-    label: '레드',
-    emoji: '🔴',
+  education: {
+    gradient: ['#22C55E', '#16A34A'],
+    icon: 'school-outline',
   },
 };
 
-export const getCardDesign = (designId: CardDesignType = 'blue'): CardDesign => {
-  return cardDesigns[designId] || cardDesigns.blue;
-};
-
-export const getAllCardDesigns = (): CardDesign[] => {
-  return Object.values(cardDesigns);
-};
-
+export function getCategoryDesign(designType?: string): CategoryDesign {
+  return categoryDesigns[designType || 'default'] || categoryDesigns.default;
+}

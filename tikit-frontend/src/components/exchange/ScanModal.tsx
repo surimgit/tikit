@@ -346,7 +346,16 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
 }
 
 // Helper: Horizontal Layout Input (Icon | Label ... Gap ... | Input)
-const FloatingInput = ({ icon, label, value, onChange, onFocus, active }: any) => {
+interface FloatingInputProps {
+    icon: any;
+    label: string;
+    value: string;
+    onChange: (text: string) => void;
+    onFocus: () => void;
+    active: boolean;
+}
+
+const FloatingInput = ({ icon, label, value, onChange, onFocus, active }: FloatingInputProps) => {
     return (
         <View style={[localStyles.inputContainer, active && localStyles.activeInputContainer]}>
             <View style={localStyles.iconContainer}>

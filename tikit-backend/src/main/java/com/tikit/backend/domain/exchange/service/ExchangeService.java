@@ -6,12 +6,9 @@ import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.card.repository.RelationRepository;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmRequest;
-import com.tikit.backend.domain.exchange.dto.ExchangeConfirmResponse;
-import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateRequest;
-import com.tikit.backend.domain.exchange.dto.ExchangeSessionCreateResponse;
-import com.tikit.backend.domain.exchange.entity.ExchangeSession;
-import com.tikit.backend.domain.exchange.entity.ExchangeSessionStatus;
+import com.tikit.backend.domain.exchange.dto.*;
+import com.tikit.backend.domain.exchange.entity.ExchangeGroupSession;
+import com.tikit.backend.domain.exchange.entity.ExchangeGroupSessionStatus;
 import com.tikit.backend.domain.notification.entity.NotificationType;
 import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.user.entity.User;
@@ -20,8 +17,9 @@ import com.tikit.backend.domain.wallet.entity.Relation;
 import com.tikit.backend.domain.wallet.entity.RelationStatus;
 import com.tikit.backend.domain.wallet.entity.WalletSyncState;
 import com.tikit.backend.domain.wallet.repository.WalletSyncStateRepository;
-import com.tikit.backend.global.infra.ai.AIIndexRequest;
-import com.tikit.backend.global.infra.ai.AIServiceClient;
+import com.tikit.backend.domain.ai.AIServiceClient;
+import com.tikit.backend.domain.ai.AIIndexRequest;
+import com.tikit.backend.common.infra.weather.WeatherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -43,6 +41,13 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class ExchangeService {
+    //그룹 교환
+    private static final Duration DEFAULT_GROUP_TTL = Duration.ofMinutes(15);
+    private static final Duration MAX_GROUP_TTL = Duration.ofMinutes(30);
+    private static final int MAX_GROUP_PARTICIPANTS = 200; // 숫자만 바꾸면 제한 변경
+    private static final String GROUP_SESSION_KEY_PREFIX = "exchange:group:session:";
+    private static final String GROUP_CODE_KEY_PREFIX = "exchange:group:code:";
+    private static final String BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
@@ -52,12 +57,13 @@ public class ExchangeService {
     private final WalletSyncStateRepository walletSyncStateRepository;
     private final NotificationService notificationService;
     private final AIServiceClient aiServiceClient;
+    private final WeatherService weatherService;
 
     /**
      * 교환 요청 즉시 확정 처리.
      *
      * <p>이미 교환된 관계면 재요청으로 간주하고 200/CONFIRMED를 반환한다.
-     * (idempotent 처리)</p>
+     * (idempotent 처리 - 단, 정보 갱신 및 인덱싱은 수행)</p>
      */
     @Transactional
     public ExchangeSessionCreateResponse createSession(long userId, ExchangeSessionCreateRequest req){
@@ -81,26 +87,61 @@ public class ExchangeService {
         }
 
         // 2) partnerUserId 존재 확인
-        User partnerUser = userRepository.findById(req.partnerUserId())
+        userRepository.findById(req.partnerUserId())
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
 
         // 3) myCardId 소유 확인
         Card myCard = cardRepository.findByCardIdAndOwner_UserId(req.myCardId(), userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "myCardId", "not_found"));
 
-        // 공통: 만남 정보 추출 (위치, 장소)
+        // [New] 위치/날씨 정보 추출 로직 (1:1 교환 시 인덱싱을 위해)
+        String placeName = req.placeName();
+        String placeAddr = req.placeAddr();
+        String kakaoPlaceId = req.kakaoPlaceId();
+        
         BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
         BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
-        String place = req.placeName();
 
-        // 4) 이미 연결된 관계면 409 -> 200 OK (Confimred)
-        if (relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId,
-                partnerCard.getCardId()).isPresent()) {
+        // 좌표 없이 주소만 왔다면 지오코딩 시도
+        if ((lat == null || lng == null) && placeAddr != null && !placeAddr.isBlank()) {
+            WeatherService.GeoPoint geo = weatherService.getGeoLocation(placeAddr);
+            if (geo != null) {
+                lat = geo.lat();
+                lng = geo.lng();
+            }
+        }
 
-            // 기존 관계가 이미 있어도, 만난 장소/시간 정보를 갱신하고 싶다면 여기서도 업데이트 로직 필요 가능.
-            // 하지만 현재 정책: 이미 연결된 사이면 알림만 보내고 종료.
+        String weather = req.weather();
+        Double temp = req.temp();
 
-            //본인 알람
+        // 날씨 정보가 없다면 조회 시도
+        if ((weather == null || weather.isBlank()) && lat != null && lng != null) {
+            WeatherService.WeatherInfo info = weatherService.getWeather(lat, lng);
+            if (info != null) {
+                weather = info.description();
+                temp = info.temperature();
+            }
+        }
+
+        // 4) 이미 연결된 관계면 409 -> 재요청으로 간주하고 업데이트 수행 및 인덱싱 트리거
+        Optional<Relation> existingRelA = relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId, partnerCard.getCardId());
+        Optional<Relation> existingRelB = relationRepository.findByOwner_UserIdAndTargetCard_CardId(req.partnerUserId(), myCard.getCardId());
+
+        if (existingRelA.isPresent() || existingRelB.isPresent()) {
+            User userA = userRepository.findById(userId).orElseThrow();
+            User userB = userRepository.findById(req.partnerUserId()).orElseThrow();
+            
+            // 기존 관계 업데이트 및 인덱싱 트리거
+            if (existingRelA.isPresent()) {
+                Relation updated = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+                triggerAIIndexing(updated);
+            }
+            if (existingRelB.isPresent()) {
+                Relation updated = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+                triggerAIIndexing(updated);
+            }
+
+            // 본인 알림
             notificationService.notifyUser(
                     userId,
                     NotificationType.CARD_UPDATED,
@@ -117,227 +158,331 @@ public class ExchangeService {
                     "이미 교환된 명함입니다.",
                     "EXCHANGE:" + myCard.getCardId()
             );
-            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
+            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
         }
 
         // 5) 관계 연결 + sync 업데이트 (양방향)
         User userA = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "userId", "not_found"));
-        
-        // Relation 생성 시 위치 정보 함께 저장
-        Relation relA = upsertRelation(userA, partnerCard, place, lat, lng);
-        Relation relB = upsertRelation(partnerUser, myCard, place, lat, lng);
+        User userB = userRepository.findById(req.partnerUserId())
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
+
+        // [New] 확장된 upsertRelation 사용
+        Relation relA = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+        Relation relB = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
 
         markWalletUpdated(userA, partnerCard.getCardId());
-        markWalletUpdated(partnerUser, myCard.getCardId());
+        markWalletUpdated(userB, myCard.getCardId());
 
         // 6) 알림 전송 (WS/FCM)
         notificationService.notifyUser(
                 req.partnerUserId(),
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + myCard.getCardId()
         );
         notificationService.notifyUser(
                 userId,
-                NotificationType.CARD_UPDATED,
+                NotificationType.CARD_EXCHANGED,
                 "명함 교환 완료",
                 "새 명함이 도착했습니다.",
                 "EXCHANGE:" + partnerCard.getCardId()
         );
-
-        // 7) AI 인덱싱 (비동기) - 중요: 교환 사실을 '검색'할 수 있게 만듦
+        
+        // [New] AI 인덱싱 Trigger
         triggerAIIndexing(relA);
         triggerAIIndexing(relB);
 
-        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString());
-    }
-    
-    // ... confirmSession ...
-
-    /**
-     * AI 서비스에 인덱싱 요청을 비동기로 전송.
-     * 이 작업이 실패해도 교환 자체는 성공 처리되어야 하므로 예외를 잡아서 넘김.
-     */
-    private void triggerAIIndexing(Relation relation) {
-        if (relation == null || relation.getTargetCard() == null) return;
-        
-        try {
-            Card card = relation.getTargetCard();
-            String dateStr = relation.getMeetAt() != null 
-                    ? relation.getMeetAt().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일")) 
-                    : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"));
-            
-            AIIndexRequest request = AIIndexRequest.builder()
-                    .user_id(relation.getOwner().getUserId())
-                    .card_id(card.getCardId())
-                    .version(1) 
-                    .name(card.getNickname())
-                    .company(card.getOrganization())
-                    .location_name(relation.getMeetPlaceName() != null ? relation.getMeetPlaceName() : "장소 미상")
-                    .exchange_date(dateStr)
-                    .memo(relation.getMemo())
-                    .tags(relation.getTags())
-                    .build();
-
-            aiServiceClient.indexCardAsync(request);
-        } catch(Exception e) {
-            // AI 서버 장애 등이 메인 비즈니스 로직에 영향을 주지 않도록 로깅만 함
-            System.err.println("AI indexing failed: " + e.getMessage());
-        }
+        return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
     }
 
     /**
-     * 관계(Relation)를 생성하거나 업데이트함.
-     * 이번 변경의 핵심: 만난 장소(placeName)와 좌표(lat, lng)를 관계 엔티티에 저장함.
-     */
-    private Relation upsertRelation(User owner, Card targetCard, String placeName, BigDecimal lat, BigDecimal lng) {
-        return relationRepository.findByOwner_UserIdAndTargetCard_CardId(
-                owner.getUserId(), targetCard.getCardId()
-        ).map(existing -> {
-            existing.markLinked();
-            // 기존 관계가 있더라도 만남 정보(장소/시간)를 최신으로 업데이트
-            existing.updateMeetingContext(LocalDateTime.now(), placeName, lat, lng);
-            return relationRepository.save(existing);
-        }).orElseGet(() -> {
-            Relation rel = Relation.builder()
-                    .owner(owner)
-                    .targetCard(targetCard)
-                    .status(RelationStatus.LINKED)
-                    // 새로 만난 경우, 현재 시간과 장소 정보를 기록
-                    .meetAt(LocalDateTime.now())
-                    .meetPlaceName(placeName)
-                    .meetLat(lat)
-                    .meetLng(lng)
-                    .build();
-            return relationRepository.save(rel);
-        });
-    }
-
-    /**
-     * 기존 코드 호환성 유지용 메소드 (사용처가 남아있을 수 있어 남겨둠)
-     */
-    private void upsertRelation(User owner, Card targetCard) {
-        upsertRelation(owner, targetCard, null, null, null);
-    }
-
-    /**
-     * 교환 확정(상대 1회 코드 검증).
+     * EX-02 오픈 그룹 세션 생성
+     *
+     * <p>호스트가 공유할 명함 1장을 기준으로 오픈 그룹 세션을 생성한다.</p>
      * */
     @Transactional
-    public ExchangeConfirmResponse confirmSession(long userId, String sessionId, ExchangeConfirmRequest req){
-        ExchangeSession session = loadSession(sessionId);
+    public ExchangeGroupSessionCreateResponse createGroupSession(long hostUserId, ExchangeGroupSessionCreateRequest req){
+        if(req.hostCardId() == null){
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "hostCardId", "required");
+        }
 
-        if (session == null) {
-            throw new ApiException(ErrorCode.ERR_NOT_FOUND);
+        //호스트 카드 소유 확인
+        Card hostCard = cardRepository.findByCardIdAndOwner_UserId(req.hostCardId(),hostUserId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "hostCardId", "not_found"));
+
+        // [New] 위치 & 날씨 정보 처리 (Host 기준 1회 수행)
+        String placeName = req.placeName();
+        String placeAddr = req.placeAddr();
+        
+        BigDecimal lat = req.lat() != null ? BigDecimal.valueOf(req.lat()) : null;
+        BigDecimal lng = req.lng() != null ? BigDecimal.valueOf(req.lng()) : null;
+
+        // 좌표 없이 주소만 왔다면 지오코딩 시도
+        if ((lat == null || lng == null) && placeAddr != null && !placeAddr.isBlank()) {
+            WeatherService.GeoPoint geo = weatherService.getGeoLocation(placeAddr);
+            if (geo != null) {
+                lat = geo.lat();
+                lng = geo.lng();
+            }
         }
-        if (session.getStatus() == ExchangeSessionStatus.CONFIRMED) {
-            throw new ApiException(ErrorCode.ERR_CONFLICT, "session",
-                    "already_confirmed");
+
+        // 날씨 정보 조회
+        String weather = null;
+        Double temp = null;
+        if (lat != null && lng != null) {
+            WeatherService.WeatherInfo info = weatherService.getWeather(lat, lng);
+            if (info != null) {
+                weather = info.description();
+                temp = info.temperature();
+            }
         }
-        if (Instant.now().isAfter(session.getExpiresAt())) {
+
+        //TTL 결정
+        Duration ttl = DEFAULT_GROUP_TTL;
+        if(req.durationMinutes() != null){
+            int minutes = req.durationMinutes();
+            if(minutes <= 0 || minutes > MAX_GROUP_TTL.toMinutes()){
+                throw new ApiException(ErrorCode.ERR_VALIDATION, "durationMinutes", "invalid");
+            }
+            ttl = Duration.ofMinutes(minutes);
+        }
+
+        String code = generateUniqueGroupCode(ttl);
+
+        String sessionId = "exg_"+randomBase62(12);
+        Instant expiresAt = Instant.now().plus(ttl);
+
+        ExchangeGroupSession session = ExchangeGroupSession.builder()
+                .sessionId(sessionId)
+                .hostUserId(hostUserId)
+                .hostCardId(req.hostCardId())
+                .expiresAt(expiresAt)
+                .status(ExchangeGroupSessionStatus.ACTIVE)
+                .codeHash(hashOneTimeCode(code))
+                // 위치 정보 저장
+                .placeName(placeName)
+                .placeAddr(placeAddr)
+                .lat(lat != null ? lat.doubleValue() : null)
+                .lng(lng != null ? lng.doubleValue() : null)
+                .weather(weather)
+                .temp(temp)
+                .build();
+
+        saveWithTtl(GROUP_SESSION_KEY_PREFIX + sessionId, writeJson(session), ttl);
+
+        ExchangeGroupCodeIndex index = new ExchangeGroupCodeIndex(sessionId);
+        saveWithTtl(GROUP_CODE_KEY_PREFIX + code, writeJson(index), ttl);
+
+        return new ExchangeGroupSessionCreateResponse(
+                sessionId,
+                expiresAt.toString(),
+                code
+        );
+    }
+    /**
+     * EX-03 코드로 확정 (참여자 전용)
+     * */
+    @Transactional
+    public ExchangeGroupConfirmResponse confirmGroupByCode(
+            long participantUserId, ExchangeGroupConfirmRequest req
+    ){
+        if(req.code() == null || req.code().isBlank()){
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "code", "required");
+        }
+
+        String codeKey = GROUP_CODE_KEY_PREFIX + req.code().trim();
+        String rawIndex = redisTemplate.opsForValue().get(codeKey);
+        if(rawIndex == null){
+            throw new ApiException(ErrorCode.ERR_NOT_FOUND, "code", "invalid");
+        }
+
+        ExchangeGroupCodeIndex index = readJson(rawIndex,ExchangeGroupCodeIndex.class);
+
+        ExchangeGroupSession session = loadGroupSession(index.sessionId());
+        if(session == null){
+            throw new ApiException(ErrorCode.ERR_NOT_FOUND, "session", "not_found");
+        }
+        if(Instant.now().isAfter(session.getExpiresAt())){
             throw new ApiException(ErrorCode.ERR_CONFLICT, "session", "expired");
         }
-        if (!Objects.equals(userId, session.getCreatorUserId())
-                && !Objects.equals(userId, session.getPartnerUserId())) {
-            throw new ApiException(ErrorCode.ERR_FORBIDDEN);
+        if(session.getStatus() != ExchangeGroupSessionStatus.ACTIVE){
+            throw new ApiException(ErrorCode.ERR_CONFLICT, "session", "not_active");
         }
-        if (req.partnerOneTimeCode() == null || req.partnerOneTimeCode().isBlank()) {
-            throw new ApiException(ErrorCode.ERR_VALIDATION, "partnerOneTimeCode",
-                    "required");
+        if(Objects.equals(participantUserId,session.getHostUserId())){
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "participantUserId", "host_not_allowed");
         }
 
-        Long partnerId = Objects.equals(userId, session.getCreatorUserId())
-                ? session.getPartnerUserId()
-                : session.getCreatorUserId();
-
-        if (partnerId == null) {
-            throw new ApiException(ErrorCode.ERR_VALIDATION, "partnerId", "required");
-        }
-
-        String expectedHash = session.getCodeHashes().get(partnerId);
-        if (expectedHash == null) {
-            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "code", "invalid");
-        }
-
-        String inputHash = hashOneTimeCode(req.partnerOneTimeCode());
-        if (!Objects.equals(inputHash, expectedHash)) {
+        String inputHash = hashOneTimeCode(req.code().trim());
+        if(!Objects.equals(inputHash,session.getCodeHash())){
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "code", "mismatch");
         }
-
-        session.getConfirmedUserIds().add(userId);
-
-        boolean allConfirmed =
-                session.getConfirmedUserIds().contains(session.getCreatorUserId())
-                        &&
-                        session.getConfirmedUserIds().contains(session.getPartnerUserId());
-
-        if (allConfirmed) {
-            session.setStatus(ExchangeSessionStatus.CONFIRMED);
-            createRelationsIfConfirmed(session);
+        if(!session.getConfirmedUserIds().contains(participantUserId) && session.getConfirmedUserIds().size() >= MAX_GROUP_PARTICIPANTS){
+            throw new ApiException(ErrorCode.ERR_CONFLICT, "participants", "limit_reached");
         }
 
-        saveSession(session, remainingTtl(session));
+        //이미 확정인 경우
+        if(session.getConfirmedUserIds().contains(participantUserId)){
+            return new ExchangeGroupConfirmResponse(
+                    session.getSessionId(),
+                    session.getStatus().name(),
+                    Instant.now().toString(),
+                    session.getHostCardId()
+            );
+        }
 
-        return new ExchangeConfirmResponse(sessionId, session.getStatus().name(),
-                Instant.now().toString());
+        // 이미 교환된 경우
+        boolean alreadyLinked = relationRepository
+                .findByOwner_UserIdAndTargetCard_CardId(participantUserId, session.getHostCardId())
+                .isPresent();
+        if (alreadyLinked) {
+            return new ExchangeGroupConfirmResponse(
+                    session.getSessionId(),
+                    "CONFIRMED",
+                    Instant.now().toString(),
+                    session.getHostCardId()
+            );
+        }
+
+        User participant = userRepository.findById(participantUserId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "participantUserId", "not_found"));
+        Card hostCard = cardRepository.findById(session.getHostCardId())
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "hostCardId", "not_found"));
+
+        // 관계 생성: 참여자 -> 호스트 명함 (호스트는 명함 안 받음)
+        // [New] 세션에 저장된 위치/날씨 정보를 사용하여 관계 생성 및 인덱싱 트리거
+        BigDecimal lat = session.getLat() != null ? BigDecimal.valueOf(session.getLat()) : null;
+        BigDecimal lng = session.getLng() != null ? BigDecimal.valueOf(session.getLng()) : null;
+
+        Relation relation = upsertRelation(
+                participant, 
+                hostCard, 
+                session.getPlaceName(), 
+                lat, 
+                lng, 
+                session.getPlaceAddr(), 
+                null, // kakaoPlaceId
+                session.getWeather(), 
+                session.getTemp()
+        );
+
+        // AI 인덱싱 Trigger
+        triggerAIIndexing(relation);
+
+        markWalletUpdated(participant, hostCard.getCardId());
+
+        session.getConfirmedUserIds().add(participantUserId);
+
+        saveGroupSession(session);
+
+        // 호스트 진행 알림
+        notifyHostProgress(session);
+
+        return new ExchangeGroupConfirmResponse(
+                session.getSessionId(),
+                session.getStatus().name(),
+                Instant.now().toString(),
+                session.getHostCardId()
+        );
     }
 
 
+    /* 내부 사용 메서드 */
+
     /**
-     * Redis에서 객체 복구
+     * 레디스에서 그룹세션 로드
      * */
-    private ExchangeSession loadSession(String sessionId) {
-        String key = sessionKey(sessionId);
-        String raw = redisTemplate.opsForValue().get(key);
+    private ExchangeGroupSession loadGroupSession(String sessionId) {
+        String raw = redisTemplate.opsForValue().get(GROUP_SESSION_KEY_PREFIX + sessionId);
         if (raw == null) return null;
-        try {
-            return objectMapper.readValue(raw, ExchangeSession.class);
-        } catch (Exception e) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "session",
-                    "deserialize_failed");
+        return readJson(raw, ExchangeGroupSession.class);
+    }
+
+    /**
+     * 레디스에 그룹세션 저장
+     * */
+    private void saveGroupSession(ExchangeGroupSession session) {
+        Duration ttl = remainingTtl(session.getExpiresAt());
+        saveWithTtl(GROUP_SESSION_KEY_PREFIX + session.getSessionId(), writeJson(session), ttl);
+    }
+
+    /**
+     * 전역 코드 유니크 생성 (Base62 6자리)
+     * */
+    private String generateUniqueGroupCode(Duration ttl) {
+        while (true) {
+            String code = randomBase62(6);
+            String key = GROUP_CODE_KEY_PREFIX + code;
+            Boolean ok = redisTemplate.opsForValue().setIfAbsent(key, "", ttl);
+            if (Boolean.TRUE.equals(ok)) {
+                return code;
+            }
         }
     }
 
     /**
-     * Redis에 세션 저장
+     * host한테 알림보내기
      * */
-    private void saveSession(ExchangeSession session, Duration ttl) {
-        String key = sessionKey(session.getSessionId());
-        try {
-            String raw = objectMapper.writeValueAsString(session);
-            redisTemplate.opsForValue().set(key, raw, ttl);
-        } catch (Exception e) {
-            throw new ApiException(ErrorCode.ERR_INTERNAL, "session",
-                    "serialize_failed");
-        }
+    private void notifyHostProgress(ExchangeGroupSession session) {
+        int confirmed = session.getConfirmedUserIds().size();
+
+        notificationService.notifyUser(
+                session.getHostUserId(),
+                NotificationType.CARD_EXCHANGED,
+                "그룹 교환 진행",
+                "현재 " + confirmed + "명 완료",
+                "EXCHANGE_GROUP_PROGRESS:" + session.getSessionId()
+        );
     }
 
     /**
-     * 현재 시각부터 세션 만료 시각까지 남은 TTL 계산
-     * */
-    private Duration remainingTtl(ExchangeSession session) {
-        long seconds = Duration.between(Instant.now(),
-                session.getExpiresAt()).getSeconds();
-        return Duration.ofSeconds(Math.max(1, seconds));
-    }
-
-    /**
-     * Redis Key 네임스페이싱
-     * {@code exchange:session:{sessionId}}
-     * */
-    private String sessionKey(String sessionId) {
-        return "exchange:session:" + sessionId;
-    }
-
-    /**
-     * 6자리 일회용 숫자 코드 생성
-     * */
-    private String generateOneTimeCode() {
+     * Base62 문자열 랜덤 생성
+     */
+    private String randomBase62(int len) {
         SecureRandom random = new SecureRandom();
-        int value = 100000 + random.nextInt(900000);
-        return String.valueOf(value);
+        StringBuilder sb = new StringBuilder(len);
+        for (int i = 0; i < len; i++) {
+            sb.append(BASE62.charAt(random.nextInt(BASE62.length())));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Redis에 TTL 포함 저장
+     */
+    private void saveWithTtl(String key, String value, Duration ttl) {
+        redisTemplate.opsForValue().set(key, value, ttl);
+    }
+
+    /**
+     * JSON 직렬화
+     */
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "exchange", "serialize_failed");
+        }
+    }
+
+    /**
+     * JSON 역직렬화
+     */
+    private <T> T readJson(String raw, Class<T> type) {
+        try {
+            return objectMapper.readValue(raw, type);
+        } catch (Exception e) {
+            throw new ApiException(ErrorCode.ERR_INTERNAL, "exchange", "deserialize_failed");
+        }
+    }
+
+    /**
+     * Instant 기준 TTL 계산
+     */
+    private Duration remainingTtl(Instant expiresAt) {
+        long seconds = Duration.between(Instant.now(), expiresAt).getSeconds();
+        return Duration.ofSeconds(Math.max(1, seconds));
     }
 
     /**
@@ -354,56 +499,23 @@ public class ExchangeService {
     }
 
     /**
-     * 확정된 세션에 대해 관계를 생성
-     * */
-    private void createRelationsIfConfirmed(ExchangeSession session){
-        if(session.getStatus() != ExchangeSessionStatus.CONFIRMED){
-            throw new ApiException(ErrorCode.ERR_CONFLICT, "session", "not_confirmed");
-        }
-
-        Long userAId = session.getCreatorUserId();
-        Long userBId = session.getPartnerUserId();
-        Long cardAId = session.getCreatorCardId();
-        Long cardBId = session.getPartnerCardId();
-
-        if (userAId == null || userBId == null || cardAId == null || cardBId == null) {
-            throw new ApiException(ErrorCode.ERR_VALIDATION, "exchange", "missing_data");
-        }
-
-        User userA = userRepository.findById(userAId)
-                .orElseThrow(()->new ApiException(ErrorCode.ERR_NOT_FOUND));
-        User userB = userRepository.findById(userBId)
-                .orElseThrow(()->new ApiException(ErrorCode.ERR_NOT_FOUND));
-
-        Card cardA = cardRepository.findById(cardAId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
-        Card cardB = cardRepository.findById(cardBId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
-
-        if (!cardA.getOwner().getUserId().equals(userAId)) {
-            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "myCardId", "not_owner");
-        }
-        if (!cardB.getOwner().getUserId().equals(userBId)) {
-            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "partnerCardId", "not_owner");
-        }
-
-        // 세션에 저장된 만남 정보 복원
-        String place = session.getMeetPlaceName();
-        BigDecimal lat = session.getMeetLat() != null ? new BigDecimal(session.getMeetLat()) : null;
-        BigDecimal lng = session.getMeetLng() != null ? new BigDecimal(session.getMeetLng()) : null;
-
-        Relation relA = upsertRelation(userA, cardB, place, lat, lng);
-        Relation relB = upsertRelation(userB, cardA, place, lat, lng);
-
-        markWalletUpdated(userA, cardB.getCardId());
-        markWalletUpdated(userB, cardA.getCardId());
-
-        // AI 인덱싱 (Group/PIN 모드에서도 동작하도록 추가)
-        triggerAIIndexing(relA);
-        triggerAIIndexing(relB);
+     * 관계가 이미 있으면 LINKED로 갱신, 없으면 생성 - DB upsert
+     */
+    private void upsertRelation(User owner, Card targetCard) {
+        relationRepository.findByOwner_UserIdAndTargetCard_CardId(
+                owner.getUserId(), targetCard.getCardId()
+        ).ifPresentOrElse(
+                Relation::markLinked,
+                () -> {
+                    Relation rel = Relation.builder()
+                            .owner(owner)
+                            .targetCard(targetCard)
+                            .status(RelationStatus.LINKED)
+                            .build();
+                    relationRepository.save(rel);
+                }
+        );
     }
-
-
 
     /**
      * 명함첩 동기화 상태 갱신.
@@ -463,6 +575,113 @@ public class ExchangeService {
             throw new ApiException(ErrorCode.ERR_INTERNAL, "pendingCardIds",
                     "serialize_failed");
         }
+    }
+
+    /**
+     * AI 서비스에 인덱싱 요청을 비동기로 전송.
+     * <p>
+     * 1:1 교환(createSession) 시에만 호출되며,
+     * 상대방의 카드 정보와 교환 당시의 상황(Relation) 정보를 모두 포함하여 인덱싱한다.
+     * </p>
+     */
+    private void triggerAIIndexing(Relation relation) {
+        if (relation == null || relation.getTargetCard() == null)
+            return;
+
+        try {
+            Card card = relation.getTargetCard();
+            User owner = relation.getOwner();
+            
+            String dateStr = relation.getMeetAt() != null
+                    ? relation.getMeetAt().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"))
+                    : LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy년 MM월 dd일"));
+
+            // 1. Content 구성: 검색에 걸릴만한 모든 텍스트 정보를 통합 (AI 벡터 검색용)
+            // 상대방 카드 정보 + 교환 정보(장소, 메모, 태그 등)
+            StringBuilder contentBuilder = new StringBuilder();
+            
+            // [Card Info]
+            if (card.getNickname() != null) contentBuilder.append(card.getNickname()).append(" ");
+            if (card.getOrganization() != null) contentBuilder.append(card.getOrganization()).append(" ");
+            if (card.getPosition() != null) contentBuilder.append(card.getPosition()).append(" ");
+            if (card.getIntroduction() != null) contentBuilder.append(card.getIntroduction()).append(" ");
+            if (card.getCardEmail() != null) contentBuilder.append(card.getCardEmail()).append(" ");
+            if (card.getAddress() != null) contentBuilder.append(card.getAddress()).append(" ");
+            
+            // [Relation Info]
+            if (relation.getMemo() != null) contentBuilder.append(relation.getMemo()).append(" ");
+            if (relation.getTags() != null) contentBuilder.append(relation.getTags()).append(" ");
+            if (relation.getMeetPlaceName() != null) contentBuilder.append(relation.getMeetPlaceName()).append(" ");
+            if (relation.getMeetPlaceAddr() != null) contentBuilder.append(relation.getMeetPlaceAddr()).append(" ");
+            if (relation.getMeetWeather() != null) contentBuilder.append(relation.getMeetWeather()).append(" ");
+            
+            String content = contentBuilder.toString().trim();
+            
+            // 2. 중요 메타데이터 결정
+            String locationName = "장소 미상";
+            if (relation.getMeetPlaceName() != null && !relation.getMeetPlaceName().isBlank()) {
+                locationName = relation.getMeetPlaceName();
+            } else if (relation.getMeetPlaceAddr() != null && !relation.getMeetPlaceAddr().isBlank()) {
+                locationName = relation.getMeetPlaceAddr();
+            }
+
+            String fullWeather = "";
+            if (relation.getMeetWeather() != null) {
+                fullWeather = relation.getMeetWeather();
+                if (relation.getMeetTemp() != null) {
+                    fullWeather += ", " + relation.getMeetTemp() + "°C";
+                }
+            }
+
+            // 3. 요청 생성
+            AIIndexRequest request = AIIndexRequest.builder()
+                    .user_id(owner.getUserId())
+                    .card_id(card.getCardId())
+                    .version(1)
+                    .name(card.getNickname())
+                    .company(card.getOrganization())
+                    .content(content) // 통합된 검색용 텍스트
+                    .location_name(locationName)
+                    .exchange_date(dateStr)
+                    .memo(relation.getMemo())
+                    .tags(relation.getTags())
+                    .weather(fullWeather)
+                    .build();
+
+            aiServiceClient.indexCardAsync(request);
+        } catch (Exception e) {
+            System.err.println("AI indexing failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 관계(Relation)를 생성하거나 업데이트함 (Extended).
+     * 1:1 교환 시 위치, 날씨 등의 정보를 함께 저장.
+     */
+    private Relation upsertRelation(User owner, Card targetCard, String placeName, BigDecimal lat, BigDecimal lng,
+            String placeAddr, String kakaoPlaceId, String weather, Double temp) {
+        return relationRepository.findByOwner_UserIdAndTargetCard_CardId(
+                owner.getUserId(), targetCard.getCardId()).map(existing -> {
+                    existing.markLinked();
+                    existing.updateMeetingContext(LocalDateTime.now(), placeName, lat, lng, placeAddr, kakaoPlaceId,
+                            weather, temp);
+                    return relationRepository.save(existing);
+                }).orElseGet(() -> {
+                    Relation rel = Relation.builder()
+                            .owner(owner)
+                            .targetCard(targetCard)
+                            .status(RelationStatus.LINKED)
+                            .meetAt(LocalDateTime.now())
+                            .meetPlaceName(placeName)
+                            .meetLat(lat)
+                            .meetLng(lng)
+                            .meetPlaceAddr(placeAddr)
+                            .meetKakaoPlaceId(kakaoPlaceId)
+                            .meetWeather(weather)
+                            .meetTemp(temp)
+                            .build();
+                    return relationRepository.save(rel);
+                });
     }
 
 }

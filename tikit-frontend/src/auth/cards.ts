@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '@/config/api';
-import { CardDetailResponse, DeleteCardResponse } from '@/types/auth';
+import { MyCardDetailResponse, MyCardDeleteResponse } from '@/types/mycard';
 
-export async function fetchCardDetail(accessToken: string, cardId: number): Promise<CardDetailResponse> {
+export async function fetchCardDetail(accessToken: string, cardId: number): Promise<MyCardDetailResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/my-cards/${cardId}`, {
     method: 'GET',
     headers: {
@@ -28,7 +28,7 @@ export async function fetchCardDetail(accessToken: string, cardId: number): Prom
   return response.json();
 }
 
-export async function deleteCard(accessToken: string, cardId: number): Promise<DeleteCardResponse> {
+export async function deleteCard(accessToken: string, cardId: number): Promise<MyCardDeleteResponse> {
   const response = await fetch(`${API_BASE_URL}/api/v1/my-cards/${cardId}`, {
     method: 'DELETE',
     headers: {

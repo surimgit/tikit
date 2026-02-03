@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from 'axios/dist/browser/axios.cjs';
 import { API_BASE_URL } from '@/config/api';
 import { getAccessToken } from '@/auth/tokenStorage';
 

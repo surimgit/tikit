@@ -5,6 +5,7 @@ import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.notification.dto.NotificationDeleteAllResponse;
+import com.tikit.backend.domain.notification.dto.NotificationDetailResponse;
 import com.tikit.backend.domain.notification.dto.NotificationListResponse;
 import com.tikit.backend.domain.notification.dto.NotificationReadAllRequest;
 import com.tikit.backend.domain.notification.dto.NotificationReadAllResponse;
@@ -13,6 +14,7 @@ import com.tikit.backend.domain.notification.service.NotificationQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -55,30 +57,50 @@ public class NotificationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation
-                            = NotificationListResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NotificationListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"items\":[{\"notificationId\":5001,\"type\":\"CARD_UPDATED\",\"title\":\"명함 업데이트\",\"body\":\"이름이 변경됨\",\"isRead\":false,\"createdAt\":\"2026-01-15T15:00:00Z\",\"targetType\":\"WALLET_CARD\",\"targetId\":1001,\"targetKey\":null}],\"unreadCount\":3,\"page\":0,\"size\":20,\"totalElements\":12,\"totalPages\":1}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "500", description = "서버 오류",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
-                )
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "internal",
+                                    value = "{\"code\":\"ERR_INTERNAL\",\"message\":\"서버 오류\"}"
+                            )
+                    )
+            )
     })
     @GetMapping
     public ApiResponse<NotificationListResponse> list(
             @AuthenticationPrincipal Jwt jwt,
 
-            @Parameter(description = "안 읽음만 조회", example = "true")
+            @Parameter(description = "미읽음만 조회", example = "true")
             @RequestParam(required = false, defaultValue = "false")
             Boolean onlyUnread,
 
@@ -108,23 +130,43 @@ public class NotificationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation
-                            = NotificationReadAllResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NotificationReadAllResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"updatedCount\":12,\"appliedUpToOccurredAt\":\"2026-01-15T18:00:00+09:00\",\"serverTime\":\"2026-01-15T18:00:00+09:00\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "500", description = "서버 오류",
-                    content = @Content(schema = @Schema(implementation
-                            = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "internal",
+                                    value = "{\"code\":\"ERR_INTERNAL\",\"message\":\"서버 오류\"}"
+                            )
+                    )
             )
     })
     @PostMapping("/read-all")
@@ -153,23 +195,43 @@ public class NotificationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation =
-                            NotificationDeleteAllResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NotificationDeleteAllResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"deletedCount\":20,\"appliedUpToOccurredAt\":\"2026-01-15T18:00:00+09:00\",\"serverTime\":\"2026-01-15T18:10:00+09:00\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "400", description = "요청값 검증 실패",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "validation",
+                                    value = "{\"code\":\"ERR_VALIDATION\",\"message\":\"요청 값이 올바르지 않습니다.\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "500", description = "서버 오류",
-                    content = @Content(schema = @Schema(implementation =
-                            ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "internal",
+                                    value = "{\"code\":\"ERR_INTERNAL\",\"message\":\"서버 오류\"}"
+                            )
+                    )
             )
     })
     @DeleteMapping
@@ -195,20 +257,37 @@ public class NotificationController {
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "200", description = "성공",
-                    content = @Content(schema = @Schema(implementation =
-                            com.tikit.backend.domain.notification.dto.NotificationDetailResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = NotificationDetailResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"notificationId\":5001,\"type\":\"CARD_UPDATED\",\"title\":\"명함 업데이트\",\"body\":\"회사명이 변경됨\",\"isRead\":false,\"createdAt\":\"2026-01-15T15:00:00Z\",\"readAt\":null,\"targetType\":\"WALLET_CARD\",\"targetId\":1001,\"payload\":{}}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "401", description = "인증 실패",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"}"
+                            )
+                    )
             ),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(
                     responseCode = "404", description = "대상 없음",
-                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "not_found",
+                                    value = "{\"code\":\"ERR_NOT_FOUND\",\"message\":\"대상 없음\"}"
+                            )
+                    )
             )
     })
     @GetMapping("/{notificationId}")
-    public ApiResponse<com.tikit.backend.domain.notification.dto.NotificationDetailResponse> detail(
+    public ApiResponse<NotificationDetailResponse> detail(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long notificationId
     ) {

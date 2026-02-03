@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * 교환 세션 레디스 구현 클래스
- * */
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -59,4 +59,16 @@ public class ExchangeSession {
 
     @Schema(description = "경도")
     private String meetLng;
+
+    @Schema(description = "장소 주소")
+    private String meetPlaceAddr;
+
+    @Schema(description = "카카오 장소 ID")
+    private String meetKakaoPlaceId;
+
+    @Schema(description = "날씨")
+    private String meetWeather;
+
+    @Schema(description = "기온")
+    private Double meetTemp;
 }
