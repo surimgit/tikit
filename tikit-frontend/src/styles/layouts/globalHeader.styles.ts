@@ -2,12 +2,12 @@ import { StyleSheet, Platform } from 'react-native';
 
 export const globalHeaderStyles = StyleSheet.create({
   safeArea: {
-    backgroundColor: '#111827',
-    paddingTop: Platform.OS === 'android' ? 30 : 0,
+    backgroundColor: '#000000',
+    paddingTop: Platform.OS === 'android' ? 10 : 0,
   },
   header: {
-    height: 56,
-    backgroundColor: '#111827',
+    height: 60,
+    backgroundColor: '#000000',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -17,11 +17,11 @@ export const globalHeaderStyles = StyleSheet.create({
     zIndex: 200,
   },
   headerLeft: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: 18,
   },
   headerCenter: {
     flex: 1,
@@ -34,11 +34,11 @@ export const globalHeaderStyles = StyleSheet.create({
     fontWeight: '700',
   },
   headerRight: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: 18,
   },
   badge: {
     position: 'absolute',
@@ -60,16 +60,16 @@ export const globalHeaderStyles = StyleSheet.create({
   toggleContainer: {
     flexDirection: 'row',
     backgroundColor: '#1F2937',
-    borderRadius: 20,
-    padding: 4,
-    width: 160,
-    height: 40,
+    borderRadius: 16,
+    padding: 3,
+    width: 140,
+    height: 32,
   },
   toggleButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: 13,
   },
   activeToggleCard: {
     backgroundColor: '#8B5CF6',

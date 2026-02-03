@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
 import type { MyCardSummary } from '@/types/mycard';
@@ -23,14 +23,6 @@ export function MyCardsPage({
   const [cards, setCards] = useState<MyCardSummary[]>(() => (propCards as MyCardSummary[]) || []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const filteredCards = cards.filter(card =>
-    card.nickname?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    card.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    card.position?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   const getInitials = (name: string) => {
     return name.charAt(0).toUpperCase();
   };
@@ -141,17 +133,6 @@ export function MyCardsPage({
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchContainer}>
-        <Feather name="search" size={18} color="#6B7280" style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="이름, 회사, 직책으로 검색..."
-          placeholderTextColor="#6B7280"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-      </View>
-
       <View style={styles.stats}>
         <View style={styles.statItem}>
           <Text style={styles.statLabel}>총 명함</Text>
@@ -174,7 +155,7 @@ export function MyCardsPage({
           />
         }
       >
-        {filteredCards.map((card) => (
+        {cards.map((card) => (
           <TouchableOpacity
             key={card.cardId}
             style={styles.card}
@@ -236,7 +217,7 @@ export function MyCardsPage({
           </TouchableOpacity>
         ))}
 
-        {filteredCards.length === 0 && (
+        {cards.length === 0 && (
           <View style={{ padding: 40, alignItems: 'center' }}>
             <Text style={{ color: '#9CA3AF', fontSize: 14 }}>
               내 명함이 없습니다
