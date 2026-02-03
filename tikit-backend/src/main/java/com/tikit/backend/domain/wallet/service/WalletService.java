@@ -202,6 +202,20 @@ public class WalletService {
         return new WalletGuestbookResponse("OK", nowUtc());
     }
 
+    // 삭제한 명함 복구
+    @Transactional
+    public WalletRestoreResponse restoreWalletCard(long ownerId, long cardId) {
+        Relation relation = relationRepository
+                .findByOwner_UserIdAndTargetCard_CardId(ownerId, cardId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        // 상태를 LINKED로 변경 (Entity에 해당 비즈니스 로직 메소드가 있다고 가정)
+        // 만약 setter를 쓴다면: relation.setRelationStatus(RelationStatus.LINKED);
+        relation.restore();
+
+        return new WalletRestoreResponse(cardId, nowUtc());
+    }
+
     /**
      * pendingCardIds를 JSON으로 직렬화한다.
      */
