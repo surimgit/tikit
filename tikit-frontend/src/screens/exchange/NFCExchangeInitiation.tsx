@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { ExchangeSession } from '@/app/state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { createExchangeSession, confirmGroupExchange } from '@/services/exchange';
@@ -82,12 +83,49 @@ export function NFCExchangeInitiation({
 
       setIsLoading(true);
 
+      // 위치 정보 가져오기
+      let locationData = { lat: undefined as number | undefined, lng: undefined as number | undefined, addr: undefined as string | undefined };
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          locationData.lat = location.coords.latitude;
+          locationData.lng = location.coords.longitude;
+          
+          // (선택) 역지오코딩으로 주소 가져오기
+          const reverseGeocode = await Location.reverseGeocodeAsync({
+            latitude: locationData.lat,
+            longitude: locationData.lng
+          });
+          
+          if (reverseGeocode && reverseGeocode.length > 0) {
+            const addrInfo = reverseGeocode[0];
+            // 주소 조합 (대한민국 포맷 기준)
+            const addressParts = [
+              addrInfo.region, 
+              addrInfo.city, 
+              addrInfo.district, 
+              addrInfo.street, 
+              addrInfo.name
+            ].filter(part => part); // null/undefined 제거
+            locationData.addr = addressParts.join(' ');
+          }
+        }
+      } catch (locError) {
+        console.log('Location fetch failed, proceeding without location:', locError);
+        // 위치 실패해도 교환은 진행
+      }
+
       // 임시: 실제로는 파트너 정보가 필요
       const payload = {
         partnerUserId: 3, // 실제 구현 시 파트너 ID 필요
         myCardId: myCardId || 6,
         partnerCardId: 3, // 실제 구현 시 파트너 명함 ID 필요
+        lat: locationData.lat,
+        lng: locationData.lng,
+        placeAddr: locationData.addr
       };
+      
       console.log('initializeSession request payload', payload);
       const newSessionResult = await createExchangeSession(
         accessToken,

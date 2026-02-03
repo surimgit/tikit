@@ -40,7 +40,6 @@ dependencies {
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
 	// 2. AWS S3 (파일 업로드)
 	implementation 'io.awspring.cloud:spring-cloud-aws-starter-s3:3.1.0'
-	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.15"
 	implementation 'com.google.firebase:firebase-admin:9.3.0'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'
@@ -51,6 +50,10 @@ dependencies {
 	testRuntimeOnly 'com.h2database:h2'
 	//FCM토큰
 	implementation 'com.google.firebase:firebase-admin:9.3.0'
+}
+
+tasks.withType(JavaCompile) {
+	options.compilerArgs << "-parameters"
 }
 
 tasks.named('test') {

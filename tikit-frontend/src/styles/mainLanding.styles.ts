@@ -40,7 +40,7 @@ export const mainLandingStyles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 24,
-    justifyContent: 'flex-start',
+    // justifyContent: 'flex-start', // Removed as it causes invariant violation in ScrollView
     paddingTop: 20,
   },
   welcomeText: {

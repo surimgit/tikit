@@ -26,8 +26,23 @@ public record CardScanResultResponse(
 
         @Schema(description = "추출된 직책", example = "Fighter")
         String position,
+        
+        @Schema(description = "OCR 원본 아이템 목록 (사용자 교정용)", requiredMode = Schema.RequiredMode.REQUIRED)
+        java.util.List<ScanItem> items,
 
         @Schema(description = "응답 발생 시각(UTC)", example = "2026-01-17T10:12:11Z", requiredMode =
                 Schema.RequiredMode.REQUIRED)
         String occurredAt
-) {}
+) {
+    @Schema(name = "ScanItem", description = "OCR 추출 항목")
+    public record ScanItem(
+        @Schema(description = "추출된 텍스트", example = "홍길동")
+        String text,
+
+        @Schema(description = "추론된 라벨", example = "name")
+        String label,
+
+        @Schema(description = "신뢰도 (0~100)", example = "98.5")
+        Double confidence
+    ) {}
+}
