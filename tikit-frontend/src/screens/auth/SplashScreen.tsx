@@ -1,0 +1,172 @@
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Image, Animated, Dimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { splashScreenStyles as styles } from '@/styles/splashScreen.styles';
+
+const { width, height } = Dimensions.get('window');
+
+interface SplashScreenProps {
+  onComplete: () => void;
+}
+
+export function SplashScreen({ onComplete }: SplashScreenProps) {
+  // 애니메이션 값들
+  const backgroundScale = useRef(new Animated.Value(1)).current;
+  const backgroundOpacity = useRef(new Animated.Value(0.3)).current;
+  const logoScale = useRef(new Animated.Value(0.8)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const textOpacity = useRef(new Animated.Value(0)).current;
+  const textY = useRef(new Animated.Value(10)).current;
+  const lineWidth = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // 배경 숨쉬기 애니메이션 (무한 반복)
+    Animated.loop(
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(backgroundScale, {
+            toValue: 1.2,
+            duration: 2000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(backgroundOpacity, {
+            toValue: 0.5,
+            duration: 2000,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(backgroundScale, {
+            toValue: 1,
+            duration: 2000,
+            useNativeDriver: true,
+          }),
+          Animated.timing(backgroundOpacity, {
+            toValue: 0.3,
+            duration: 2000,
+            useNativeDriver: true,
+          }),
+        ]),
+      ])
+    ).start();
+
+    // 로고 등장
+    Animated.parallel([
+      Animated.timing(logoScale, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(logoOpacity, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // 텍스트 등장 (0.5초 딜레이)
+    setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(textOpacity, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(textY, {
+          toValue: 0,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, 500);
+
+    // 밑줄 라인 (0.8초 딜레이)
+    setTimeout(() => {
+      Animated.timing(lineWidth, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: false,
+      }).start();
+    }, 800);
+
+    // 3초 후 완료
+    const timer = setTimeout(() => {
+      onComplete();
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <View style={styles.container}>
+      <Animated.View
+        style={[
+          styles.backgroundGlow,
+          {
+            transform: [{ scale: backgroundScale }],
+            opacity: backgroundOpacity,
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={['rgba(30, 58, 138, 0.4)', 'rgba(88, 28, 135, 0.4)', 'rgba(30, 58, 138, 0.4)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.gradientBackground}
+        />
+      </Animated.View>
+
+      <View style={styles.content}>
+        <Animated.View
+          style={[
+            styles.logoContainer,
+            {
+              transform: [{ scale: logoScale }],
+              opacity: logoOpacity,
+            },
+          ]}
+        >
+          <Image
+            source={require('../../assets/logo.png')}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        </Animated.View>
+
+        <Animated.View
+          style={[
+            styles.textContainer,
+            {
+              opacity: textOpacity,
+              transform: [{ translateY: textY }],
+            },
+          ]}
+        >
+          <Text style={styles.logoText}>TIKIT</Text>
+          
+          {/* 밑줄 라인 */}
+          <Animated.View
+            style={[
+              styles.lineContainer,
+              {
+                width: lineWidth.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0%', '100%'],
+                }),
+              },
+            ]}
+          >
+            <LinearGradient
+              colors={['transparent', '#3B82F6', 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.line}
+            />
+          </Animated.View>
+        </Animated.View>
+
+      </View>
+    </View>
+  );
+}
+

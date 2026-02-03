@@ -17,16 +17,21 @@ export function useMyCards(isLoggedIn: boolean, accessToken: string | null) {
 
     try {
       setIsLoading(true);
+      console.log('🌐 API 호출 시작 - fetchMyCardList');
       const result = await fetchMyCardList(accessToken);
+      console.log('🌐 API 응답:', JSON.stringify(result, null, 2));
       
       if (isSuccess(result)) {
         console.log('✅ 내 명함 조회 성공:', result.data.cards.length, '개');
+        console.log('📋 명함 목록:', result.data.cards.map(c => ({ cardId: c.cardId, nickname: c.nickname })));
         setMyCards(result.data.cards);
       } else {
         console.error('❌ 내 명함 조회 실패:', result.message);
+        console.error('❌ 실패 상세:', result);
       }
     } catch (error: any) {
-      console.error('내 명함 조회 실패:', error);
+      console.error('💥 내 명함 조회 중 예외 발생:', error.message);
+      console.error('💥 예외 상세:', error);
     } finally {
       setIsLoading(false);
     }

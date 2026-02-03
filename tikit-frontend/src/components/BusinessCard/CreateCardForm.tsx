@@ -51,7 +51,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
           <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Text style={styles.backText}>← 취소</Text>
           </TouchableOpacity>
-          <Text style={styles.title}>명함 만들기</Text>
+          <Text style={styles.title}>{initialData?.id ? '내 명함 수정' : '명함 만들기'}</Text>
           <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
             <Text style={styles.saveText}>저장</Text>
           </TouchableOpacity>
