@@ -35,7 +35,7 @@ export function useNotifications(initial?: NotificationItem[], opts?: Options): 
       
       if (isSuccess(result)) {
         console.log('[알림] ✅ 성공:', result.data.items.length, '개');
-        setNotifications(result.data.items);
+        setNotifications(result.data.items || []);
       } else {
         console.error('[알림] ❌ 실패:', result.message);
       }

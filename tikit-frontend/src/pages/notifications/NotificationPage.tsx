@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal, RefreshControl } from 'react-native';
-import { 
-  getNotifications, 
-  getNotificationDetail, 
-  markAllNotificationsAsRead, 
-  deleteAllNotifications 
+import {
+  getNotifications,
+  getNotificationDetail,
+  markAllNotificationsAsRead,
+  deleteAllNotifications
 } from '@/services/notification';
 import { isSuccess } from '@/utils/http';
 import type { NotificationItem, NotificationDetailResponse } from '@/types/notification';
@@ -44,7 +44,7 @@ export function NotificationPage({
       const response = await getNotifications(accessToken, { page: 0, size: 50 });
 
       if (isSuccess(response)) {
-        setNotifications(response.data.items);
+        setNotifications(response.data.items || []);
         setUnreadCount(response.data.unreadCount);
       } else {
         console.error('알림 조회 실패:', response.message);
@@ -62,10 +62,10 @@ export function NotificationPage({
 
     try {
       const response = await getNotificationDetail(accessToken, notif.notificationId);
-      
+
       if (isSuccess(response)) {
         setSelectedDetail(response.data);
-        
+
         if (onNotificationClick) {
           onNotificationClick(notif);
         }
@@ -87,7 +87,6 @@ export function NotificationPage({
 
     try {
       const response = await markAllNotificationsAsRead(accessToken, {});
-      
       if (isSuccess(response)) {
         console.log('모든 알림 읽음 처리 완료');
         await loadNotifications();
@@ -105,7 +104,6 @@ export function NotificationPage({
     try {
       const now = new Date().toISOString();
       const response = await deleteAllNotifications(accessToken, now);
-      
       if (isSuccess(response)) {
         console.log('모든 알림 삭제 완료');
         await loadNotifications();
@@ -154,7 +152,7 @@ export function NotificationPage({
             </View>
           </View>
 
-          <ScrollView 
+          <ScrollView
             style={styles.list}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={() => loadNotifications(true)} />

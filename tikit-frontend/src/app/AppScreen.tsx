@@ -122,6 +122,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                 <FindIdPwModal
                     visible={modal.type === 'FIND_ID'}
                     onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+                    onPasswordReset={() => dispatch({ type: 'OPEN_MODAL', modal: 'PASSWORD_RESET' })}
                 />
             );
         }

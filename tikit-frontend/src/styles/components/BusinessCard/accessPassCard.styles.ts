@@ -104,6 +104,24 @@ export const accessPassCardStyles = StyleSheet.create({
     marginBottom: 10,
     letterSpacing: -0.5,
   },
+<<<<<<< HEAD
+=======
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagText: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 15,
+    fontWeight: '600',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+>>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   footer: {
     marginBottom: 30,
   },
@@ -132,6 +150,7 @@ export const accessPassCardStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.3)',
     borderRadius: 2,
   },
+<<<<<<< HEAD
   decoBar: {
     position: 'absolute',
     bottom: 30,
@@ -162,5 +181,19 @@ export const accessPassCardStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
+=======
+  watermark: {
+    position: 'absolute',
+    bottom: -20,
+    right: -20,
+    transform: [{ rotate: '-15deg' }],
+  },
+  shine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: 100, // Shine width
+>>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   },
 });

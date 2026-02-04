@@ -21,9 +21,11 @@ import { findIdPwModalStyles as styles } from '@/styles/components/auth/findIdPw
 interface FindIdPwModalProps {
   visible: boolean;
   onClose: () => void;
+  onPasswordReset?: () => void;
 }
 
-export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) {
+export default function FindIdPwModal({ visible, onClose, onPasswordReset }: FindIdPwModalProps) {
+  const [activeTab, setActiveTab] = useState<'id' | 'password'>('id');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -34,18 +36,29 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
       return;
     }
 
-    try {
-      setIsLoading(true);
-      const response = await findId({ name, phoneNumber: phone });
-      if (isSuccess(response)) {
-        Alert.alert('아이디 찾기 결과', `등록된 이메일: ${response.data?.emailMasked || ''}`);
-      } else {
-        Alert.alert('아이디 찾기 실패', response.message || '아이디 찾기에 실패했습니다.');
+    if (activeTab === 'id') {
+      try {
+        setIsLoading(true);
+        const response = await findId({ name, phoneNumber: phone });
+        if (isSuccess(response)) {
+          Alert.alert('아이디 찾기 결과', `등록된 이메일: ${response.data?.emailMasked || ''}`);
+        } else {
+          Alert.alert('아이디 찾기 실패', response.message || '아이디 찾기에 실패했습니다.');
+        }
+      } catch (error: any) {
+        Alert.alert('아이디 찾기 실패', error?.message || '아이디 찾기 중 오류가 발생했습니다.');
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error: any) {
-      Alert.alert('아이디 찾기 실패', error?.message || '아이디 찾기 중 오류가 발생했습니다.');
-    } finally {
-      setIsLoading(false);
+      return;
+    }
+
+    // 비밀번호 재설정은 전용 화면으로 이동
+    onClose();
+    if (onPasswordReset) {
+      onPasswordReset();
+    } else {
+      Alert.alert('비밀번호 재설정', '비밀번호 재설정 화면으로 이동할 수 없습니다.');
     }
   };
 
@@ -63,9 +76,25 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
         <View style={styles.modalContainer}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>아이디 찾기</Text>
+            <Text style={styles.headerTitle}>아이디/비밀번호 찾기</Text>
             <TouchableOpacity onPress={onClose}>
               <Ionicons name="close" size={24} color="#9CA3AF" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Tabs */}
+          <View style={styles.tabContainer}>
+            <TouchableOpacity 
+              style={[styles.tabButton, activeTab === 'id' && styles.activeTab]}
+              onPress={() => setActiveTab('id')}
+            >
+              <Text style={[styles.tabButtonText, activeTab === 'id' && styles.activeTabText]}>아이디 찾기</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.tabButton, activeTab === 'password' && styles.activeTab]}
+              onPress={() => setActiveTab('password')}
+            >
+              <Text style={[styles.tabButtonText, activeTab === 'password' && styles.activeTabText]}>비밀번호 재설정</Text>
             </TouchableOpacity>
           </View>
           
@@ -100,7 +129,10 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
 
              {/* Info Text */}
             <Text style={styles.infoText}>
-              가입 시 등록한 이름과 전화번호를 입력하면 등록된 이메일을 알려드립니다.
+              {activeTab === 'id' 
+                ? '가입 시 등록한 이름과 전화번호를 입력하면 인증번호를 보내드립니다.'
+                : '가입 시 등록한 이름과 전화번호를 입력하면 비밀번호를 재설정할 수 있습니다.'
+              }
             </Text>
 
             {/* Submit Button */}
@@ -112,7 +144,7 @@ export default function FindIdPwModal({ visible, onClose }: FindIdPwModalProps) 
                 style={styles.gradient}
               >
                 <Text style={styles.submitButtonText}>
-                  {isLoading ? '처리 중...' : '아이디 찾기'}
+                  {isLoading ? '처리 중...' : (activeTab === 'id' ? '아이디 찾기' : '비밀번호 재설정')}
                 </Text>
               </LinearGradient>
             </TouchableOpacity>

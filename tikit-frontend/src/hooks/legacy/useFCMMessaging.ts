@@ -24,11 +24,11 @@ export function useFCMMessaging(
       console.warn('[FCM] ⚠️ 접근 토큰 없음, 동기화 불가');
       return null;
     }
-    
+
     try {
       console.log('[FCM] 📥 서버에서 최신 명함 목록 동기화 중... (토큰:', options.accessToken.substring(0, 20) + '...' + ')');
       const result = await fetchWalletCards(options.accessToken);
-      
+
       if (isSuccess(result)) {
         const newCards = result.data.cards;
         console.log('[FCM] ✅ 명함 목록 동기화 완료:');

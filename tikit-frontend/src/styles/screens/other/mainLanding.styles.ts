@@ -81,8 +81,8 @@ export const mainLandingStyles = StyleSheet.create({
         color: '#6B7280',
     },
     loginButton: {
-        marginTop: 8,
-        marginBottom: 16,
+        marginTop: 36,
+        marginBottom: 0,
         borderRadius: 12,
         overflow: 'hidden',
         elevation: 4,
@@ -213,7 +213,7 @@ export const mainLandingStyles = StyleSheet.create({
     },
     form: {
         width: '100%',
-        marginBottom: 32,
+        marginBottom: 20,
     },
     primaryButton: {
         backgroundColor: '#6B4EFF',
