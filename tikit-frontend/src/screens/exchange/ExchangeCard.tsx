@@ -4,10 +4,13 @@ import {
   Text,
   PanResponder,
   Animated,
+  Easing,
+  Image,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { MyCardSummary } from '@/types/mycard';
+import { getCardDesign } from '@/utils/cardDesign';
 import { exchangeCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/shared/exchangeCard.styles';
 
 interface ExchangeCardProps {
@@ -24,9 +27,10 @@ export function ExchangeCard({
   isReady,
   onCardClick,
   onCardChange,
-}: ExchangeCardProps) {
-  const [currentIndex, setCurrentIndex] = React.useState(0);
-  const currentIndexRef = useRef(0); // 최신 값을 유지하기 위한 ref
+  initialIndex = 0, // 초기 인덱스 prop 추가
+}: ExchangeCardProps & { initialIndex?: number }) { // 타입 확장
+  const [currentIndex, setCurrentIndex] = React.useState(initialIndex);
+  const currentIndexRef = useRef(initialIndex);
   const position = useRef(new Animated.ValueXY()).current;
 
   // 반짝이 효과 (react-native Animated 사용)
@@ -35,21 +39,53 @@ export function ExchangeCard({
   // 텍스트 pulse 애니메이션
   const pulseScale = useRef(new Animated.Value(1)).current;
 
-  const currentCard = cards[currentIndex] || {};
-  const displayName = currentCard.nickname || '명함을 만들어주세요';
-  const displayCompany = currentCard.organization || '회사명';
-  const displayPosition = currentCard.position || '직책';
-  const displayTags = ['Developer', 'PM'];
+  // 슬롯 반짝임 애니메이션
+  const slotOpacity = useRef(new Animated.Value(0.5)).current;
 
-  const getGradientColors = (designType?: string): string[] => {
-    switch (designType) {
-      case 'blue': return ['#6366F1', '#8B5CF6'];
-      case 'green': return ['#10B981', '#3B82F6'];
-      case 'red': return ['#EF4444', '#F97316'];
-      case 'brown': return ['#92400E', '#DC2626'];
-      case 'purple': return ['#7C3AED', '#EC4899'];
-      default: return ['#6366F1', '#8B5CF6'];
-    }
+  // 타입 호환성을 위한 로컬 타입 정의
+  type FlexibleCard = Partial<MyCardSummary> & {
+    name?: string;
+    company?: string;
+    phone?: string;
+    email?: string;
+  };
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.delay(2000), // 잠시 대기
+        Animated.timing(slotOpacity, {
+          toValue: 1.0, // 밝아짐
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slotOpacity, {
+          toValue: 0.5, // 다시 희미해짐
+          duration: 1200,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, [currentIndex]);
+
+  const currentCard = (cards[currentIndex] || {}) as FlexibleCard;
+  const displayName = currentCard.nickname || currentCard.name || '명함을 만들어주세요';
+  const displayCompany = currentCard.organization || currentCard.company || '회사명';
+  const displayPosition = currentCard.position || '직책';
+  // const displayTags = ['Developer', 'PM']; // 제거
+
+  // 데이터 정리 (MyCardDetail과 동일하게)
+  const displayData = {
+    name: currentCard.nickname || currentCard.name || '이름 없음',
+    company: currentCard.organization || currentCard.company || '소속 없음',
+    position: currentCard.position || '직책 없음',
+    email: currentCard.cardEmail || currentCard.email || '',
+    phone: currentCard.personPhone || currentCard.phone || '',
+  };
+
+  const getGradientColors = (designType?: string | number): string[] => {
+    const design = getCardDesign(designType);
+    return design.gradient || [design.bg, design.bg];
   };
 
   const hexToRgba = (hex: string, alpha: number) => {
@@ -63,7 +99,7 @@ export function ExchangeCard({
 
   const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-  const gradientColors = getGradientColors(currentCard.cardType);
+  const gradientColors = getGradientColors(currentCard.designTemplate ?? currentCard.cardType);
   const primaryColor = gradientColors[0];
 
   useEffect(() => {
@@ -71,14 +107,21 @@ export function ExchangeCard({
   }, [currentIndex]);
 
   useEffect(() => {
-    Animated.loop(
-      Animated.timing(shineX, {
-        toValue: CARD_WIDTH * 2,
-        duration: 2500,
-        useNativeDriver: true,
-      })
-    ).start();
-  }, []);
+    shineX.setValue(-CARD_WIDTH);
+    const shineLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shineX, {
+          toValue: CARD_WIDTH * 2,
+          duration: 2500,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+        Animated.delay(2000),
+      ])
+    );
+    shineLoop.start();
+    return () => shineLoop.stop();
+  }, [currentIndex]);
 
   // 텍스트 커졌다 작아졌다 애니메이션
   useEffect(() => {
@@ -190,7 +233,7 @@ export function ExchangeCard({
   // 명함이 없을 때 빈 카드 표시
   if (!cards || cards.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { flex: 1, justifyContent: 'center', marginTop: 0, paddingBottom: 60 }]}>
         <View style={[styles.cardWrapper, { justifyContent: 'center', alignItems: 'center' }]}>
           <LinearGradient
             colors={['#6366F1', '#8B5CF6']}
@@ -199,12 +242,24 @@ export function ExchangeCard({
             style={styles.cardGradient}
           >
             <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
-              <Feather name="credit-card" size={64} color="rgba(255,255,255,0.5)" />
-              <Text style={{ color: '#fff', fontSize: 18, fontWeight: '600', marginTop: 20 }}>
+              <View style={{
+                width: 100,
+                height: 100,
+                borderRadius: 30,
+                backgroundColor: 'rgba(255,255,255,0.2)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 24,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.3)'
+              }}>
+                <Feather name="credit-card" size={48} color="#fff" />
+              </View>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.5 }}>
                 명함을 만들어주세요
               </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, marginTop: 8 }}>
-                우측 상단 메뉴에서 명함 생성
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 15, marginTop: 8, fontWeight: '500' }}>
+                내 명함 메뉴에서 명함 생성
               </Text>
             </View>
           </LinearGradient>
@@ -214,22 +269,45 @@ export function ExchangeCard({
   }
 
   return (
-    <View style={styles.container}>
-      {/* 안내 배너 - 헤더에서 내려오는 느낌 */}
-      {!isReady && (
-        <View style={styles.guideContainer}>
-          <LinearGradient
-            colors={[hexToRgba(primaryColor, 0.18), hexToRgba(primaryColor, 0.06), 'transparent']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.guideBanner}
-          >
-            <Animated.Text style={[styles.guideBannerText, { transform: [{ scale: pulseScale }] }]}>
-              위로 올려서 교환
-            </Animated.Text>
-          </LinearGradient>
-        </View>
-      )}
+    <View style={[styles.container, { marginTop: 60 }]}>
+      {/* Wallet Slot (Translucent Pocket) */}
+      <Animated.View style={{
+        position: 'absolute',
+        top: -40,
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        zIndex: 20,
+        pointerEvents: 'none', // 터치 이벤트 통과
+        opacity: slotOpacity, // 반짝임 적용
+      }}>
+        <LinearGradient
+          colors={['rgba(255,255,255,0.45)', 'rgba(255,255,255,0.05)']}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={{
+            width: CARD_WIDTH + 14,
+            height: 120,
+            borderBottomLeftRadius: 32,
+            borderBottomRightRadius: 32,
+            borderWidth: 1.5,
+            borderColor: 'rgba(255,255,255,0.3)',
+            borderTopWidth: 0,
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            paddingBottom: 24,
+            shadowColor: "#fff",
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.2,
+            shadowRadius: 15,
+          }}
+        >
+            <View style={{ alignItems: 'center' }}>
+                <Feather name="repeat" size={22} color="#fff" style={{ marginBottom: 6 }} />
+                <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', letterSpacing: 2 }}>EXCHANGE</Text>
+            </View>
+        </LinearGradient>
+      </Animated.View>
 
       {/* 2. 카드 영역 */}
       <Animated.View
@@ -240,6 +318,7 @@ export function ExchangeCard({
           { 
             shadowColor: primaryColor,
             transform: position.getTranslateTransform(),
+            zIndex: 10, 
           },
         ]}
       >
@@ -249,40 +328,103 @@ export function ExchangeCard({
             end={{ x: 1, y: 1 }}
             style={styles.cardGradient}
           >
-            {/* 상단: 프로필 & 로고 */}
-            <View style={styles.header}>
-              <View style={styles.profileCircle}>
-                <Feather name="user" size={48} color="#fff" />
+            {/* 좌측 상단: Tikit 이미지 로고 */}
+            <View style={{ position: 'absolute', top: 52, right: 172, opacity: 0.6 }}>
+              <Image 
+                source={require('../../assets/tikit_logo_card1.png')}
+                style={{ width: 200, height: 200, resizeMode: 'contain' }}
+              />
+            </View>
+
+            {/* 우측 상단: Tikit 로고 */}
+            <View style={{ position: 'absolute', top: 100, right: 32, alignItems: 'flex-end', opacity: 0.9 }}>
+              <Text style={{ 
+                color: '#fff', 
+                fontSize: 32, 
+                fontWeight: '900', 
+                letterSpacing: 3,
+                textShadowColor: 'rgba(0,0,0,0.2)',
+                textShadowOffset: { width: 0, height: 2 },
+                textShadowRadius: 4,
+              }}>TIKIT</Text>
+              <Text style={{ 
+                color: 'rgba(255,255,255,0.85)', 
+                fontSize: 13, 
+                fontWeight: '500', 
+                letterSpacing: 2, 
+                marginTop: 2,
+                fontStyle: 'italic'
+              }}>Smart Card</Text>
+            </View>
+
+            {/* 명함 정보 (Big Font) */}
+            <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}>
+              <Text 
+                adjustsFontSizeToFit
+                numberOfLines={1}
+                style={{ 
+                  color: '#fff', 
+                  fontSize: 52, // Much larger
+                  fontWeight: '800', 
+                  marginBottom: 16, 
+                  letterSpacing: -1.5,
+                  // lineHeight: 60 // 제거 (adjustsFontSizeToFit 충돌 방지)
+              }}>
+                {displayData.name}
+              </Text>
+              
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                  {displayData.position ? (
+                    <>
+                        <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.95)', fontWeight: '600', marginRight: 10 }}>
+                            {displayData.position}
+                        </Text>
+                        <View style={{ width: 1.5, height: 16, backgroundColor: 'rgba(255,255,255,0.5)', marginRight: 10 }} />
+                    </>
+                  ) : null}
+                  <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>
+                    {displayData.company}
+                  </Text>
               </View>
-              <View style={styles.logoBox}>
-                <Text style={styles.logoTitle}>TIKIT</Text>
-                <Text style={styles.logoSub}>Smart Card</Text>
+
+              {/* 상세 정보 */}
+              <View style={{ 
+                  marginTop: 24, 
+                  paddingTop: 24, 
+                  borderTopWidth: 1, 
+                  borderTopColor: 'rgba(255,255,255,0.15)' 
+              }}>
+                  {displayData.phone ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+                          <View style={{ 
+                              width: 32, height: 32, borderRadius: 16, 
+                              backgroundColor: 'rgba(255,255,255,0.1)', 
+                              alignItems: 'center', justifyContent: 'center', 
+                              marginRight: 12 
+                          }}>
+                             <Feather name="smartphone" size={16} color="#fff" />
+                          </View>
+                          <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500' }}>{displayData.phone}</Text>
+                      </View>
+                  ) : null}
+                  
+                  {displayData.email ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <View style={{ 
+                              width: 32, height: 32, borderRadius: 16, 
+                              backgroundColor: 'rgba(255,255,255,0.1)', 
+                              alignItems: 'center', justifyContent: 'center', 
+                              marginRight: 12 
+                          }}>
+                             <Feather name="mail" size={16} color="#fff" />
+                          </View>
+                          <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500' }}>{displayData.email}</Text>
+                      </View>
+                  ) : null}
               </View>
             </View>
 
-            {/* 중단: 이름 & 태그 */}
-            <View style={styles.body}>
-              <Text style={styles.nameText}>{displayName}</Text>
-              <View style={styles.tagRow}>
-                {displayTags.map((tag, i) => (
-                  <Text key={i} style={styles.tagText}>#{tag}</Text>
-                ))}
-              </View>
-            </View>
-
-            {/* 하단: 회사 정보 */}
-            <View style={styles.footer}>
-              <View style={styles.companyRow}>
-                <Feather name="briefcase" size={20} color="rgba(255,255,255,0.9)" />
-                <Text style={styles.companyText}>{displayCompany}</Text>
-              </View>
-              <Text style={styles.positionText}>{displayPosition}</Text>
-            </View>
-
-            {/* 디자인 데코레이션 (왼쪽 하단 바) */}
-            <View style={styles.decoBar} />
-
-            {/* 반짝이 효과 */}
+            {/* 반짝이 효과 복구 */}
             <Animated.View
               style={[
                 styles.shine,
@@ -290,7 +432,13 @@ export function ExchangeCard({
               ]}
             >
               <LinearGradient
-                colors={['transparent', 'rgba(255,255,255,0.4)', 'transparent']}
+                colors={[
+                  'transparent',
+                  'rgba(255,255,255,0.1)',
+                  'rgba(255,255,255,0.6)',
+                  'rgba(255,255,255,0.1)',
+                  'transparent',
+                ]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={{ flex: 1 }}

@@ -50,6 +50,8 @@ interface Props {
   onLogout?: () => Promise<boolean>;
   onRefreshMyCards?: () => void;
   activeTab?: 'card' | 'pass';
+  onActiveCardIndexChange?: (index: number) => void;
+  initialActiveIndex?: number;
 }
 
 const styles = appStyles;
@@ -67,11 +69,13 @@ export default function ExchangeFlow({
   onLogout,
   onRefreshMyCards,
   activeTab = 'card',
+  onActiveCardIndexChange,
+  initialActiveIndex = 0,
 }: Props): React.JSX.Element {
 
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
-  const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
+  const [activeMyCardIndex, setActiveMyCardIndex] = useState(initialActiveIndex);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
@@ -91,11 +95,15 @@ export default function ExchangeFlow({
     }
   );
 
+  // [BugFix] myCards가 비어있을 때 무한 재조회를 유발하는 코드를 제거함.
+  // 데이터 로딩은 useMyCards 훅에서 담당해야 함.
+  /*
   useEffect(() => {
     if (accessToken && (!myCards || myCards.length === 0)) {
       onRefreshMyCards?.();
     }
   }, [accessToken, myCards, onRefreshMyCards]);
+  */
 
   const deriveMyToken = (card: Partial<MyCardSummary> | undefined): string => {
     // Format: "userId:cardId" for NFC exchange(NFC 태깅을 했을때 HCE쪽 교환 토큰)
@@ -260,6 +268,7 @@ export default function ExchangeFlow({
       <View style={eStyles.content}>
         {activeTab === 'card' ? (
           <ExchangeCard
+            initialIndex={activeMyCardIndex}
             cards={myCards}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
@@ -275,7 +284,10 @@ export default function ExchangeFlow({
             }}
             isReady={isStompConnected || fcmReady}
             onCardClick={(index) => onSelectMyCard(index)}
-            onCardChange={setActiveMyCardIndex}
+            onCardChange={(index) => {
+              setActiveMyCardIndex(index);
+              onActiveCardIndexChange?.(index);
+            }}
           />
         ) : (
           <AccessPassCard

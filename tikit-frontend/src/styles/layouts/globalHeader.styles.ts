@@ -3,17 +3,18 @@ import { StyleSheet, Platform } from 'react-native';
 export const globalHeaderStyles = StyleSheet.create({
   safeArea: {
     backgroundColor: '#000000',
-    paddingTop: Platform.OS === 'android' ? 10 : 0,
+    paddingTop: Platform.OS === 'android' ? 30 : 0,
+    marginBottom: 12, // 헤더 밑에 여유 공간 추가
   },
   header: {
-    height: 60,
+    height: 50,
     backgroundColor: '#000000',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#1F2937',
+    borderBottomColor: 'rgba(255, 255, 255, 0.25)', // 경계선 가시성 증가 (감성있는 밝기)
     zIndex: 200,
   },
   headerLeft: {
@@ -60,10 +61,11 @@ export const globalHeaderStyles = StyleSheet.create({
   toggleContainer: {
     flexDirection: 'row',
     backgroundColor: '#1F2937',
-    borderRadius: 16,
-    padding: 3,
-    width: 140,
-    height: 32,
+    borderRadius: 20,
+    padding: 4,
+    width: 160, // 너비 복구
+    height: 40, // 높이 복구
+    marginBottom: 6, // 위치를 위로 조금 올림 (하단 경계선과 거리 확보)
   },
   toggleButton: {
     flex: 1,

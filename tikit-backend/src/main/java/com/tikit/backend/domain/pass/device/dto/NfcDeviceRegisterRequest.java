@@ -4,6 +4,7 @@ package com.tikit.backend.domain.pass.device.dto;
 import com.tikit.backend.domain.pass.device.entity.NfcDeviceStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * NFC 장비 등록 요청 DTO
@@ -14,10 +15,15 @@ public record NfcDeviceRegisterRequest(
         @NotBlank
         String name,
 
-        @Schema(description = "기기 고유 식별값(deviceUid)", example = "DEVICE-UID-XYZ", requiredMode =
-                Schema.RequiredMode.REQUIRED)
+        @Schema(description = "기기 고유 식별값(deviceUid)", example = "ESP32-UID-XYZ",
+                requiredMode = Schema.RequiredMode.REQUIRED)
         @NotBlank
         String deviceUid,
+
+        @Schema(description = "소유자 카드 ID (등록자가 직접 선택)", example = "1001",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull
+        Long ownerCardId,
 
         @Schema(description = "기기 위치명", example = "본관 1층 로비")
         String locationName,

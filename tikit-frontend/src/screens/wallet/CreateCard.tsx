@@ -20,7 +20,7 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
   const [position, setPosition] = useState(initialData?.position || '');
   const [email, setEmail] = useState(initialData?.cardEmail || userInfo?.email || '');
   const [phone, setPhone] = useState(initialData?.personPhone || userInfo?.phoneNumber || '');
-  const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'blue');
+  const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'game');
 
   const handleSave = () => {
     if (!name) {

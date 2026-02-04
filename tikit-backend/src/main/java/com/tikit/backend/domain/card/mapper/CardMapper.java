@@ -63,6 +63,7 @@ public final class CardMapper {
                 card.getPosition(),
                 card.getOrganization(),
                 card.getProfileImageUrl(),
+                card.getDesignTemplate(),
                 isMainCard,
                 card.getIsPublic() != null && card.getIsPublic()
         );

@@ -34,6 +34,9 @@ public record MyCardSummary(
         @Schema(description = "프로필 이미지 URL", example = "https://.../profile.png")
         String profileImageUrl,
 
+        @Schema(description = "디자인 템플릿 ID", example = "1")
+        Integer designTemplate,
+
         @Schema(description = "대표(메인) 명함 여부", example = "true")
         boolean isMainCard,
 
