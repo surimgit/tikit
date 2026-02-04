@@ -46,7 +46,7 @@ pipeline {
                                 sh 'cp $ENV_FILE .env'
                                 
                                 // AI 서비스만 독립적으로 재빌드 & 배포
-                                sh 'docker compose -f docker-compose.dev.yml up -d --build ai-service-dev'
+                                sh 'docker-compose -f docker-compose.dev.yml up -d --build ai-service-dev'
                                 
                                 echo "✅ AI Service Deployed Successfully"
                             } catch (Exception e) {
