@@ -9,8 +9,9 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
+    Image,
 } from 'react-native';
-import { getChatMessages, sendChatMessage } from '@/services/chat';
+import { chatApi } from '@/api/chatApi';
 import { getAccessToken } from '@/auth/tokenStorage';
 import { Client } from '@stomp/stompjs';
 import * as ImagePicker from 'expo-image-picker';
@@ -234,8 +235,8 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
                                 msg.type === 'SYSTEM'
                                     ? styles.systemMessage
                                     : msg.isMe
-                                      ? styles.myMessage
-                                      : styles.theirMessage,
+                                        ? styles.myMessage
+                                        : styles.theirMessage,
                             ]}
                         >
                             {msg.type === 'SYSTEM' ? (
