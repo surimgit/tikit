@@ -2,21 +2,12 @@ import { StyleSheet, Platform } from 'react-native';
 
 export const globalHeaderStyles = StyleSheet.create({
   safeArea: {
-<<<<<<< HEAD
-    backgroundColor: '#111827',
-    paddingTop: Platform.OS === 'android' ? 30 : 0,
-  },
-  header: {
-    height: 56,
-    backgroundColor: '#111827',
-=======
     backgroundColor: '#000000',
     paddingTop: Platform.OS === 'android' ? 10 : 0,
   },
   header: {
     height: 60,
     backgroundColor: '#000000',
->>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -26,19 +17,11 @@ export const globalHeaderStyles = StyleSheet.create({
     zIndex: 200,
   },
   headerLeft: {
-<<<<<<< HEAD
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
-=======
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
->>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   },
   headerCenter: {
     flex: 1,
@@ -51,19 +34,11 @@ export const globalHeaderStyles = StyleSheet.create({
     fontWeight: '700',
   },
   headerRight: {
-<<<<<<< HEAD
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
-=======
     width: 36,
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 18,
->>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   },
   badge: {
     position: 'absolute',
@@ -85,27 +60,16 @@ export const globalHeaderStyles = StyleSheet.create({
   toggleContainer: {
     flexDirection: 'row',
     backgroundColor: '#1F2937',
-<<<<<<< HEAD
-    borderRadius: 20,
-    padding: 4,
-    width: 160,
-    height: 40,
-=======
     borderRadius: 16,
     padding: 3,
     width: 140,
     height: 32,
->>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   },
   toggleButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-<<<<<<< HEAD
-    borderRadius: 16,
-=======
     borderRadius: 13,
->>>>>>> 1847d698df99eea6849b079eb748805d35af6aab
   },
   activeToggleCard: {
     backgroundColor: '#8B5CF6',
