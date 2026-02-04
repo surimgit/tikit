@@ -109,6 +109,7 @@ public class ChatService {
                     .name(room.getName())
                     .unreadCount(unreadCount)
                     .lastMessage(lastContent)
+                    .lastMessageTime(lastMsg != null ? lastMsg.getCreatedAt() : null) // 시간 설정 추가
                     .build();
         }).toList();
     }
