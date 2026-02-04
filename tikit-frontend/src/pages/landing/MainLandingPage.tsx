@@ -126,7 +126,11 @@ export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, 
             </View>
             <View style={styles.footer}>
               <TouchableOpacity onPress={onFindId}>
-                <Text style={styles.footerLink}>아이디/비밀번호 찾기</Text>
+                <Text style={styles.footerLink}>아이디 찾기</Text>
+              </TouchableOpacity>
+              <Text style={styles.footerDivider}>|</Text>
+              <TouchableOpacity onPress={onPasswordReset}>
+                <Text style={styles.footerLink}>비밀번호 재설정</Text>
               </TouchableOpacity>
               <Text style={styles.footerDivider}>|</Text>
               <TouchableOpacity onPress={onSignup}>
