@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, Text, ScrollView } from 'react-native';
-import { appStyles } from '@/styles/app.styles';
+import { appStyles } from '@/styles/components/app.styles';
 import { UserInfo } from '@/hooks/legacy/useAuth';
 import { Ionicons } from '@expo/vector-icons';
 

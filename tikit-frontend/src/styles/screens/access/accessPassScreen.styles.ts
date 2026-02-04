@@ -3,8 +3,8 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.85;
-const CARD_HEIGHT = CARD_WIDTH * 1.58;
+export const CARD_WIDTH = width * 0.88;
+export const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
 export const accessPassScreenStyles = StyleSheet.create({
   container: {
@@ -14,8 +14,23 @@ export const accessPassScreenStyles = StyleSheet.create({
   },
   guideContainer: {
     alignItems: 'center',
-    marginBottom: 20,
-    gap: 6,
+    marginTop: -10,
+    marginBottom: 16,
+  },
+  guideBanner: {
+    width: CARD_WIDTH + 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 18,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  guideBannerText: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   guideLine: {
     width: 2,
@@ -31,18 +46,18 @@ export const accessPassScreenStyles = StyleSheet.create({
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    // 그림자 효과 (은색 톤)
     shadowColor: '#9CA3AF',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.6,
+    shadowRadius: 30,
+    elevation: 16,
   },
   cardGradient: {
     flex: 1,
     borderRadius: 32, // 더 둥글게
     padding: 28,
     justifyContent: 'space-between',
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
@@ -82,9 +97,14 @@ export const accessPassScreenStyles = StyleSheet.create({
     marginBottom: 10,
     letterSpacing: -0.5,
   },
-  subtitle: {
-    fontSize: 18,
-    color: '#4B5563',
+  tagRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  tagText: {
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '500',
   },
   footer: {
     marginBottom: 30,
@@ -113,5 +133,12 @@ export const accessPassScreenStyles = StyleSheet.create({
     height: 4,
     backgroundColor: 'rgba(0,0,0,0.2)',
     borderRadius: 2,
+  },
+  shine: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 120,
+    zIndex: 20,
   },
 });

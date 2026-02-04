@@ -24,10 +24,23 @@ export function useNotifications(initial?: NotificationItem[], opts?: Options): 
   };
 
   const refresh = async (): Promise<void> => {
-    if (!opts?.isLoggedIn || !opts?.accessToken) return;
-    const result = await getNotifications(opts.accessToken);
-    if (isSuccess(result)) {
-      setNotifications(result.data.items);
+    if (!opts?.isLoggedIn || !opts?.accessToken) {
+      console.log('[알림] 로그인 안됨 또는 토큰 없음, refresh 스킵');
+      return;
+    }
+    console.log('[알림] API 호출 시작...');
+    try {
+      const result = await getNotifications(opts.accessToken);
+      console.log('[알림] API 응답:', result);
+      
+      if (isSuccess(result)) {
+        console.log('[알림] ✅ 성공:', result.data.items.length, '개');
+        setNotifications(result.data.items);
+      } else {
+        console.error('[알림] ❌ 실패:', result.message);
+      }
+    } catch (error) {
+      console.error('[알림] ❌ 에러:', error);
     }
   };
 

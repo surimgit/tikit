@@ -8,7 +8,7 @@ import {
 } from '@/services/notification';
 import { isSuccess } from '@/utils/http';
 import type { NotificationItem, NotificationDetailResponse } from '@/types/notification';
-import { NotificationCenterStyles as styles } from '@/styles/notificationCenter.styles';
+import { NotificationCenterStyles as styles } from '@/styles/components/notifications/notificationCenter.styles';
 
 interface NotificationPageProps {
   accessToken: string | null;

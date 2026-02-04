@@ -1,155 +1,153 @@
 // 공통 API 호출 유틸리티 (axios 기반)
-// React Native 환경에서 Node 번들 사용 방지: browser 번들 직접 import
-import type { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from "axios";
-import axios from "axios/dist/browser/axios.cjs";
-import { API_BASE_URL } from "@/config/api";
-import type { ApiResponse, ErrorResponse, ErrorFieldError } from "@/types/api";
+import type { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+// @ts-ignore
+import axios from "axios/dist/axios.min.js";
+import { API_BASE_URL } from '@/config/api';
+import type { ApiResponse, ErrorResponse, ErrorFieldError } from '@/types/api';
 
 // API 결과 타입 (타입 가드 가능)
-export type ApiResult<T> = 
-  | { success: true; code: 'SU'; message: string; data: T }
-  | { success: false; code: string; message: string; errors?: ErrorFieldError[] };
+export type ApiResult<T> =
+    | { success: true; code: 'SU'; message: string; data: T }
+    | { success: false; code: string; message: string; errors?: ErrorFieldError[] };
 
 // 타입 가드 함수
 export function isSuccess<T>(result: ApiResult<T>): result is { success: true; code: 'SU'; message: string; data: T } {
-  return result.success === true;
+    return result.success === true;
 }
 
-export function isError<T>(result: ApiResult<T>): result is { success: false; code: string; message: string; errors?: ErrorFieldError[] } {
-  return result.success === false;
+export function isError<T>(
+    result: ApiResult<T>,
+): result is { success: false; code: string; message: string; errors?: ErrorFieldError[] } {
+    return result.success === false;
 }
 
 // axios 인스턴스 생성
 const apiClient: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 30000,
-  headers: {
-    "Content-Type": "application/json",
-  },
+    baseURL: API_BASE_URL,
+    timeout: 30000,
+    headers: {
+        'Content-Type': 'application/json',
+    },
 });
 
 // 요청 인터셉터
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
+    (config: InternalAxiosRequestConfig) => {
+        return config;
+    },
+    (error) => {
+        return Promise.reject(error);
+    },
 );
 
 // 응답 인터셉터 - ApiResponse<T> 래핑 해제
 apiClient.interceptors.response.use(
-  (response) => {
-    // 204 No Content
-    if (response.status === 204) {
-      return response;
-    }
+    (response) => {
+        // 204 No Content
+        if (response.status === 204) {
+            return response;
+        }
 
-    // ApiResponse<T> 형식이면 data만 추출
-    const data = response.data;
-    if (data && typeof data === "object" && "code" in data && "message" in data) {
-      if (data.code === "SU") {
-        response.data = data.data; // data 필드만 추출
-      }
-    }
-    
-    return response;
-  },
-  (error: AxiosError) => {
-    // 네트워크 에러
-    if (!error.response) {
-      const errorResponse: ErrorResponse = {
-        code: "NETWORK_ERROR",
-        message: error.message || "네트워크 오류가 발생했습니다.",
-      };
-      return Promise.reject(errorResponse);
-    }
+        // ApiResponse<T> 형식이면 data만 추출
+        const data = response.data;
+        if (data && typeof data === 'object' && 'code' in data && 'message' in data) {
+            if (data.code === 'SU') {
+                response.data = data.data; // data 필드만 추출
+            }
+        }
 
-    // HTTP 에러 응답
-    const responseData = error.response.data;
-    
-    // ErrorResponse 형식이면 그대로 전달
-    if (responseData && typeof responseData === "object" && "code" in responseData && "message" in responseData) {
-      return Promise.reject(responseData as ErrorResponse);
-    }
+        return response;
+    },
+    (error: AxiosError) => {
+        // 네트워크 에러
+        if (!error.response) {
+            const errorResponse: ErrorResponse = {
+                code: 'NETWORK_ERROR',
+                message: error.message || '네트워크 오류가 발생했습니다.',
+            };
+            return Promise.reject(errorResponse);
+        }
 
-    // 일반 에러
-    const errorResponse: ErrorResponse = {
-      code: `HTTP_${error.response.status}`,
-      message: (responseData as any)?.message || `HTTP 오류: ${error.response.status}`,
-    };
-    return Promise.reject(errorResponse);
-  }
+        // HTTP 에러 응답
+        const responseData = error.response.data;
+
+        // ErrorResponse 형식이면 그대로 전달
+        if (responseData && typeof responseData === 'object' && 'code' in responseData && 'message' in responseData) {
+            return Promise.reject(responseData as ErrorResponse);
+        }
+
+        // 일반 에러
+        const errorResponse: ErrorResponse = {
+            code: `HTTP_${error.response.status}`,
+            message: (responseData as any)?.message || `HTTP 오류: ${error.response.status}`,
+        };
+        return Promise.reject(errorResponse);
+    },
 );
 
 // 편의 함수들
 export const api = {
-  get: <T = any>(url: string, config?: AxiosRequestConfig) => 
-    apiClient.get<T>(url, config).then(res => res.data),
-  
-  post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.post<T>(url, data, config).then(res => res.data),
-  
-  put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.put<T>(url, data, config).then(res => res.data),
-  
-  patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.patch<T>(url, data, config).then(res => res.data),
-  
-  delete: <T = any>(url: string, config?: AxiosRequestConfig) => 
-    apiClient.delete<T>(url, config).then(res => res.data),
+    get: <T = any>(url: string, config?: AxiosRequestConfig) => apiClient.get<T>(url, config).then((res) => res.data),
+
+    post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) =>
+        apiClient.post<T>(url, data, config).then((res) => res.data),
+
+    put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) =>
+        apiClient.put<T>(url, data, config).then((res) => res.data),
+
+    patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) =>
+        apiClient.patch<T>(url, data, config).then((res) => res.data),
+
+    delete: <T = any>(url: string, config?: AxiosRequestConfig) =>
+        apiClient.delete<T>(url, config).then((res) => res.data),
 };
 
 // 기존 apiFetch 호환성 유지 (하위 호환)
 type ApiFetchOptions = {
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  accessToken?: string;
-  body?: any;
-  params?: Record<string, any>;
-  headers?: Record<string, string>;
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    accessToken?: string;
+    body?: any;
+    params?: Record<string, any>;
+    headers?: Record<string, string>;
 };
 
-export async function apiFetch<T>(
-  path: string,
-  opts: ApiFetchOptions = {}
-): Promise<ApiResult<T>> {
-  const { method = "GET", accessToken, body, params, headers = {} } = opts;
+export async function apiFetch<T>(path: string, opts: ApiFetchOptions = {}): Promise<ApiResult<T>> {
+    const { method = 'GET', accessToken, body, params, headers = {} } = opts;
 
-  const config: AxiosRequestConfig = {
-    method,
-    url: path,
-    params,
-    data: body,
-    headers: {
-      ...headers,
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-  };
-
-  console.log(`[API] ${method} ${path}`, { body, params, hasToken: !!accessToken });
-
-  try {
-    const response = await apiClient.request<T>(config);
-    console.log(`[API] ✅ 응답 ${response.status}:`, response.data);
-    
-    return {
-      success: true,
-      code: "SU",
-      message: "성공",
-      data: response.data,
+    const config: AxiosRequestConfig = {
+        method,
+        url: path,
+        params,
+        data: body,
+        headers: {
+            ...headers,
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
     };
-  } catch (error) {
-    // 인터셉터에서 ErrorResponse로 변환됨
-    const err = error as ErrorResponse;
-    console.error(`[API] ❌ 에러:`, err);
-    return {
-      success: false,
-      code: err.code || "UNKNOWN_ERROR",
-      message: err.message || "알 수 없는 오류",
-      errors: err.errors,
-    };
-  }
+
+    console.log(`[API] ${method} ${path}`, { body, params, hasToken: !!accessToken });
+
+    try {
+        const response = await apiClient.request<T>(config);
+        console.log(`[API] ✅ 응답 ${response.status}:`, response.data);
+
+        return {
+            success: true,
+            code: 'SU',
+            message: '성공',
+            data: response.data,
+        };
+    } catch (error) {
+        // 인터셉터에서 ErrorResponse로 변환됨
+        const err = error as ErrorResponse;
+        console.error(`[API] ❌ 에러:`, err);
+        return {
+            success: false,
+            code: err.code || 'UNKNOWN_ERROR',
+            message: err.message || '알 수 없는 오류',
+            errors: err.errors,
+        };
+    }
 }
 
 export default apiClient;

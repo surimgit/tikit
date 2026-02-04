@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { UserInfo } from '@/hooks/legacy/useAuth';
-import { getStyles } from '@/styles/myInfoScreen.styles';
+import { getStyles } from '@/styles/screens/profile/myInfoScreen.styles';
 
 interface MyInfoScreenProps {
   userInfo: UserInfo | null;

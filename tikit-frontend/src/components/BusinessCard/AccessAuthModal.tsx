@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import { accessAuthModalStyles as styles } from '@/styles/accessAuthModal.styles';
+import { accessAuthModalStyles as styles } from '@/styles/components/BusinessCard/accessAuthModal.styles';
 
 interface AccessAuthModalProps {
   visible: boolean;

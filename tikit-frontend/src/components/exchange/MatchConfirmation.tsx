@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import type { MyCardSummary } from '@/types/mycard';
-import { matchConfirmationStyles as styles } from '@/styles/matchConfirmation.styles';
+import { matchConfirmationStyles as styles } from '@/styles/components/exchange/matchConfirmation.styles';
 
 interface MatchConfirmationProps {
   matchedCards: MyCardSummary[]; // 여러 명 지원

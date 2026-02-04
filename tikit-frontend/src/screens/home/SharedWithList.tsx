@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { sharedWithListStyles as styles } from '@/styles/sharedWithList.styles';
+import { sharedWithListStyles as styles } from '@/styles/components/lists/sharedWithList.styles';
 import type { MyCardSummary } from '@/types/mycard';
 
 interface SharedWithListProps {
