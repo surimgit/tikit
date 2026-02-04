@@ -12,8 +12,8 @@ export const cardDetailStyles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingTop: 5, // Reduced from 10
+    paddingBottom: 8, // Reduced from 12
     backgroundColor: '#000000',
   },
   title: {
@@ -24,20 +24,20 @@ export const cardDetailStyles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 10, // Added slight top padding
+    paddingTop: 0, // Reduced from 10 to 0
   },
   card: {
     borderRadius: 16,
-    padding: 20, // Reduced from 24
-    gap: 10, // Reduced from 12
+    padding: 20,
+    gap: 10,
   },
   mainCard: {
     backgroundColor: '#7C3AED',
     borderRadius: 16,
-    paddingVertical: 40, // Reduced from 50 to fit screen better
+    paddingVertical: 24, // Reduced from 40 to 24 to pull content up
     paddingHorizontal: 16,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16, // Reduced from 20
   },
   avatar: {
     width: 44, // Reduced from 48

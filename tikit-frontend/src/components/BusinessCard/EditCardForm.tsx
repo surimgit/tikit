@@ -21,7 +21,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
     position: data?.position ?? '',
     email: data?.email ?? data?.cardEmail ?? '',
     phone: data?.phone ?? data?.personPhone ?? '',
-    designType: ((data?.designType ?? data?.cardType) as CardDesignType) ?? 'blue',
+    designType: ((data?.designType ?? data?.cardType) as CardDesignType) ?? 'game',
   });
 
   const initial = normalize(initialData);
@@ -93,13 +93,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
               ]}
               onPress={() => setDesignType(design.id)}
             >
-              <Text style={styles.designEmoji}>{design.emoji}</Text>
-              <Text style={[
-                styles.designLabel,
-                designType === design.id && styles.designLabelActive,
-              ]}>
-                {design.label}
-              </Text>
+              <View />
             </TouchableOpacity>
           ))}
         </View>

@@ -9,6 +9,7 @@ import type { CardDesignType } from '@/utils/cardDesign';
 export interface MyCardSummary {
   cardId: number; // int64
   cardType?: CardDesignType;
+  designTemplate?: number; // Backend integer mapping
 	nickname?: string;
 	cardEmail?: string;
 	personPhone?: string;

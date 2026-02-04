@@ -49,7 +49,7 @@ export function useAppHandlers(input: HandlersInput) {
       // webUrl: card.website ?? '',
       // introduction: card.notes ?? '',
       profileImageUrl: card.profileImageUrl ?? '',
-      designTemplate: 1,
+      designTemplate: card.designTemplate ?? 1,
       isPublic: true,
     };
   }, []);
@@ -180,7 +180,7 @@ export function useAppHandlers(input: HandlersInput) {
     } finally {
       dispatch({ type: 'CLEAR_EDIT_INDEX' });
       dispatch({ type: 'CLOSE_MODAL' });
-      dispatch({ type: 'NAVIGATE', view: 'exchange' });
+      dispatch({ type: 'NAVIGATE', view: 'mycards' });
     }
   }, [state.screen.editingMyCardIndex, myCards, setMyCards, dispatch, accessToken, toBackendCard]);
 
@@ -344,6 +344,10 @@ export function useAppHandlers(input: HandlersInput) {
       console.log('삭제 실패', '명함 ID를 찾을 수 없습니다.');
       return;
     }
+
+    // [Optimistic Update] 로컬 상태 즉시 반영 (UI 반응성 향상)
+    const previousCards = [...myCards];
+    setMyCards(myCards.filter((_, i) => i !== index));
     
     try {
       if (accessToken) {
@@ -351,26 +355,24 @@ export function useAppHandlers(input: HandlersInput) {
         const result = await deleteMyCard(accessToken, id);
         if (isSuccess(result)) {
           console.log('✅ 서버 삭제 성공');
+          
+          // 서버 반영 성공 후 최신 리스트 동기화 (선택적)
+          const freshResult = await fetchMyCardList(accessToken);
+          if (isSuccess(freshResult)) {
+            setMyCards(freshResult.data.cards);
+          }
         } else {
+          // 서버 삭제 실패 시 롤백
+          setMyCards(previousCards);
           throw new Error(result.message || '명함 삭제 실패');
-        }
-      }
-      
-      // 로컬에서도 제거
-      setMyCards(myCards.filter((_, i) => i !== index));
-
-      // 서버 사용 중이라면 최신 리스트로 동기화
-      if (accessToken) {
-        const freshResult = await fetchMyCardList(accessToken);
-        if (isSuccess(freshResult)) {
-          console.log('✅ 목록 갱신 완료:', freshResult.data.cards.length);
-          setMyCards(freshResult.data.cards);
-        } else {
-          console.warn('myCards 갱신 실패:', freshResult.errors);
         }
       }
     } catch (e: any) {
       console.error('❌ 명함 삭제 실패:', e);
+      // 에러 발생 시 롤백 (accessToken이 없는 경우 로컬 삭제는 유지되므로 여기서 롤백하지 않음)
+      if (accessToken) {
+         setMyCards(previousCards);
+      }
       console.log('명함 삭제 실패', e?.message || '잠시 후 다시 시도해주세요.');
     }
   }, [myCards, setMyCards, accessToken]);

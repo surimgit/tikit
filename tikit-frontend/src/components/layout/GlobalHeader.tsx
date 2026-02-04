@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { globalHeaderStyles as styles } from '@/styles/layouts/globalHeader.styles';
+import { getCardDesign } from '@/utils/cardDesign';
 
 const VIEW_TITLES: Record<string, string> = {
   mycards: '내 명함',
@@ -25,6 +26,7 @@ interface GlobalHeaderProps {
   unreadCount: number;
   activeTab?: 'card' | 'pass';
   onTabChange?: (tab: 'card' | 'pass') => void;
+  currentCardType?: string | number;
 }
 
 export function GlobalHeader({
@@ -34,9 +36,13 @@ export function GlobalHeader({
   unreadCount,
   activeTab = 'card',
   onTabChange,
+  currentCardType,
 }: GlobalHeaderProps) {
   const isExchange = currentView === 'exchange';
   const title = VIEW_TITLES[currentView] || 'TiKit';
+
+  const design = getCardDesign(currentCardType);
+  const activeColor = design.gradient?.[0] || design.bg;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -49,7 +55,15 @@ export function GlobalHeader({
           {isExchange ? (
             <View style={styles.toggleContainer}>
               <TouchableOpacity
-                style={[styles.toggleButton, activeTab === 'card' && styles.activeToggleCard]}
+                style={[
+                    styles.toggleButton, 
+                    activeTab === 'card' && styles.activeToggleCard,
+                    activeTab === 'card' && { 
+                      backgroundColor: activeColor, 
+                      borderColor: activeColor, // Ensure border matches background
+                      shadowColor: activeColor 
+                    }
+                ]}
                 onPress={() => onTabChange?.('card')}
               >
                 <Text style={[styles.toggleText, activeTab === 'card' && styles.activeToggleText]}>명함</Text>

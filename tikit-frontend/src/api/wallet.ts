@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../config/api';
 import { WalletCardSummary, WalletCardDetailResponse } from '@/types/wallet';
+import { WalletExchangeHistoryResponse, ExchangeHistoryItem } from '@/types/history';
 
 /**
  * GET /api/v1/wallet/cards
@@ -130,4 +131,37 @@ export async function fetchWalletCardDetail(
   const card = (data?.data ?? data) as WalletCardDetailResponse;
 
   return card;
+}
+
+/**
+ * GET /api/v1/wallet/history/:cardId
+ * 명함 교환 내역 조회
+ */
+export async function fetchExchangeHistory(
+  accessToken: string,
+  cardId: number
+): Promise<ExchangeHistoryItem[]> {
+  if (!API_BASE_URL) {
+    throw new Error('API base URL이 설정되지 않았습니다.');
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/wallet/history/${cardId}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (response.status === 401) {
+    throw new Error('인증이 만료되었습니다. 다시 로그인해주세요.');
+  }
+
+  if (!response.ok) {
+    throw new Error(`교환 내역 조회 실패 (${response.status})`);
+  }
+
+  const data = await response.json();
+  const historyResponse = (data?.data ?? data) as WalletExchangeHistoryResponse;
+  return historyResponse.history || [];
 }
