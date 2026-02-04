@@ -28,6 +28,48 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   // 텍스트 pulse 애니메이션
   const pulseScale = useRef(new Animated.Value(1)).current;
 
+  useEffect(() => {
+    // 반짝이 효과 애니메이션
+    const shineLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shineX, {
+          toValue: CARD_WIDTH,
+          duration: 2000,
+          useNativeDriver: false,
+        }),
+        Animated.timing(shineX, {
+          toValue: -CARD_WIDTH,
+          duration: 0,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+
+    // 텍스트 pulse 애니메이션
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseScale, {
+          toValue: 1.1,
+          duration: 1000,
+          useNativeDriver: false,
+        }),
+        Animated.timing(pulseScale, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+
+    shineLoop.start();
+    pulseLoop.start();
+
+    return () => {
+      shineLoop.stop();
+      pulseLoop.stop();
+    };
+  }, []);
+
   // ... (previous imports and setup)
 
   const currentCard = cards[currentIndex] || {};
@@ -123,7 +165,6 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
         toValue: { x: 0, y: 0 },
         useNativeDriver: false,
         bounciness: 10,
-        useNativeDriver: false, // Re-added to fix type error if any, keeping consistent with ExchangeCard
       }).start();
     });
   };
