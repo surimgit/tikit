@@ -1,12 +1,7 @@
-import { TextEncoder, TextDecoder } from 'text-encoding';
+import './src/polyfills/textEncoding'; // Must be first
 import { registerRootComponent } from 'expo';
 
-if (typeof global.TextEncoder === 'undefined') {
-  global.TextEncoder = TextEncoder;
-}
-if (typeof global.TextDecoder === 'undefined') {
-  global.TextDecoder = TextDecoder;
-}
+
 
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

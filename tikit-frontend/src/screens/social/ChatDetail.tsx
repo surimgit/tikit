@@ -72,12 +72,13 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
             client = new Client({
                 // webSocketFactory를 사용하여 SockJS 클라이언트 반환
                 webSocketFactory: () => new SockJS(socketUrl),
+                
                 connectHeaders: { Authorization: `Bearer ${token}` },
-                debug: (str) => {
-                     // console.log('[STOMP Debug]', str);
-                },
+                
+                debug: (str) => { /* console.log(str) */ },
+                
                 onConnect: () => {
-                    console.log('[Chat] ✅ 소켓 연결 성공 (SockJS)');
+                    console.log('[Chat] ✅ 연결 성공 (SockJS)');
                     setIsConnected(true);
                     
                     // 구독 헤더에 roomId 추가 (백엔드 요구사항)
@@ -108,7 +109,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                     console.error('[Chat] 상세:', frame.body);
                 },
                 onWebSocketError: (event) => {
-                    console.error('[Chat] ❌ WebSocket 에러:', event);
+                     console.error('[Chat] ❌ 소켓 에러:', event);
                 },
                 onDisconnect: () => {
                     console.log('[Chat] 연결 해제됨');
@@ -125,7 +126,11 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
         return () => {
             if (stompClient.current) {
                 console.log('[Chat] 연결 종료 요청');
-                stompClient.current.deactivate();
+                try {
+                    stompClient.current.deactivate();
+                } catch (e) {
+                    console.warn('[Chat] 종료 중 에러:', e);
+                }
                 stompClient.current = null;
                 setIsConnected(false);
             }
