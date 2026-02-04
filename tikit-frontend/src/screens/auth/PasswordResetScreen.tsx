@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { resetPassword } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
 import { getStyles } from '@/styles/screens/auth/passwordResetScreen.styles';
@@ -13,7 +13,6 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
   const [email, setEmail] = useState(''); // 이메일
   const [name, setName] = useState(''); // 사용자 이름
   const [phoneNumber, setPhoneNumber] = useState(''); // 휴대폰 번호
-  const [verifyCode, setVerifyCode] = useState(''); // 인증번호
   const [newPassword, setNewPassword] = useState(''); // 새 비밀번호
   const [confirmPassword, setConfirmPassword] = useState(''); // 비밀번호 확인
   const [isLoading, setIsLoading] = useState(false); // 비밀번호 재설정 처리 중 여부
@@ -22,18 +21,18 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
 
   const handleResetPassword = async () => {
     // 입력 검증
-    if (!email || !name || !phoneNumber || !verifyCode || !newPassword) {
-      console.log('입력 확인', '모든 필드를 입력해주세요.');
+    if (!email || !name || !phoneNumber || !newPassword) {
+      Alert.alert('입력 확인', '모든 필드를 입력해주세요.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      console.log('비밀번호 확인', '비밀번호가 일치하지 않습니다.');
+      Alert.alert('비밀번호 확인', '비밀번호가 일치하지 않습니다.');
       return;
     }
 
     if (newPassword.length < 8) {
-      console.log('비밀번호 확인', '비밀번호는 최소 8자 이상이어야 합니다.');
+      Alert.alert('비밀번호 확인', '비밀번호는 최소 8자 이상이어야 합니다.');
       return;
     }
 
@@ -41,14 +40,14 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
       setIsLoading(true);
 
       const response = await resetPassword({
-        email,
-        name,
-        phoneNumber,
-        newPassword,
-        verifyCode,
+        email: email.trim(),
+        name: name.trim(),
+        phoneNumber: phoneNumber.trim(),
+        newPassword: newPassword,
+        verifyCode: '', // MVP에서는 인증번호 미사용
       });
       if (isSuccess(response)) {
-        console.log(
+        Alert.alert(
           '비밀번호 재설정 완료',
           '비밀번호가 성공적으로 변경되었습니다. 새 비밀번호로 로그인해주세요.',
           [
@@ -59,11 +58,15 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
           ]
         );
       } else {
-        console.log('재설정 실패', response.message || '비밀번호 재설정 실패');
+        if (response.code === 'ERR_NOT_FOUND') {
+            Alert.alert('재설정 실패', '일치하는 사용자 정보가 없습니다.\n이메일, 이름, 전화번호를 확인해주세요.');
+        } else {
+            Alert.alert('재설정 실패', response.message || '비밀번호 재설정 실패');
+        }
       }
     } catch (error: any) {
       console.error('비밀번호 재설정 실패:', error);
-      console.log('재설정 실패', error.message || '비밀번호 재설정 중 오류가 발생했습니다.');
+      Alert.alert('재설정 실패', error.message || '비밀번호 재설정 중 오류가 발생했습니다.');
     } finally {
       setIsLoading(false);
     }
@@ -80,7 +83,7 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
 
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
         <Text style={styles.description}>
-          가입 시 등록한 정보를 입력하고 인증번호를 확인한 후{'\n'}새 비밀번호를 설정해주세요.
+          가입 시 등록한 정보를 입력하고{'\n'}새 비밀번호를 설정해주세요.
         </Text>
 
         <View style={styles.form}>
@@ -114,24 +117,6 @@ export function PasswordResetScreen({ onBack }: PasswordResetScreenProps) {
             keyboardType="phone-pad"
             maxLength={11}
           />
-
-          <View style={styles.verifySection}>
-            <View style={styles.verifyInputWrapper}>
-              <Text style={styles.label}>인증번호</Text>
-              <TextInput
-                value={verifyCode}
-                onChangeText={setVerifyCode}
-                placeholder="123456"
-                placeholderTextColor={styles.placeholder.color}
-                style={styles.input}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-            </View>
-            {/* <TouchableOpacity style={styles.sendCodeButton}>
-              <Text style={styles.sendCodeButtonText}>인증번호 발송</Text>
-            </TouchableOpacity> */}
-          </View>
 
           <Text style={styles.label}>새 비밀번호</Text>
           <TextInput
