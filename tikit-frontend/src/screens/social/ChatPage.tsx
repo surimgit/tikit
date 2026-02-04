@@ -1,9 +1,13 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import { chatPageStyles as styles } from '@/styles/screens/chat/chatPage.styles';
 import { chatApi } from '@/api/chatApi';
 import { UserSelectorModal } from '@/components/chat/UserSelectorModal';
+import { API_BASE_URL } from '@/config/api';
+import { getAccessToken } from '@/auth/tokenStorage';
 
 // 백엔드 데이터 타입에 맞춤
 interface ChatRoom {
@@ -15,15 +19,17 @@ interface ChatRoom {
 
 interface ChatPageProps {
     myCardId: number;
+    myUserId?: number; // 🔥 알림 구독용 User ID
     onSelectRoom: (roomId: number, partnerName: string) => void;
 }
 
-export function ChatPage({ myCardId, onSelectRoom }: ChatPageProps) {
+export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const [rooms, setRooms] = useState<ChatRoom[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
+    const stompClient = useRef<Client | null>(null);
 
     const fetchRooms = useCallback(async () => {
         if (!myCardId) {
@@ -55,6 +61,93 @@ export function ChatPage({ myCardId, onSelectRoom }: ChatPageProps) {
     useEffect(() => {
         fetchRooms();
     }, [fetchRooms]);
+
+    // 🔥 실시간 알림 구독 (채팅방 목록 갱신)
+    useEffect(() => {
+        if (!myUserId) return;
+
+        let client: Client | null = null;
+
+        const connect = async () => {
+            const token = await getAccessToken();
+            if (!token) return;
+
+            const wsUrl = API_BASE_URL + '/ws-stomp';
+            console.log('[ChatPage] 소켓 연결 시도:', wsUrl);
+
+            client = new Client({
+                webSocketFactory: () => new SockJS(wsUrl),
+                connectHeaders: { Authorization: `Bearer ${token}` },
+                debug: (str) => { /* console.log('[List Debug]', str) */ },
+                
+                onConnect: () => {
+                    console.log('[ChatPage] ✅ 목록 갱신용 소켓 연결 성공');
+                    
+                    // 내 User ID로 오는 알림 구독
+                    // 예: /sub/account/1
+                    client?.subscribe(`/sub/account/${myUserId}`, (msg) => {
+                        try {
+                            console.log('[ChatPage] 🔔 알림 수신:', msg.body);
+                            const payload = JSON.parse(msg.body);
+
+                            // 채팅 알림인지 확인 (unreadCountIncrement가 있으면 채팅임)
+                            if (payload.unreadCountIncrement !== undefined) {
+                                handleListUpdate(payload);
+                            }
+                        } catch (e) {
+                            console.error('[ChatPage] 알림 파싱 에러:', e);
+                        }
+                    });
+                },
+                onStompError: (frame) => console.error('[ChatPage] STOMP 에러:', frame.headers['message']),
+            });
+
+            client.activate();
+            stompClient.current = client;
+        };
+
+        connect();
+
+        return () => {
+            if (stompClient.current) {
+                console.log('[ChatPage] 소켓 연결 해제');
+                stompClient.current.deactivate();
+                stompClient.current = null;
+            }
+        };
+    }, [myUserId]);
+
+    // 목록 UI 갱신 로직 (handleListUpdate)
+    const handleListUpdate = (updateData: any) => {
+        // 내 명함으로 온 알림인지 확인
+        if (updateData.targetCardId && Number(updateData.targetCardId) !== myCardId) return;
+
+        setRooms((prevRooms) => {
+            const roomIndex = prevRooms.findIndex(r => r.roomId === updateData.roomId);
+            
+            let newRooms = [...prevRooms];
+            let updatedRoom: ChatRoom;
+
+            if (roomIndex !== -1) {
+                // 기존 방이 있으면 가져와서 업데이트
+                updatedRoom = { ...newRooms[roomIndex] };
+                // 기존 위치에서 제거
+                newRooms.splice(roomIndex, 1);
+            } else {
+                // 방이 없으면 새로고침
+                fetchRooms();
+                return prevRooms;
+            }
+
+            // 내용 업데이트 및 맨 앞으로 이동
+            updatedRoom.lastMessage = updateData.lastMessage;
+            updatedRoom.unreadCount += (updateData.unreadCountIncrement || 0);
+
+            // 맨 앞에 추가 (단순 최신순 정렬 효과)
+            newRooms.unshift(updatedRoom);
+            return newRooms;
+        });
+    };
 
     const onRefresh = () => {
         setRefreshing(true);
@@ -90,8 +183,12 @@ export function ChatPage({ myCardId, onSelectRoom }: ChatPageProps) {
                 await fetchRooms();
                 onSelectRoom(roomId, roomName);
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error('채팅방 생성 실패:', error);
+            if (error.response) {
+                console.error('서버 응답 데이터:', error.response.data);
+                console.error('서버 응답 상태:', error.response.status);
+            }
             Alert.alert('실패', '채팅방을 생성하지 못했습니다.');
         }
     };
