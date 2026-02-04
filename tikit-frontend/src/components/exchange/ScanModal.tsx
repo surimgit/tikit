@@ -3,10 +3,12 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Ima
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { getCardScanResult, createCardScan } from '@/services/cardscan';
 import { createMyCard } from '@/services/mycard';
 import { isSuccess } from '@/utils/http';
 import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
+import { getAllCardDesigns } from '@/utils/cardDesign';
 import type { CardScanResultResponse, CardScanStatus, CardScanRequest, ScanItem } from '@/types/cardscan';
 import type { ScanPurpose } from '@/app/state/app.types';
 
@@ -225,8 +227,10 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                      text: '확인',
                      onPress: () => {
                          console.log('[ScanModal] 저장 완료 확인 버튼 클릭. Purpose:', purpose);
-                         // [Fix] purpose를 함께 상위 컴포넌트로 전달하여 라우팅 오류 방지
-                         onScanComplete(editForm, purpose);
+                         // [Fix] purpose를 강제로 'ADD_CARD'로 설정 (내 명함을 생성했으므로)
+                         // 기존 purpose가 'EXCHANGE'여도, handleSave 흐름은 '내 명함 생성'임.
+                         const overridePurpose = 'ADD_CARD';
+                         onScanComplete(editForm, overridePurpose);
                      }
                  }
              ]);
@@ -359,6 +363,44 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                             onFocus={() => setActiveField('cardEmail')}
                             active={activeField === 'cardEmail'}
                           />
+
+                          {/* Design Selection (Bottom) - Only for ADD_CARD */}
+                          {purpose === 'ADD_CARD' && (
+                              <View style={{marginTop: 30, marginBottom: 20}}>
+                                <Text style={{color: '#aaa', fontSize: 13, marginBottom: 12, fontWeight: '600'}}>명함 디자인 선택</Text>
+                                <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 10}}>
+                                    {getAllCardDesigns().map((design, idx) => {
+                                        const isSelected = (editForm.designTemplate ?? 1) === (idx + 1);
+                                        return (
+                                            <TouchableOpacity
+                                                key={design.id}
+                                                onPress={() => setEditForm(prev => ({ 
+                                                    ...prev, 
+                                                    cardType: design.id,
+                                                    designTemplate: idx + 1 
+                                                }))}
+                                            >
+                                                <LinearGradient
+                                                    colors={design.gradient || [design.bg, design.bg]}
+                                                    style={{
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        width: 60,
+                                                        height: 70,
+                                                        borderRadius: 12,
+                                                        borderWidth: isSelected ? 2 : 0,
+                                                        borderColor: 'white',
+                                                        opacity: isSelected ? 1 : 0.6
+                                                    }}
+                                                >
+                                                   <View />
+                                                </LinearGradient>
+                                            </TouchableOpacity>
+                                        );
+                                    })}
+                                </View>
+                              </View>
+                          )}
                       </View>
                   </ScrollView>
               </KeyboardAvoidingView>
@@ -464,7 +506,7 @@ const localStyles = StyleSheet.create({
     // Edit Screen (Full Screen Dark Theme)
     editContainer: {
         flex: 1,
-        backgroundColor: '#121212', // Deep Dark Background
+        backgroundColor: '#000000', // Deep Dark Background (User requested Black)
         paddingTop: Platform.OS === 'android' ? 40 : 60,
     },
     editHeader: {

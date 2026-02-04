@@ -16,17 +16,7 @@ interface NFCExchangeModalProps {
 /**
  * NFC 교환 모달 (View 컴포넌트)
  * - 30초 카운트다운
- * - "핸드폰을 맞대세요" 메시지
- * - 이중 모달 방지: Modal 컴포넌트 없음 (AppModals에서만 Modal 렌더링)
- */
-export function NFCExchangeModal({
-  session,
-  partnerCard,
-  partnerUserId,
-  accessToken,
-  onComplete,
-  onCancel,
-  isLoading = false,
+ * - "핸드폰을 맞대세요"  
 }: NFCExchangeModalProps): React.ReactElement {
   const [countdown, setCountdown] = useState(30);
 

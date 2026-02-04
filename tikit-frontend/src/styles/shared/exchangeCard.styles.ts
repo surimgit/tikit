@@ -138,7 +138,7 @@ export const exchangeCardStyles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: 120,
+    width: 200,
     zIndex: 20,
   },
 });

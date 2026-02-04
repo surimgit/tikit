@@ -66,4 +66,19 @@ public interface RelationRepository extends JpaRepository<Relation, Long> {
      * 특정 사용자의 특정 명함 리스트 조회 (AI 검색용)
      */
     List<Relation> findByOwner_UserIdAndTargetCard_CardIdIn(Long ownerId, List<Long> cardIds);
+
+    /**
+     * 특정 명함(cardId)을 저장한 관계(r_in)와,
+     * 그 관계의 주인공(상대방)이 만든 명함 중 나(userId)에게 저장된 명함(targetCard)을 함께 조회.
+     *
+     * @return List<Object[]> : index 0 = Relation(내 명함을 가진 관계), index 1 = Card(내가 가진 상대방 명함, 없으면 null)
+     */
+    @Query("SELECT r_in, r_out.targetCard " +
+            "FROM Relation r_in " +
+            "LEFT JOIN Relation r_out ON r_out.owner.userId = :userId " +
+            "   AND r_out.targetCard.owner.userId = r_in.owner.userId " +
+            "   AND r_out.status = 'LINKED' " +
+            "WHERE r_in.targetCard.cardId = :cardId " +
+            "AND r_in.status = 'LINKED'")
+    List<Object[]> findExchangeHistory(@Param("userId") Long userId, @Param("cardId") Long cardId);
 }
