@@ -186,12 +186,10 @@ export const contactsListStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  
-  // Missing styles added
   headerButtons: {
     flexDirection: 'row',
     gap: 8,
-    marginLeft: 'auto', // Push to right
+    marginLeft: 'auto',
   },
   iconButton: {
     padding: 8,
@@ -199,7 +197,7 @@ export const contactsListStyles = StyleSheet.create({
     backgroundColor: '#2D2833',
   },
   iconText: {
-    fontSize: 16, // Emoji size
+    fontSize: 16,
   },
   deleteButton: {
     padding: 8,

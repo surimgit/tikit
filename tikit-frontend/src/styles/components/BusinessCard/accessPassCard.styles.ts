@@ -147,6 +147,28 @@ export const accessPassCardStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.3)',
     borderRadius: 2,
   },
+  navButtonRight: {
+    position: 'absolute',
+    right: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navButtonLeft: {
+    position: 'absolute',
+    left: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   watermark: {
     position: 'absolute',
     bottom: -20,
@@ -158,6 +180,6 @@ export const accessPassCardStyles = StyleSheet.create({
     top: 0,
     left: 0,
     bottom: 0,
-    width: 100, // Shine width
+    width: 100,
   },
 });
