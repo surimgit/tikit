@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import { fetchWalletCards } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { API_BASE_URL } from '@/config/api';
@@ -46,8 +47,9 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
         lastTokenRef.current = token;
 
         // STOMP 엔드포인트 설정 (백엔드 스펙 기준)
-        // /ws-stomp 엔드포인트 (SockJS 지원)
-        const wsUrl = API_BASE_URL.replace(/^http/, 'ws') + '/ws-stomp';
+        // /ws-stomp/websocket 엔드포인트 (Native WS 직결 + Header 주입)
+        // STOMP 엔드포인트 설정 (SockJS 사용)
+        const wsUrl = API_BASE_URL + '/ws-stomp';
         console.log('[STOMP] 연결 시작 - URL:', wsUrl);
 
         // Wallet sync 함수 - 받은 명함 목록 최신화
@@ -70,7 +72,9 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
 
         // STOMP 클라이언트 생성
         const stompClient = new Client({
-            brokerURL: wsUrl,
+            // webSocketFactory를 사용하여 SockJS 클라이언트 반환
+            webSocketFactory: () => new SockJS(wsUrl),
+            
             // User destination prefix: /user
             // 구독 경로: /user/queue/notifications
             connectHeaders: { Authorization: `Bearer ${options.accessToken}` },
