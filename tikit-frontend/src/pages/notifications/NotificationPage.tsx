@@ -87,7 +87,6 @@ export function NotificationPage({
 
     try {
       const response = await markAllNotificationsAsRead(accessToken, {});
-
       if (isSuccess(response)) {
         console.log('모든 알림 읽음 처리 완료');
         await loadNotifications();
@@ -105,7 +104,6 @@ export function NotificationPage({
     try {
       const now = new Date().toISOString();
       const response = await deleteAllNotifications(accessToken, now);
-
       if (isSuccess(response)) {
         console.log('모든 알림 삭제 완료');
         await loadNotifications();
