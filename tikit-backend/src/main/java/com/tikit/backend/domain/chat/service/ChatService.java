@@ -102,6 +102,9 @@ public class ChatService {
             int unreadCount = chatMessageRepository.countUnreadMessage(room.getId(), me.getLastReadMessageId());
 
             ChatMessage lastMsg = chatMessageRepository.findFirstByRoomIdOrderByCreatedAtDesc(room.getId());
+            if (lastMsg != null) {
+                System.out.println("방(" + room.getId() + ") 마지막 메시지 시간: " + lastMsg.getCreatedAt());
+            }
             String lastContent = (lastMsg != null) ? lastMsg.getMessage() : "";
 
             return ChatRoomListDto.builder()
