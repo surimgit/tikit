@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/shared/createCardForm.styles';
 import type { MyCardSummary } from '@/types/mycard';
@@ -19,7 +20,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
   const [position, setPosition] = useState(initialData?.position || ''); // 직책
   const [email, setEmail] = useState(initialData?.cardEmail || ''); // 이메일
   const [phone, setPhone] = useState(initialData?.personPhone || ''); // 전화번호
-  const [designType, setDesignType] = useState<CardDesignType>(initialData?.cardType as CardDesignType || 'blue'); // 카드 디자인
+  const [designType, setDesignType] = useState<CardDesignType>(initialData?.cardType as CardDesignType || 'game'); // 카드 디자인
 
   const handleSave = () => {
     console.log('[CreateCardForm] 명함 저장 시작');
@@ -30,6 +31,14 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       return;
     }
 
+    const designs = getAllCardDesigns();
+    const selectedDesignIndex = designs.findIndex(d => d.id === designType);
+    // 1-based index (default to 1 if not found)
+    const designTemplateValue = selectedDesignIndex >= 0 ? selectedDesignIndex + 1 : 1;
+    
+    // Debug Log
+    console.log(`[CreateCardForm] Saving... Type=${designType}, Index=${selectedDesignIndex}, TemplateValue=${designTemplateValue}`);
+
     const cardData = {
       nickname: name,
       organization: company,
@@ -37,6 +46,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       cardEmail: email,
       personPhone: phone,
       cardType: designType,
+      designTemplate: designTemplateValue,
     };
     
     console.log('[CreateCardForm] onSave 콜백 호출:', cardData);
@@ -63,20 +73,21 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
             {designs.map((design) => (
               <TouchableOpacity
                 key={design.id}
-                style={[
-                  styles.designButton,
-                  designType === design.id && styles.designButtonActive,
-                  { backgroundColor: design.bg },
-                ]}
                 onPress={() => setDesignType(design.id)}
+                style={{ flex: 1, minWidth: '45%' }}
               >
-                <Text style={styles.designEmoji}>{design.emoji}</Text>
-                <Text style={[
-                  styles.designLabel,
-                  designType === design.id && styles.designLabelActive,
-                ]}>
-                  {design.label}
-                </Text>
+                <LinearGradient
+                  colors={design.gradient || [design.bg, design.bg]}
+                  start={{ x: 0, y: 0 }} 
+                  end={{ x: 1, y: 1 }}
+                  style={[
+                    styles.designButton,
+                    { flex: 0, width: '100%' }, // Reset flex/width for inner container
+                    designType === design.id && styles.designButtonActive,
+                  ]}
+                >
+                  <View />
+                </LinearGradient>
               </TouchableOpacity>
             ))}
           </View>

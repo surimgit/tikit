@@ -37,8 +37,9 @@ export default function App() {
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
+  const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
 
-    const handleCardReceived = (card: any): void => {
+  const handleCardReceived = (card: any): void => {
         dispatch({ type: 'SELECT_CARD', card });
         dispatch({ type: 'NAVIGATE', view: 'contacts' });
         dispatch({ type: 'CLOSE_MODAL' });
@@ -127,6 +128,7 @@ export default function App() {
       {/* 고정 헤더 */}
       {state.screen.hasStarted && (
         <GlobalHeader
+          key={`header-${activeCardIndex}`} // Force re-render on card swipe
           currentView={state.screen.currentView}
           onHamburgerPress={() => setIsHamburgerOpen(true)}
           onNotificationPress={() => {
@@ -135,6 +137,7 @@ export default function App() {
           unreadCount={unreadCount}
           activeTab={activeTab}
           onTabChange={setActiveTab}
+          currentCardType={myCards[activeCardIndex]?.designTemplate ?? myCards[activeCardIndex]?.cardType}
         />
       )}
 
@@ -174,6 +177,8 @@ export default function App() {
             }
           }}
           activeTab={activeTab}
+          onActiveCardIndexChange={setActiveCardIndex}
+          activeCardIndex={activeCardIndex}
         />
       </View>
 
