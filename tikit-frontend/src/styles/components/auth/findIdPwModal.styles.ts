@@ -14,7 +14,7 @@ export const findIdPwModalStyles = StyleSheet.create({
   modalContainer: {
     width: width - 48,
     maxWidth: 400,
-    backgroundColor: '#1F2937',
+    backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 24,
   },
@@ -31,7 +31,7 @@ export const findIdPwModalStyles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#374151',
+    backgroundColor: '#1E293B',
     borderRadius: 12,
     padding: 4,
     marginBottom: 24,
@@ -65,7 +65,7 @@ export const findIdPwModalStyles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#374151',
+    backgroundColor: '#1E293B',
     borderRadius: 12,
     paddingHorizontal: 16,
     height: 52,
