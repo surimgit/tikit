@@ -123,4 +123,17 @@ export const NotificationCenterStyles = StyleSheet.create({
     fontSize: 16,
     marginTop: 16,
   },
+  closeText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  markAllText: {
+    color: '#A78BFA',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  notifUnread: {
+    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+  },
 });
