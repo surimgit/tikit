@@ -12,7 +12,7 @@ import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
 import { BiometricTest } from '@/screens/profile/BiometricTest';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
-import MapView from '@/screens/map/MapView';
+
 
 import { MyCardsCollection } from '@/screens/MyCardsCollection';
 import { MyCardsPage } from '@/pages/cards/MyCardsPage';
@@ -36,62 +36,62 @@ import { UserGuidePage } from '@/components/sidebar/UserGuidePage';
 import FindIdPwModal from '@/components/auth/FindIdPwModal';
 
 interface AppScreenProps {
-  state: AppState;
-  dispatch: React.Dispatch<any>;
-  isLoggedIn: boolean;
-  userInfo: UserInfo | null;
-  accessToken: string | null;
-  cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
-  myCards: Partial<MyCardSummary>[];
-  notifications: any[];
-  // Handlers
-  handleLogin: () => Promise<boolean>;
-  handleNormalLogin: (email: string, password: string) => Promise<boolean>;
-  handleSimpleLogin: () => Promise<boolean>;
-  onScanComplete: (card: CardScanResultResponse) => void;
-  onNewCardExchanged: (card: any) => void;
-  onDeleteCard: (cardId: number) => void;
-  onRestoreCard: (cardId: number) => void;
-  onPermanentDelete: (cardId: number) => void;
-  onDeleteMyCard: (index: number) => void;
-  onUpdateCard: (card: any) => void;
-  onCreateCard: (card: Partial<MyCardSummary>) => void;
-  onNotificationClick: (notification: any) => void;
-  onMarkAsRead: (id: number) => void;
-  onMarkAllAsRead: () => void;
-  onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
-  onRefreshMyCards: () => void;
-  // incoming changes 검증 필요
-  handleLogout: () => Promise<boolean>;
-  activeTab?: 'card' | 'pass';
+    state: AppState;
+    dispatch: React.Dispatch<any>;
+    isLoggedIn: boolean;
+    userInfo: UserInfo | null;
+    accessToken: string | null;
+    cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
+    myCards: Partial<MyCardSummary>[];
+    notifications: any[];
+    // Handlers
+    handleLogin: () => Promise<boolean>;
+    handleNormalLogin: (email: string, password: string) => Promise<boolean>;
+    handleSimpleLogin: () => Promise<boolean>;
+    onScanComplete: (card: CardScanResultResponse) => void;
+    onNewCardExchanged: (card: any) => void;
+    onDeleteCard: (cardId: number) => void;
+    onRestoreCard: (cardId: number) => void;
+    onPermanentDelete: (cardId: number) => void;
+    onDeleteMyCard: (index: number) => void;
+    onUpdateCard: (card: any) => void;
+    onCreateCard: (card: Partial<MyCardSummary>) => void;
+    onNotificationClick: (notification: any) => void;
+    onMarkAsRead: (id: number) => void;
+    onMarkAllAsRead: () => void;
+    onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
+    onRefreshMyCards: () => void;
+    // incoming changes 검증 필요
+    handleLogout: () => Promise<boolean>;
+    activeTab?: 'card' | 'pass';
 }
 
 export const AppScreen: React.FC<AppScreenProps> = ({
-  state,
-  dispatch,
-  isLoggedIn,
-  userInfo,
-  accessToken,
-  cards,
-  myCards,
-  notifications,
-  handleLogin,
-  handleNormalLogin,
-  handleSimpleLogin,
-  handleLogout,
-  onScanComplete,
-  onNewCardExchanged,
-  onDeleteCard,
-  onRestoreCard,
-  onPermanentDelete,
-  onDeleteMyCard,
-  onUpdateCard,
-  onNotificationClick,
-  onMarkAsRead,
-  onMarkAllAsRead,
-  onLoginSuccess,
-  onRefreshMyCards,
-  activeTab,
+    state,
+    dispatch,
+    isLoggedIn,
+    userInfo,
+    accessToken,
+    cards,
+    myCards,
+    notifications,
+    handleLogin,
+    handleNormalLogin,
+    handleSimpleLogin,
+    handleLogout,
+    onScanComplete,
+    onNewCardExchanged,
+    onDeleteCard,
+    onRestoreCard,
+    onPermanentDelete,
+    onDeleteMyCard,
+    onUpdateCard,
+    onNotificationClick,
+    onMarkAsRead,
+    onMarkAllAsRead,
+    onLoginSuccess,
+    onRefreshMyCards,
+    activeTab,
 }) => {
     const { screen, modal } = state;
 
@@ -185,7 +185,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onDeleteCard={onDeleteCard}
                     onRestoreCard={onRestoreCard}
                     onPermanentDelete={onPermanentDelete}
-                    onOpenMap={() => dispatch({ type: 'NAVIGATE', view: 'map' })}
+
                     onScanCard={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
                 />
             );
@@ -219,8 +219,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                 />
             );
 
-        case 'map':
-            return <MapView cards={cards} onCardPress={(card) => dispatch({ type: 'SELECT_CARD', card })} />;
+
 
         case 'notifications':
             return (
