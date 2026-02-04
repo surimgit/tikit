@@ -3,7 +3,7 @@
 import { StyleSheet } from 'react-native';
 
 export const mapViewStyles = StyleSheet.create({
-  container: { 
+  container: {
     flex: 1,
     backgroundColor: '#000000',
   },
@@ -131,7 +131,7 @@ export const mapViewStyles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#2D2833',
+    backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
