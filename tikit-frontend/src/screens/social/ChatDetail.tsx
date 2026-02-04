@@ -89,12 +89,14 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                             const body = JSON.parse(msg.body);
                             console.log('[Chat] 📩 메시지 수신:', body);
                             
+                          const rawTime = body.createdAt || body.createdDate || body.sentAt || body.date || new Date().toISOString();
+
                             const newMsg: Message = {
                                 messageId: body.id || Date.now(),
                                 content: body.message,
                                 isMe: body.senderId === myCardId,
                                 senderName: body.senderName || `User ${body.senderId}`,
-                                createdAt: body.createdAt || new Date().toISOString(),
+                                createdAt: rawTime,
                             };
 
                             setMessages(prev => [...prev, newMsg]);
@@ -160,27 +162,44 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
     };
 
     // ChatDetail.tsx 내부 formatTime 함수 수정 (문자열 직접 파싱)
+    // ChatDetail.tsx 내부 formatTime 함수 (KST 강제 고정)
     const formatTime = (dateStr: string) => {
         if (!dateStr) return '';
         try {
-            // chat.html처럼 서버가 준 문자열 그대로를 신뢰하여 파싱합니다.
-            // 예: "2026-02-04T13:15:30.755" (KST 시간)
+            // 1. 문자열 정리 (" " -> "T", 나노세컨드 제거)
+            const safeStr = dateStr.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1');
             
-            // T 기준으로 시간 부분 추출
-            const timePart = dateStr.includes('T') ? dateStr.split('T')[1] : dateStr;
-            // "13:15:30..." -> ["13", "15"]
-            const [hStr, mStr] = timePart.split(':');
-            
-            let hour = parseInt(hStr, 10);
-            const minute = parseInt(mStr, 10);
-            
-            if (isNaN(hour) || isNaN(minute)) return '';
+            // 2. 일단 들어온 시간을 그대로 Date 객체로 만듦
+            // (에뮬레이터가 UTC든 KST든 상관없이 '숫자' 그 자체로 인식)
+            const inputDate = new Date(safeStr);
+            if (isNaN(inputDate.getTime())) return '';
 
-            const ampm = hour >= 12 ? '오후' : '오전';
-            const displayHour = hour % 12 || 12;
-            const displayMinute = minute < 10 ? `0${minute}` : minute;
+            // 3. [핵심] "현재 진짜 한국 시간(KST)" 계산
+            // 기기 설정 무시하고 절대적인 KST 시간을 구함
+            const now = new Date();
+            const utcNow = now.getTime() + (now.getTimezoneOffset() * 60 * 1000); // 순수 UTC
+            const kstNow = new Date(utcNow + (9 * 60 * 60 * 1000)); // KST (항상 정확한 한국 시간)
 
-            return `${ampm} ${displayHour}:${displayMinute}`;
+            // 4. [판결] "들어온 시간이 KST보다 9시간 느린가?"
+            // diff = (한국 시간) - (메시지 시간)
+            // 단위: 시간(Hour)
+            const diffHours = (kstNow.getTime() - inputDate.getTime()) / (1000 * 60 * 60);
+
+            // 5. [보정 로직]
+            // 차이가 8.5시간 ~ 9.5시간 사이라면? -> "아, 서버가 UTC로 줬구나! 9시간 더하자."
+            // 차이가 0시간 근처라면? -> "아, 서버가 이미 KST로 줬구나! 건드리지 말자."
+            if (diffHours > 8.5 && diffHours < 9.5) {
+                inputDate.setHours(inputDate.getHours() + 9);
+            }
+
+            // 6. 출력 (이미 위에서 보정 끝났으니 그대로 포맷팅)
+            const hours = inputDate.getHours();
+            const minutes = inputDate.getMinutes();
+            const ampm = hours >= 12 ? '오후' : '오전';
+            const displayHours = hours % 12 || 12;
+            const displayMinutes = minutes < 10 ? `0${minutes}` : minutes;
+
+            return `${ampm} ${displayHours}:${displayMinutes}`;
         } catch (e) {
             console.error('[Time Error]', e);
             return '';
