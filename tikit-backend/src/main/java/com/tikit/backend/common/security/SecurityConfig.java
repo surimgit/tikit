@@ -90,6 +90,12 @@ public class SecurityConfig {
                                 "/api/v1/auth/oauth/kakao",
                                 "/api/v1/auth/oauth/kakao/callback"
                         ).permitAll()
+                        //NFC 기기
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/devices/provision",
+                                "/api/v1/pass/verify"
+                        ).permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
