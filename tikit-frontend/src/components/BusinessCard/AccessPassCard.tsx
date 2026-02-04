@@ -2,14 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  Dimensions,
-  TouchableOpacity,
   PanResponder,
   Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { accessPassCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/components/BusinessCard/accessPassCard.styles';
+import { accessPassCardStyles as styles, CARD_WIDTH } from '@/styles/components/BusinessCard/accessPassCard.styles';
 
 interface AccessPassCardProps {
   cards: any[];
@@ -21,6 +19,7 @@ interface AccessPassCardProps {
 
 export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardChange }: AccessPassCardProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const currentIndexRef = useRef(0);
   const position = useRef(new Animated.ValueXY()).current;
 
   // 반짝이 효과 (react-native Animated 사용)
@@ -29,41 +28,55 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   // 텍스트 pulse 애니메이션
   const pulseScale = useRef(new Animated.Value(1)).current;
 
-  const currentCard = cards[currentIndex] || {
-    name: '홍길동',
-    company: 'SSAFY',
-    position: 'Developer',
-    category: 'work',
-  };
-
-  // 반짝이 효과 애니메이션
   useEffect(() => {
-    Animated.loop(
-      Animated.timing(shineX, {
-        toValue: CARD_WIDTH * 2,
-        duration: 2500,
-        useNativeDriver: true,
-      })
-    ).start();
-  }, []);
-
-  // 텍스트 커졌다 작아졌다 애니메이션
-  useEffect(() => {
-    Animated.loop(
+    // 반짝이 효과 애니메이션
+    const shineLoop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseScale, {
-          toValue: 1.05,
-          duration: 800,
-          useNativeDriver: true,
+        Animated.timing(shineX, {
+          toValue: CARD_WIDTH,
+          duration: 2000,
+          useNativeDriver: false,
         }),
-        Animated.timing(pulseScale, {
-          toValue: 0.95,
-          duration: 800,
-          useNativeDriver: true,
+        Animated.timing(shineX, {
+          toValue: -CARD_WIDTH,
+          duration: 0,
+          useNativeDriver: false,
         }),
       ])
-    ).start();
+    );
+
+    // 텍스트 pulse 애니메이션
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseScale, {
+          toValue: 1.1,
+          duration: 1000,
+          useNativeDriver: false,
+        }),
+        Animated.timing(pulseScale, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+
+    shineLoop.start();
+    pulseLoop.start();
+
+    return () => {
+      shineLoop.stop();
+      pulseLoop.stop();
+    };
   }, []);
+
+  // ... (previous imports and setup)
+
+  const currentCard = cards[currentIndex] || {};
+  const displayName = currentCard.nickname || '명함을 만들어주세요';
+  const displayCompany = currentCard.organization || '회사명';
+  const displayPosition = currentCard.position || '직책';
+  const displayTags = ['Developer', 'PM']; // 태그 데이터가 없어서 임시 고정
 
   // ExchangeCard와 동일한 PanResponder
   const panResponder = useRef(
@@ -71,32 +84,52 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
       onStartShouldSetPanResponder: () => true,
       onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: (_, gesture) => {
-        return Math.abs(gesture.dy) > Math.abs(gesture.dx);
+        return Math.abs(gesture.dy) > 5 || Math.abs(gesture.dx) > 5;
       },
       onMoveShouldSetPanResponderCapture: (_, gesture) => {
-        return Math.abs(gesture.dy) > 5;
+        return Math.abs(gesture.dy) > 5 || Math.abs(gesture.dx) > 5;
       },
       onPanResponderGrant: () => {
-        console.log('Pan gesture started');
       },
       onPanResponderMove: (_, gesture) => {
-        if (gesture.dy < 0) {
+        const isHorizontal = Math.abs(gesture.dx) > Math.abs(gesture.dy);
+
+        if (isHorizontal) {
+          const clampedX = clamp(gesture.dx, -80, 80);
+          position.setValue({ x: clampedX, y: 0 });
+        } else if (gesture.dy < 0) {
           position.setValue({ x: 0, y: gesture.dy });
         }
       },
       onPanResponderRelease: (_, gesture) => {
-        console.log('Pan gesture released:', gesture.dy, gesture.dx);
-
-        // 탭 감지 - 출입증은 탭해도 아무 일 없음 (상세 페이지로 이동하지 않음)
+        // 탭 감지
         if (Math.abs(gesture.dy) < 10 && Math.abs(gesture.dx) < 10) {
-          console.log('Tap detected on AccessPass - No action');
-          // 출입증 탭 시 아무것도 하지 않음
+          if (onCardClick) {
+            onCardClick(currentIndexRef.current);
+          }
+          return;
+        }
+
+        const isHorizontalSwipe = Math.abs(gesture.dx) > Math.abs(gesture.dy);
+
+        if (isHorizontalSwipe && Math.abs(gesture.dx) > 50) {
+          const currentIdx = currentIndexRef.current;
+          const direction = gesture.dx > 0 ? 1 : -1;
+          let targetIndex = direction > 0 ? currentIdx + 1 : currentIdx - 1;
+
+          // 순환 로직
+          if (targetIndex >= cards.length) {
+            targetIndex = 0;
+          } else if (targetIndex < 0) {
+            targetIndex = cards.length - 1;
+          }
+
+          animateCardTransition(targetIndex, direction);
           return;
         }
 
         // 위로 스와이프
         if (gesture.dy < -100) {
-          console.log('Swipe up detected!');
           Animated.timing(position, {
             toValue: { x: 0, y: -800 },
             duration: 300,
@@ -105,30 +138,35 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
             onSwipeUp();
             setTimeout(() => position.setValue({ x: 0, y: 0 }), 500);
           });
-        } else {
-          Animated.spring(position, {
-            toValue: { x: 0, y: 0 },
-            useNativeDriver: false,
-          }).start();
+          return;
         }
+
+        Animated.spring(position, {
+          toValue: { x: 0, y: 0 },
+          useNativeDriver: false,
+        }).start();
       },
     })
   ).current;
 
-  const handleNext = () => {
-    if (currentIndex < cards.length - 1) {
-      const newIndex = currentIndex + 1;
-      setCurrentIndex(newIndex);
-      onCardChange?.(newIndex);
-    }
-  };
+  const animateCardTransition = (nextIndex: number, direction: number) => {
+    Animated.timing(position, {
+      toValue: { x: direction * CARD_WIDTH, y: 0 },
+      duration: 180,
+      useNativeDriver: false,
+    }).start(() => {
+      currentIndexRef.current = nextIndex;
+      setCurrentIndex(nextIndex);
+      onCardChange?.(nextIndex);
 
-  const handlePrev = () => {
-    if (currentIndex > 0) {
-      const newIndex = currentIndex - 1;
-      setCurrentIndex(newIndex);
-      onCardChange?.(newIndex);
-    }
+      position.setValue({ x: -direction * CARD_WIDTH * 0.35, y: 0 });
+
+      Animated.spring(position, {
+        toValue: { x: 0, y: 0 },
+        useNativeDriver: false,
+        bounciness: 10,
+      }).start();
+    });
   };
 
   return (
@@ -150,6 +188,7 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
       )}
 
       <Animated.View
+        key={`card-${currentIndex}`}
         {...panResponder.panHandlers}
         style={[
           styles.cardWrapper,
@@ -162,9 +201,10 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
           end={{ x: 1, y: 1 }}
           style={styles.card}
         >
+          {/* 상단: 프로필 & 로고 (ExchangeCard와 동일 구조) */}
           <View style={styles.header}>
             <View style={styles.profileCircle}>
-              <Text style={{ fontSize: 30 }}>🔐</Text>
+              <Feather name="user" size={48} color="#fff" />
             </View>
             <View style={styles.logoBox}>
               <Text style={styles.logoTitle}>TIKIT</Text>
@@ -172,20 +212,30 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
             </View>
           </View>
 
+          {/* 중단: 이름 & 태그 (ExchangeCard와 동일 구조) */}
           <View style={styles.body}>
-            <Text style={styles.nameText}>{currentCard.name}</Text>
+            <Text style={styles.nameText}>{displayName}</Text>
+            <View style={styles.tagRow}>
+              {displayTags.map((tag, i) => (
+                <Text key={i} style={styles.tagText}>#{tag}</Text>
+              ))}
+            </View>
           </View>
 
+          {/* 하단: 회사 정보 (ExchangeCard와 동일 구조) */}
           <View style={styles.footer}>
             <View style={styles.companyRow}>
-              <Ionicons name="briefcase-outline" size={20} color="white" />
-              <Text style={styles.companyText}>{currentCard.company}</Text>
+              {/* 아이콘 통일 (Feather briefcase) */}
+              <Feather name="briefcase" size={20} color="rgba(255,255,255,0.9)" />
+              <Text style={styles.companyText}>{displayCompany}</Text>
             </View>
-            <Text style={styles.positionText}>{currentCard.position}</Text>
+            <Text style={styles.positionText}>{displayPosition}</Text>
           </View>
-          
+
+          {/* 디자인 데코레이션 (왼쪽 하단 바) */}
           <View style={styles.decoBar} />
 
+          {/* 워터마크 (출입증 전용 특징 유지) */}
           <View style={styles.watermark}>
             <Feather name="wifi" size={130} color="rgba(255,255,255,0.05)" />
           </View>
@@ -204,19 +254,6 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
               style={{ flex: 1 }}
             />
           </Animated.View>
-
-          {/* 화살표 버튼 (고정) */}
-          {currentIndex < cards.length - 1 && (
-            <TouchableOpacity onPress={handleNext} style={styles.navButtonRight}>
-              <Feather name="chevron-right" size={28} color="rgba(255,255,255,0.8)" />
-            </TouchableOpacity>
-          )}
-
-          {currentIndex > 0 && (
-            <TouchableOpacity onPress={handlePrev} style={styles.navButtonLeft}>
-              <Feather name="chevron-left" size={28} color="rgba(255,255,255,0.8)" />
-            </TouchableOpacity>
-          )}
         </LinearGradient>
       </Animated.View>
     </View>
