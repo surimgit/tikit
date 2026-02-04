@@ -15,6 +15,7 @@ import { ExchangeComplete } from '@/screens/exchange/ExchangeComplete';
 import { SidebarMenu } from '@/components/layout/SidebarMenu';
 import { AccessPassCard } from '@/components/BusinessCard/AccessPassCard';
 import { AccessApproved } from '@/components/BusinessCard/AccessApproved'; // 성공 화면 임포트
+import { AccessPassTagging } from '@/components/BusinessCard/AccessPassTagging'; // 태깅 화면 임포트
 
 import { createExchangeSession } from '@/services/exchange';
 import { fetchWalletCardDetail } from '@/services/wallet';
@@ -82,6 +83,8 @@ export default function ExchangeFlow({
 
   // 출입증 인증 성공 상태
   const [showAccessSuccess, setShowAccessSuccess] = useState(false);
+  // 출입증 태깅 UI 표시 상태
+  const [showAccessTagging, setShowAccessTagging] = useState(false);
   // 생체 인증 훅
   const { authenticate } = useBiometric();
 
@@ -293,13 +296,10 @@ export default function ExchangeFlow({
           <AccessPassCard
             cards={myCards}
             onSwipeUp={async () => {
-              console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 시작');
+              console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 요청');
               const success = await authenticate();
               if (success) {
-                console.log('[ExchangeFlow] 생체 인증 성공! -> 성공 화면 표시');
-                setShowAccessSuccess(true);
-              } else {
-                console.log('[ExchangeFlow] 생체 인증 실패 또는 취소');
+                setShowAccessTagging(true);
               }
             }}
             isReady={false}
@@ -361,9 +361,27 @@ export default function ExchangeFlow({
         </View>
       )}
 
+      {exchangeSession.status === 'success' && (
+        <SuccessAnimation onComplete={handleSuccessAnimationComplete} />
+      )}
+
       {exchangeSession.status === 'completed' && (
         <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
       )}
+
+      {/* 출입 인증 태깅 모달 */}
+      <AccessPassTagging
+        visible={showAccessTagging}
+        themeColor={primaryColor}
+        onCancel={() => setShowAccessTagging(false)}
+        onSuccess={() => {
+          setShowAccessTagging(false);
+          // 약간의 딜레이 후 성공 화면 표시
+          setTimeout(() => {
+            setShowAccessSuccess(true);
+          }, 300);
+        }}
+      />
 
       {/* 출입 인증 성공 화면 오버레이 */}
       {showAccessSuccess && (

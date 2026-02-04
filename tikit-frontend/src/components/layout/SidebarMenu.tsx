@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+// Force HMR update
 import {
   View,
   Text,
@@ -115,7 +116,7 @@ export function SidebarMenu({
         >
           <SafeAreaView style={styles.safeArea}>
             <View style={styles.container}>
-              
+
               {/* 1. 상단 프로필 영역 */}
               <View style={styles.profileSection}>
                 <View style={styles.profileRow}>
@@ -128,7 +129,7 @@ export function SidebarMenu({
                     <Text style={styles.userEmail}>{userEmail}</Text>
                   </View>
                   <View style={styles.topIcons}>
-                     <TouchableOpacity style={styles.iconButton}>
+                    <TouchableOpacity style={styles.iconButton}>
                       <Feather name="edit-2" size={18} color="#9CA3AF" />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={onClose} style={styles.iconButton}>

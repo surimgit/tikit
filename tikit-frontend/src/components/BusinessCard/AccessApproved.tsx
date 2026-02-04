@@ -1,58 +1,71 @@
 import React, { useEffect } from 'react';
-import { View, Text } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import { accessApprovedStyles as styles } from '@/styles/components/BusinessCard/accessApproved.styles';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
   withTiming,
-  withDelay,
   withSequence,
+  withDelay,
   withRepeat,
   Easing,
   FadeIn,
-  FadeOut,
+  FadeOut
 } from 'react-native-reanimated';
+import { Feather } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface AccessApprovedProps {
   onClose: () => void;
 }
 
-// Particle Component for the background effect
 const Particle = ({ delay, x, y }: { delay: number; x: number; y: number }) => {
   const opacity = useSharedValue(0);
-  const scale = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const translateX = useSharedValue(0);
 
   useEffect(() => {
-    opacity.value = withDelay(
-      delay,
-      withSequence(
-        withTiming(0.4, { duration: 750 }),
-        withTiming(0, { duration: 750 })
-      )
-    );
-    scale.value = withDelay(
-      delay,
-      withSequence(
-        withTiming(1, { duration: 750 }),
-        withTiming(0.8, { duration: 750 })
-      )
-    );
+    opacity.value = withDelay(delay, withSequence(
+      withTiming(1, { duration: 300 }),
+      withTiming(0, { duration: 800 })
+    ));
+    translateY.value = withDelay(delay, withTiming(-100, { duration: 1200 }));
+    translateX.value = withDelay(delay, withTiming(Math.random() * 60 - 30, { duration: 1200 }));
   }, []);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ scale: scale.value }],
-    left: `${x}%`,
-    top: `${y}%`,
+    transform: [
+      { translateY: translateY.value },
+      { translateX: translateX.value }
+    ]
   }));
 
-  return <Animated.View style={[styles.particle, style]} />;
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          left: `${x}%`,
+          top: `${y}%`,
+          width: 4,
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: '#8b5cf6',
+        },
+        style
+      ]}
+    />
+  );
 };
 
 export function AccessApproved({ onClose }: AccessApprovedProps) {
   useEffect(() => {
+    // Trigger Haptic Feedback
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
     const timer = setTimeout(() => {
       onClose();
     }, 2200); // Close automatically after 2.2 seconds
@@ -129,7 +142,7 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
         <Animated.View style={[styles.iconWrapper, iconStyle]}>
           {/* Glow Effect */}
           <Animated.View style={[styles.glow, glowStyle]} />
-          
+
           {/* Checkmark Circle */}
           <View style={styles.circle}>
             <Feather name="check" size={64} color="white" />
@@ -140,9 +153,9 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
         <Animated.View style={[styles.textContainer, textStyle]}>
           <Text style={styles.title}>출입 인증 성공</Text>
         </Animated.View>
-        
+
         <Animated.View style={subTextStyle}>
-           <Text style={styles.subtitle}>출입이 허용되었습니다</Text>
+          <Text style={styles.subtitle}>출입이 허용되었습니다</Text>
         </Animated.View>
       </View>
 
@@ -180,3 +193,5 @@ const LoadingDot = ({ index }: { index: number }) => {
 
   return <Animated.View style={[styles.dot, style]} />;
 };
+
+import { accessApprovedStyles as styles } from '@/styles/components/BusinessCard/accessApproved.styles';

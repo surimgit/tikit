@@ -11,7 +11,6 @@ export const sidebarMenuStyles = StyleSheet.create({
   overlayContainer: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center', // 세로 중앙 정렬 추가
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -19,13 +18,13 @@ export const sidebarMenuStyles = StyleSheet.create({
   },
   sidebar: {
     width: SIDEBAR_WIDTH,
-    height: '92%', // 높이 축소
+    height: '100%',
     backgroundColor: '#0F172A',
-    borderTopRightRadius: 24, // 둥근 모서리 추가
-    borderBottomRightRadius: 24, // 둥근 모서리 추가
+    borderTopRightRadius: 24,
+    borderBottomRightRadius: 0,
     borderRightWidth: 1,
     borderRightColor: '#1F2937',
-    overflow: 'hidden', // 자식 요소가 둥근 모서리를 넘지 않도록
+    overflow: 'hidden',
   },
   safeArea: {
     flex: 1,
