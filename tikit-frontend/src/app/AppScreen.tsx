@@ -12,7 +12,7 @@ import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
 import { BiometricTest } from '@/screens/profile/BiometricTest';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
-import MapView from '@/screens/map/MapView';
+
 
 import { MyCardsCollection } from '@/screens/MyCardsCollection';
 import { MyCardsPage } from '@/pages/cards/MyCardsPage';
@@ -23,6 +23,7 @@ import { FindIdScreen } from '@/screens/auth/FindIdScreen';
 
 import { ContactsList } from '@/screens/home/ContactsList';
 import ExchangeFlow from '@/components/ExchangeFlow';
+import MapView from '@/screens/map/MapView';
 
 // 아래는 검증 필요
 import { ChatPage } from '@/screens/social/ChatPage';
@@ -87,6 +88,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   onPermanentDelete,
   onDeleteMyCard,
   onUpdateCard,
+  onCreateCard,
   onNotificationClick,
   onMarkAsRead,
   onMarkAllAsRead,
@@ -192,7 +194,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onDeleteCard={onDeleteCard}
                     onRestoreCard={onRestoreCard}
                     onPermanentDelete={onPermanentDelete}
-                    onOpenMap={() => dispatch({ type: 'NAVIGATE', view: 'map' })}
+
                     onScanCard={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
                 />
             );
@@ -214,7 +216,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             );
 
         case 'map':
-            return <MapView cards={cards} onCardPress={(card) => dispatch({ type: 'SELECT_CARD', card })} />;
+            return <MapView cards={cards} onCardPress={(card: any) => dispatch({ type: 'SELECT_CARD', card })} />;
 
         case 'notifications':
             return (

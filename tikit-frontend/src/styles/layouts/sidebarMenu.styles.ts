@@ -5,12 +5,13 @@ import { StyleSheet, Dimensions, Platform } from 'react-native';
 const { width } = Dimensions.get('window');
 // width가 undefined/null인 경우를 대비해 기본값(360) 설정
 const SAFE_WIDTH = typeof width === 'number' && !isNaN(width) ? width : 360;
-export const SIDEBAR_WIDTH = SAFE_WIDTH * 0.8;
+export const SIDEBAR_WIDTH = SAFE_WIDTH * 0.72;
 
 export const sidebarMenuStyles = StyleSheet.create({
   overlayContainer: {
     flex: 1,
     flexDirection: 'row',
+    alignItems: 'center', // 세로 중앙 정렬 추가
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -18,21 +19,24 @@ export const sidebarMenuStyles = StyleSheet.create({
   },
   sidebar: {
     width: SIDEBAR_WIDTH,
-    height: '100%',
+    height: '92%', // 높이 축소
     backgroundColor: '#0F172A',
+    borderTopRightRadius: 24, // 둥근 모서리 추가
+    borderBottomRightRadius: 24, // 둥근 모서리 추가
     borderRightWidth: 1,
     borderRightColor: '#1F2937',
+    overflow: 'hidden', // 자식 요소가 둥근 모서리를 넘지 않도록
   },
   safeArea: {
     flex: 1,
   },
   container: {
     flex: 1,
-    padding: 24,
+    padding: 20, // 패딩 축소 (24 -> 20)
   },
   profileSection: {
-    marginBottom: 30,
-    marginTop: Platform.OS === 'android' ? 40 : 10,
+    marginBottom: 20, // 마진 축소 (30 -> 20)
+    marginTop: Platform.OS === 'android' ? 20 : 10, // 상단 마진 조정
   },
   profileRow: {
     flexDirection: 'row',
@@ -41,9 +45,9 @@ export const sidebarMenuStyles = StyleSheet.create({
   },
   avatarContainer: {
     position: 'relative',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 50, // 크기 축소 (56 -> 50)
+    height: 50, // 크기 축소 (56 -> 50)
+    borderRadius: 25,
     backgroundColor: '#7C3AED',
     alignItems: 'center',
     justifyContent: 'center',
@@ -54,9 +58,9 @@ export const sidebarMenuStyles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 12, // 크기 축소
+    height: 12, // 크기 축소
+    borderRadius: 6,
     backgroundColor: '#10B981',
     borderWidth: 2,
     borderColor: '#0F172A',
@@ -74,7 +78,7 @@ export const sidebarMenuStyles = StyleSheet.create({
     fontSize: 13,
   },
   topIcons: {
-    gap: 16,
+    gap: 12, // 간격 축소
     alignItems: 'flex-end',
   },
   iconButton: {
@@ -84,9 +88,9 @@ export const sidebarMenuStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
+    padding: 14, // 패딩 축소 (16 -> 14)
     borderRadius: 16,
-    marginBottom: 40,
+    marginBottom: 24, // 마진 대폭 축소 (40 -> 24)
     shadowColor: '#7C3AED',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -96,11 +100,11 @@ export const sidebarMenuStyles = StyleSheet.create({
   scanContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   scanIconBox: {
-    width: 40,
-    height: 40,
+    width: 36, // 크기 축소 (40 -> 36)
+    height: 36, // 크기 축소 (40 -> 36)
     borderRadius: 10,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
@@ -108,7 +112,7 @@ export const sidebarMenuStyles = StyleSheet.create({
   },
   scanTitle: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 15, // 폰트 축소 (16 -> 15)
     fontWeight: 'bold',
   },
   scanSubtitle: {
@@ -116,23 +120,23 @@ export const sidebarMenuStyles = StyleSheet.create({
     fontSize: 11,
   },
   menuContainer: {
-    gap: 8,
+    gap: 4, // 메뉴 간격 축소 (8 -> 4)
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 16,
+    paddingVertical: 12, // 수직 패딩 축소 (16 -> 12)
   },
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12, // 간격 축소 (16 -> 12)
   },
   menuIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 36, // 크기 축소 (40 -> 36)
+    height: 36, // 크기 축소 (40 -> 36)
+    borderRadius: 10,
     backgroundColor: '#1E293B',
     alignItems: 'center',
     justifyContent: 'center',
@@ -148,10 +152,10 @@ export const sidebarMenuStyles = StyleSheet.create({
     fontSize: 12,
   },
   footer: {
-    marginTop: 40,
+    marginTop: 24, // 마진 대폭 축소 (40 -> 24)
     borderTopWidth: 1,
     borderTopColor: '#1E293B',
-    paddingTop: 24,
+    paddingTop: 16, // 패딩 축소 (24 -> 16)
     alignItems: 'center',
   },
   logoutButton: {
@@ -159,11 +163,11 @@ export const sidebarMenuStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+    padding: 14, // 패딩 축소 (16 -> 14)
     backgroundColor: '#1E293B',
     borderRadius: 12,
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 12, // 마진 축소 (16 -> 12)
   },
   logoutText: {
     color: '#D1D5DB',

@@ -3,11 +3,18 @@ import { StyleSheet, Platform } from 'react-native';
 export const globalHeaderStyles = StyleSheet.create({
   safeArea: {
     backgroundColor: '#000000',
+<<<<<<< HEAD
     paddingTop: Platform.OS === 'android' ? 30 : 0,
     marginBottom: 12, // 헤더 밑에 여유 공간 추가
   },
   header: {
     height: 50,
+=======
+    paddingTop: Platform.OS === 'android' ? 10 : 0,
+  },
+  header: {
+    height: 60,
+>>>>>>> 21abe0a366c92ebbfcbff493b35eca1d563f6415
     backgroundColor: '#000000',
     flexDirection: 'row',
     alignItems: 'center',
@@ -18,11 +25,11 @@ export const globalHeaderStyles = StyleSheet.create({
     zIndex: 200,
   },
   headerLeft: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: 18,
   },
   headerCenter: {
     flex: 1,
@@ -35,11 +42,11 @@ export const globalHeaderStyles = StyleSheet.create({
     fontWeight: '700',
   },
   headerRight: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: 18,
   },
   badge: {
     position: 'absolute',
@@ -61,17 +68,24 @@ export const globalHeaderStyles = StyleSheet.create({
   toggleContainer: {
     flexDirection: 'row',
     backgroundColor: '#1F2937',
+<<<<<<< HEAD
     borderRadius: 20,
     padding: 4,
     width: 160, // 너비 복구
     height: 40, // 높이 복구
     marginBottom: 6, // 위치를 위로 조금 올림 (하단 경계선과 거리 확보)
+=======
+    borderRadius: 16,
+    padding: 3,
+    width: 140,
+    height: 32,
+>>>>>>> 21abe0a366c92ebbfcbff493b35eca1d563f6415
   },
   toggleButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: 13,
   },
   activeToggleCard: {
     backgroundColor: '#8B5CF6',

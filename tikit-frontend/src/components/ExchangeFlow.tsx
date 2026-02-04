@@ -14,6 +14,7 @@ import { SuccessAnimation } from '@/components/exchange/SuccessAnimation';
 import { ExchangeComplete } from '@/screens/exchange/ExchangeComplete';
 import { SidebarMenu } from '@/components/layout/SidebarMenu';
 import { AccessPassCard } from '@/components/BusinessCard/AccessPassCard';
+import { AccessApproved } from '@/components/BusinessCard/AccessApproved'; // 성공 화면 임포트
 
 import { createExchangeSession } from '@/services/exchange';
 import { fetchWalletCardDetail } from '@/services/wallet';
@@ -21,6 +22,7 @@ import { isSuccess } from '@/utils/http';
 import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
 import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
 import { useFCMReady } from '@/hooks/legacy/useFCMReady';
+import { useBiometric } from '@/hooks/legacy/useBiometric'; // 생체 인증 훅 임포트
 
 // 수정중 (NFC 교환 관련 타입)
 import { MyCardSummary } from '@/types/mycard'
@@ -77,10 +79,16 @@ export default function ExchangeFlow({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
-  const wait = (ms:number)=>new Promise(r=>setTimeout(r, ms));
+
+  // 출입증 인증 성공 상태
+  const [showAccessSuccess, setShowAccessSuccess] = useState(false);
+  // 생체 인증 훅
+  const { authenticate } = useBiometric();
+
+  const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
   // STOMP 연결 상태 모니터링
   const { isConnected: isStompConnected } = useStompMessaging(
-    () => {}, // setCards 더미 함수
+    () => { }, // setCards 더미 함수
     {
       isLoggedIn: !!accessToken,
       accessToken: accessToken,
@@ -102,7 +110,6 @@ export default function ExchangeFlow({
     const cardId = card?.cardId ?? null;
     const userId = myUserId ?? null;
     console.log('[ExchangeFlow] deriveMyToken - myUserId:', userId, 'cardId:', cardId);
-    
     if (userId == null || cardId == null) {
       return '';
     }
@@ -121,29 +128,26 @@ export default function ExchangeFlow({
     const currentCard = myCards[activeMyCardIndex];
     const cardId = currentCard?.cardId;
     console.log('[ExchangeFlow] NFC 교환 시작 - myUserId:', myUserId, 'cardId:', cardId, 'accessToken:', accessToken ? '있음' : 'NULL');
-    
     setExchangeSession({ status: 'ready' });
     console.log('[Exchange] NFC 교환 시작');
   };
 
   const handlePeerToken = async (peerToken: string): Promise<void> => {
     console.log('[Exchange] Peer token received:', peerToken);
-    
     try {
       // peerToken 파싱: "userId:cardId" 형식
       const [peerId, peerCardId] = peerToken.split(':');
       const myCardId = myCards[activeMyCardIndex]?.cardId;
-      
       if (!peerId || !peerCardId || !myCardId) {
         throw new Error(`토큰 파싱 실패: peerId=${peerId}, peerCardId=${peerCardId}, myCardId=${myCardId}`);
       }
 
       console.log('[Exchange] 파싱 결과 - peerId:', peerId, 'peerCardId:', peerCardId, 'myCardId:', myCardId);
-      
+
       if (!peerCardId || !accessToken || !myCardId) {
         throw new Error(`상대방 명함 정보가 부족합니다.`);
       }
-      
+
       console.log('[Exchange] Parsed peer info - userId:', peerId, 'cardId:', peerCardId);
 
       // 1-1) 위치 정보 수집 (AI 인덱싱용)
@@ -174,7 +178,6 @@ export default function ExchangeFlow({
             const parts = [addr.region, addr.city, addr.street || addr.district, addr.name]
               .filter(part => part && part !== 'null');
             const fullAddr = [...new Set(parts)].join(' '); // 중복 제거 후 조합
-            
             locationData.placeAddr = fullAddr;
             locationData.placeName = (addr.name || addr.street) ?? undefined;
             console.log('[Exchange] 위치 수집 성공:', locationData);
@@ -204,17 +207,16 @@ export default function ExchangeFlow({
 
       // 2) 상대방 명함 상세 조회
       const cardDetailResponse = await fetchWalletCardDetail(accessToken, Number(peerCardId));
-      
       if (!isSuccess(cardDetailResponse)) {
         console.error('[Exchange] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
         throw new Error(cardDetailResponse.message);
       }
 
       console.log('[Exchange] ✅ 명함 조회 완료:', cardDetailResponse.data);
-      
+
       // 성공 애니메이션 표시
-      setExchangeSession({ 
-        status: 'success', 
+      setExchangeSession({
+        status: 'success',
         matchedUser: cardDetailResponse.data as any // WalletCardDetailResponse → MyCardSummary 호환
       });
 
@@ -268,7 +270,7 @@ export default function ExchangeFlow({
           <ExchangeCard
             initialIndex={activeMyCardIndex}
             cards={myCards}
-            onSwipeUp={async() => {
+            onSwipeUp={async () => {
               console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
               setNfcMode('hce');
               setExchangeSession({ status: 'ready' });
@@ -290,8 +292,15 @@ export default function ExchangeFlow({
         ) : (
           <AccessPassCard
             cards={myCards}
-            onSwipeUp={async() => {
-              console.log('[ExchangeFlow] 출입증 스와이프 (미구현)');
+            onSwipeUp={async () => {
+              console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 시작');
+              const success = await authenticate();
+              if (success) {
+                console.log('[ExchangeFlow] 생체 인증 성공! -> 성공 화면 표시');
+                setShowAccessSuccess(true);
+              } else {
+                console.log('[ExchangeFlow] 생체 인증 실패 또는 취소');
+              }
             }}
             isReady={false}
             onCardClick={(index) => onSelectMyCard(index)}
@@ -299,21 +308,21 @@ export default function ExchangeFlow({
         )}
       </View>
 
-        <SidebarMenu
-          visible={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-          onScanClick={() => {
-            setIsSidebarOpen(false);
-            onOpenScanner(myCards[activeMyCardIndex]?.cardId ?? 0);
-          }}
-          onAccountClick={() => setCurrentView('account')}
-          onNoticesClick={() => setCurrentView('notices')}
-          onGuideClick={() => setCurrentView('guide')}
-          onSettingsClick={() => setCurrentView('settings')}
-          onLogout={onLogout || (async () => false)}
-          userName={myCards[activeMyCardIndex]?.nickname || '사용자'}
-          userEmail={myCards[activeMyCardIndex]?.cardEmail || ''}
-        />
+      <SidebarMenu
+        visible={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        onScanClick={() => {
+          setIsSidebarOpen(false);
+          onOpenScanner(myCards[activeMyCardIndex]?.cardId ?? 0);
+        }}
+        onAccountClick={() => setCurrentView('account')}
+        onNoticesClick={() => setCurrentView('notices')}
+        onGuideClick={() => setCurrentView('guide')}
+        onSettingsClick={() => setCurrentView('settings')}
+        onLogout={onLogout || (async () => false)}
+        userName={myCards[activeMyCardIndex]?.nickname || '사용자'}
+        userEmail={myCards[activeMyCardIndex]?.cardEmail || ''}
+      />
 
       {exchangeSession.status === 'ready' && nfcMode === 'hce' && (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.9)' }}>
@@ -354,6 +363,11 @@ export default function ExchangeFlow({
 
       {exchangeSession.status === 'completed' && (
         <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
+      )}
+
+      {/* 출입 인증 성공 화면 오버레이 */}
+      {showAccessSuccess && (
+        <AccessApproved onClose={() => setShowAccessSuccess(false)} />
       )}
     </View>
   );
