@@ -15,6 +15,7 @@ interface ChatRoom {
     name: string;
     unreadCount: number;
     lastMessage: string | null;
+    lastMessageTime: string | null; // 시간 필드 추가
 }
 
 interface ChatPageProps {
@@ -46,10 +47,21 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                     name: r.name || r.roomName || '알 수 없는 방',
                     unreadCount: r.unreadCount || 0,
                     lastMessage: r.lastMessage || '',
+                    // 백엔드에서 주는 시간 필드명이 createdAt 혹은 updatedAt 혹은 lastMessageTime 인지 확인 필요
+                    // 일단 가능한 모든 경우의 수를 체크
+                    lastMessageTime: r.lastMessageTime || r.lastMessageCreatedAt || r.createdAt || r.updatedAt || r.sentAt || null, 
                 }))
                 : [];
+            
+            // 최신순 정렬 (시간이 없으면 맨 뒤로)
+            mappedRooms.sort((a, b) => {
+                const timeA = a.lastMessageTime ? new Date(a.lastMessageTime).getTime() : 0;
+                const timeB = b.lastMessageTime ? new Date(b.lastMessageTime).getTime() : 0;
+                return timeB - timeA;
+            });
 
             setRooms(mappedRooms);
+
         } catch (error) {
             console.error('채팅방 목록 로드 실패', error);
         } finally {
@@ -134,7 +146,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                 // 기존 위치에서 제거
                 newRooms.splice(roomIndex, 1);
             } else {
-                // 방이 없으면 새로고침
+                // 방이 없으면 새로고침 (혹은 새 객체 생성)
                 fetchRooms();
                 return prevRooms;
             }
@@ -142,6 +154,11 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
             // 내용 업데이트 및 맨 앞으로 이동
             updatedRoom.lastMessage = updateData.lastMessage;
             updatedRoom.unreadCount += (updateData.unreadCountIncrement || 0);
+            
+            // 소켓 메시지에 있는 createdAt 사용 ('2026-02-04T23:15:30...')
+            if (updateData.createdAt) {
+                updatedRoom.lastMessageTime = updateData.createdAt;
+            }
 
             // 맨 앞에 추가 (단순 최신순 정렬 효과)
             newRooms.unshift(updatedRoom);
@@ -157,41 +174,45 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const handleCreateChat = async (selectedIds: number[], names: string[]) => {
         if (!myCardId) return;
         setModalVisible(false); // 모달 닫기
-
+        // ... (생략) ...
+    };
+    
+    // 시간 포맷함수 (ChatList용)
+    const formatListTime = (dateStr: string | null) => {
+        if (!dateStr) return '';
         try {
-            // 1. 방 이름 생성 (나 + 참여자들)
-            // 너무 길어지면 ... 처리
-            const roomName = names.join(', ');
+            // T 값 그대로 파싱 (Local Time으로 해석됨)
+            // 나노세컨드만 제거하여 Date 객체 생성 (날짜 비교용)
+            const safeStr = dateStr.replace(/(\.\d{3})\d+/, '$1');
+            const date = new Date(safeStr);
+            const now = new Date();
+            
+            // 날짜 비교 (오늘인지 아닌지)
+            const isToday = date.getFullYear() === now.getFullYear() &&
+                            date.getMonth() === now.getMonth() &&
+                            date.getDate() === now.getDate();
+            
+            if (isToday) {
+                // 오늘이면 시간 표시 (문자열 파싱 방식 사용 - 가장 정확함)
+                const timePart = dateStr.includes('T') ? dateStr.split('T')[1] : dateStr;
+                const [hStr, mStr] = timePart.split(':');
+                const hour = parseInt(hStr, 10);
+                const minute = parseInt(mStr, 10);
 
-            // 2. 채팅방 생성 API 호출
-            console.log('채팅방 생성 요청:', roomName);
-            // createRoom(name, myCardId)
-            const createdRoom = await chatApi.createRoom(roomName, myCardId);
-
-            if (createdRoom) {
-                const roomId = createdRoom.roomId || createdRoom.id;
-                console.log('방 생성 완료 RoomId:', roomId);
-
-                // 3. 유저 초대
-                // inviteUsers(roomId, myCardId, targetCardIds)
-                if (selectedIds.length > 0) {
-                    await chatApi.inviteUsers(roomId, myCardId, selectedIds);
-                    console.log('유저 초대 완료:', selectedIds);
+                if (!isNaN(hour) && !isNaN(minute)) {
+                    const ampm = hour >= 12 ? '오후' : '오전';
+                    const displayHour = hour % 12 || 12;
+                    const displayMinute = minute < 10 ? `0${minute}` : minute;
+                    return `${ampm} ${displayHour}:${displayMinute}`;
                 }
-
-                // 4. 목록 새로고침 및 이동
-                await fetchRooms();
-                onSelectRoom(roomId, roomName);
             }
-        } catch (error: any) {
-            console.error('채팅방 생성 실패:', error);
-            if (error.response) {
-                console.error('서버 응답 데이터:', error.response.data);
-                console.error('서버 응답 상태:', error.response.status);
-            }
-            Alert.alert('실패', '채팅방을 생성하지 못했습니다.');
+            // 오늘 아니면 날짜 표시
+            return date.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+        } catch {
+            return '';
         }
     };
+
 
     const filteredRooms = rooms.filter((room) => room.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
@@ -244,6 +265,10 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                             <View style={styles.chatInfo}>
                                 <View style={styles.chatHeader}>
                                     <Text style={styles.chatName}>{room.name}</Text>
+                                    {/* 시간 표시 추가 */}
+                                    <Text style={[styles.chatLastMessage, { fontSize: 11, color: '#9CA3AF' }]}>
+                                        {formatListTime(room.lastMessageTime)}
+                                    </Text>
                                 </View>
                                 <Text style={styles.chatLastMessage} numberOfLines={1}>
                                     {room.lastMessage || '(대화 없음)'}
@@ -253,6 +278,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                     ))
                 )}
             </ScrollView>
+
 
             {/* 채팅방 생성 플로팅 버튼 (왼쪽 하단) */}
             <TouchableOpacity

@@ -72,13 +72,12 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
             client = new Client({
                 // webSocketFactory를 사용하여 SockJS 클라이언트 반환
                 webSocketFactory: () => new SockJS(socketUrl),
-                
                 connectHeaders: { Authorization: `Bearer ${token}` },
-                
-                debug: (str) => { /* console.log(str) */ },
-                
+                debug: (str) => {
+                     // console.log('[STOMP Debug]', str);
+                },
                 onConnect: () => {
-                    console.log('[Chat] ✅ 연결 성공 (SockJS)');
+                    console.log('[Chat] ✅ 소켓 연결 성공 (SockJS)');
                     setIsConnected(true);
                     
                     // 구독 헤더에 roomId 추가 (백엔드 요구사항)
@@ -109,7 +108,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                     console.error('[Chat] 상세:', frame.body);
                 },
                 onWebSocketError: (event) => {
-                     console.error('[Chat] ❌ 소켓 에러:', event);
+                    console.error('[Chat] ❌ WebSocket 에러:', event);
                 },
                 onDisconnect: () => {
                     console.log('[Chat] 연결 해제됨');
@@ -126,11 +125,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
         return () => {
             if (stompClient.current) {
                 console.log('[Chat] 연결 종료 요청');
-                try {
-                    stompClient.current.deactivate();
-                } catch (e) {
-                    console.warn('[Chat] 종료 중 에러:', e);
-                }
+                stompClient.current.deactivate();
                 stompClient.current = null;
                 setIsConnected(false);
             }
@@ -164,20 +159,33 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
         }
     };
 
+    // ChatDetail.tsx 내부 formatTime 함수 수정 (문자열 직접 파싱)
     const formatTime = (dateStr: string) => {
         if (!dateStr) return '';
         try {
-            const date = new Date(dateStr);
-            return date.toLocaleTimeString('ko-KR', { 
-                hour: '2-digit', 
-                minute: '2-digit',
-                timeZone: 'Asia/Seoul' // 한국 시간대 강제 적용
-            });
-        } catch {
+            // chat.html처럼 서버가 준 문자열 그대로를 신뢰하여 파싱합니다.
+            // 예: "2026-02-04T13:15:30.755" (KST 시간)
+            
+            // T 기준으로 시간 부분 추출
+            const timePart = dateStr.includes('T') ? dateStr.split('T')[1] : dateStr;
+            // "13:15:30..." -> ["13", "15"]
+            const [hStr, mStr] = timePart.split(':');
+            
+            let hour = parseInt(hStr, 10);
+            const minute = parseInt(mStr, 10);
+            
+            if (isNaN(hour) || isNaN(minute)) return '';
+
+            const ampm = hour >= 12 ? '오후' : '오전';
+            const displayHour = hour % 12 || 12;
+            const displayMinute = minute < 10 ? `0${minute}` : minute;
+
+            return `${ampm} ${displayHour}:${displayMinute}`;
+        } catch (e) {
+            console.error('[Time Error]', e);
             return '';
         }
     };
-
 
     if (loading) {
         return (
@@ -195,15 +203,15 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
             {/* 헤더 */}
             <View style={styles.header}>
                 <TouchableOpacity onPress={onBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                    <Feather name="arrow-left" size={24} color="#FFFFFF" />
+                    <Feather name="arrow-left" size={24} color="#ffffff" />
                 </TouchableOpacity>
                 <View style={styles.headerInfo}>
                     <Text style={styles.headerName}>{roomName}</Text>
-                    {/* 연결 상태 표시 (옵션) */}
+                    {/* 연결 상태 표시 */}
                     <View style={{ 
-                        width: 8, height: 8, borderRadius: 4, 
+                        width: 6, height: 6, borderRadius: 3, 
                         backgroundColor: isConnected ? '#4ADE80' : '#EF4444',
-                        marginLeft: 8 
+                        marginLeft: 8, marginTop: 2
                     }} />
                 </View>
                 <View style={{ width: 24 }} />
@@ -215,53 +223,93 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                 style={styles.messageList}
                 contentContainerStyle={styles.messageListContent}
             >
-                {messages.map((msg, index) => (
-                    <View
-                        key={`${msg.messageId}_${index}`}
-                        style={[
-                            styles.messageBubble,
-                            msg.isMe ? styles.myMessage : styles.theirMessage,
-                        ]}
-                    >
-                        {!msg.isMe && (
-                            <Text style={{ color: '#9CA3AF', fontSize: 12, marginBottom: 4 }}>
-                                {msg.senderName}
-                            </Text>
-                        )}
-                        <Text style={[styles.messageText, msg.isMe && styles.myMessageText]}>
-                            {msg.content}
-                        </Text>
-                        <Text style={[styles.messageTime, msg.isMe && styles.myMessageTime]}>
-                            {formatTime(msg.createdAt)}
-                        </Text>
-                    </View>
-                ))}
+                {messages.map((msg, index) => {
+                    // 이전 메시지와 같은 보낸 사람인지 확인 (프로필/이름 표시 여부 결정)
+                    // 조건: 인덱스가 0보다 크고, 이름이 같으며, "나/상대방" 여부도 같아야 함 (중요)
+                    const isSameSender = index > 0 
+                        && messages[index - 1].senderName === msg.senderName 
+                        && messages[index - 1].isMe === msg.isMe;
+                    
+                    return (
+                        <View
+                            key={`${msg.messageId}_${index}`}
+                            style={[
+                                styles.messageRow,
+                                { alignItems: 'flex-start' }, // 아바타 상단 정렬
+                                msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
+                            ]}
+                        >
+                            {/* 상대방일 때만 프로필 이미지 표시 */}
+                            {!msg.isMe && (
+                                <View style={[styles.avatar, { opacity: isSameSender ? 0 : 1 }]}>
+                                    <Text style={styles.avatarText}>{msg.senderName.slice(0,1)}</Text>
+                                </View>
+                            )}
+
+
+                            <View style={styles.messageContentContainer}>
+                                {/* 이름 표시: 상대방이면서, 이전 메시지와 다른 사람이거나 첫 메시지일 때 */}
+                                {!msg.isMe && !isSameSender && (
+                                    <Text style={styles.senderName}>{msg.senderName}</Text>
+                                )}
+
+                                <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: msg.isMe ? 'flex-end' : 'flex-start' }}>
+                                    {/* 내 메시지일 경우 시간이 왼쪽에 옴 */}
+                                    {msg.isMe && (
+                                        <Text style={styles.messageTime}>
+                                            {formatTime(msg.createdAt)}
+                                        </Text>
+                                    )}
+
+                                    <View style={[
+                                        styles.messageBubble,
+                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble
+                                    ]}>
+                                        <Text style={styles.messageText}>
+                                            {msg.content}
+                                        </Text>
+                                    </View>
+
+                                    {/* 상대 메시지일 경우 시간이 오른쪽에 옴 */}
+                                    {!msg.isMe && (
+                                        <Text style={styles.messageTime}>
+                                            {formatTime(msg.createdAt)}
+                                        </Text>
+                                    )}
+                                </View>
+                            </View>
+                        </View>
+                    );
+                })}
+
+
+                <View style={{ height: 10 }} />
             </ScrollView>
 
             {/* 입력창 */}
             <View style={styles.inputContainer}>
                 <TouchableOpacity style={styles.attachButton}>
-                    <Feather name="plus" size={24} color="#9CA3AF" />
+                    <Feather name="plus" size={24} color="#9ca3af" />
                 </TouchableOpacity>
                 <TextInput
                     style={styles.input}
                     value={message}
                     onChangeText={setMessage}
-                    placeholder="메시지를 입력하세요..."
-                    placeholderTextColor="#6B7280"
+                    placeholder="메시지를 입력하세요"
+                    placeholderTextColor="#6b7280"
                     multiline
-                    maxLength={500}
-                    editable={isConnected} // 연결되기 전에는 입력 불가 (선택사항)
+                    maxLength={1000}
+                    editable={isConnected} 
                 />
                 <TouchableOpacity
                     style={[styles.sendButton, (!message.trim() || !isConnected) && styles.sendButtonDisabled]}
                     onPress={handleSend}
                     disabled={!message.trim() || !isConnected}
                 >
-                    <Feather name="send" size={20} color="#FFFFFF" />
+                    <Feather name="arrow-up" size={20} color="#ffffff" />
                 </TouchableOpacity>
             </View>
         </KeyboardAvoidingView>
     );
-}
 
+}
