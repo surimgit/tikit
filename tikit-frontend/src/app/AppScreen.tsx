@@ -6,7 +6,6 @@ import { UserInfo } from '@/hooks/legacy/useAuth';
 
 // 화면 컴포넌트들
 import { MainLandingPage } from '@/pages/landing/MainLandingPage';
-import { PasswordResetScreen } from '@/screens/auth/PasswordResetScreen';
 import { SignupPage } from '@/pages/auth/SignupPage';
 import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
@@ -34,6 +33,7 @@ import { NoticesPage } from '@/components/sidebar/NoticesPage';
 import { SettingsPage } from '@/components/sidebar/SettingsPage';
 import { UserGuidePage } from '@/components/sidebar/UserGuidePage';
 import FindIdPwModal from '@/components/auth/FindIdPwModal';
+import FindPwModal from '@/components/auth/FindPwModal';
 
 interface AppScreenProps {
   state: AppState;
@@ -122,7 +122,12 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     // 로그인 전 랜딩 화면들
     if (!screen.hasStarted) {
         if (modal.type === 'PASSWORD_RESET') {
-            return <PasswordResetScreen onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })} />;
+            return (
+                <FindPwModal 
+                    visible={modal.type === 'PASSWORD_RESET'}
+                    onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
+                />
+            );
         }
         if (modal.type === 'FIND_ID') {
             return (
