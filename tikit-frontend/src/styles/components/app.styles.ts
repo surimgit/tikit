@@ -117,7 +117,7 @@ export const appStyles = StyleSheet.create({
     alignItems: 'center',
   },
   badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: 'bold' },
-  
+
   // 헤더 스타일
   header: {
     height: 60,
@@ -175,28 +175,31 @@ export const appStyles = StyleSheet.create({
     fontSize: 11,
     fontWeight: 'bold',
   },
-  
-  // 햄버거 메뉴 새 스타일
-  hamburgerMenuNew: {
+
+  // 햄버거 메뉴 최종 스타일
+  hamburgerMenuFinal: {
     position: 'absolute',
     top: 0,
     left: 0,
-    width: 320,
+    width: 280,
     height: '100%',
     backgroundColor: '#0F1419',
     zIndex: 1000,
     shadowColor: '#000',
-    shadowOffset: { width: 2, height: 0 },
+    shadowOffset: { width: 4, height: 0 },
     shadowOpacity: 0.5,
-    shadowRadius: 8,
-    elevation: 16,
+    shadowRadius: 12,
+    elevation: 20,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
   },
+
   profileSection: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 20,
-    backgroundColor: '#1A1F29',
+    backgroundColor: '#0F1419',
     borderBottomWidth: 1,
     borderBottomColor: '#2D3748',
   },
@@ -303,16 +306,14 @@ export const appStyles = StyleSheet.create({
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start', // 좌측 정렬
     padding: 16,
-    marginHorizontal: 12,
-    marginTop: 24,
     backgroundColor: '#1F2937',
-    borderRadius: 8,
+    borderRadius: 12,
     gap: 8,
   },
   logoutText: {
-    color: '#9CA3AF',
+    color: '#FFFFFF', // 흰색 변경
     fontSize: 15,
     fontWeight: '600',
   },
@@ -323,7 +324,7 @@ export const appStyles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 16,
   },
-  
+
   exchangeContainer: { flex: 1, backgroundColor: '#111827' },
   topBar: {
     paddingHorizontal: 16,

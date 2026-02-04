@@ -90,30 +90,6 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           </View>
         </View>
 
-        {/* 교환 정보 */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Feather name="calendar" size={18} color="#FFFFFF" />
-            <Text style={styles.sectionTitle}>교환 정보</Text>
-          </View>
-          <View style={styles.infoGrid}>
-            <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>교환 일시</Text>
-              <Text style={styles.infoValue}>{formatExchangeDate(safeCard.exchangedAt || (safeCard as any).occurredAt)}</Text>
-            </View>
-            <View style={styles.infoItem}>
-              <Text style={styles.infoLabel}>장소</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={[styles.infoValue, { flex: 1 }]}>
-                  {placeData ? placeData.name : (safeCard.address || '장소 정보 없음')}
-                </Text>
-                <TouchableOpacity onPress={() => setShowPlaceModal(true)} style={{ marginLeft: 8 }}>
-                  <Feather name="edit-2" size={16} color="#A78BFA" />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </View>
 
         {/* 태그 */}
         {safeCard.tags && (Array.isArray(safeCard.tags) ? safeCard.tags.length > 0 : String(safeCard.tags).length > 0) && (
@@ -123,7 +99,7 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
               <Text style={styles.sectionTitle}>태그</Text>
             </View>
             <View style={styles.tags}>
-              {(Array.isArray(safeCard.tags) ? safeCard.tags : String(safeCard.tags).split(',')).map((tag, index) => (
+              {(Array.isArray(safeCard.tags) ? safeCard.tags : String(safeCard.tags).split(',')).map((tag: string, index: number) => (
                 <View key={index} style={styles.tag}>
                   <Text style={styles.tagText}>{tag.trim()}</Text>
                 </View>

@@ -10,7 +10,7 @@ const chatClient = axios.create({
 
 // 요청 인터셉터: 모든 요청에 자동으로 토큰 추가
 chatClient.interceptors.request.use(
-    async (config) => {
+    async (config: any) => {
         const token = await getAccessToken();
 
         console.log(`📡 [API 요청] ${config.method?.toUpperCase()} ${config.url}`);
@@ -21,7 +21,7 @@ chatClient.interceptors.request.use(
         }
         return config;
     },
-    (error) => Promise.reject(error),
+    (error: any) => Promise.reject(error),
 );
 
 export const chatApi = {
