@@ -4,6 +4,8 @@ import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.styles';
 
+import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
+
 interface CardDetailProps {
   card: BusinessCard;
   onBack: () => void;
@@ -21,9 +23,13 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
     phone: card.phone || (card as any).personPhone || '',
     tags: card.tags || (card as any).tag || [],
     notes: card.notes || (card as any).memo || '',
+    // 위치 정보 초기화
+    address: (card as any).meetPlaceAddr || card.location?.address || '',
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
+  const [showPlaceModal, setShowPlaceModal] = useState(false);
+  const [placeData, setPlaceData] = useState<{ name: string; address: string; lat: number; lng: number } | null>(null);
 
   // 이니셜 가져오기
   const getInitials = (name?: string) => {
@@ -97,7 +103,14 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
             </View>
             <View style={styles.infoItem}>
               <Text style={styles.infoLabel}>장소</Text>
-              <Text style={styles.infoValue}>{safeCard.location?.address || '시작역 카페'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={[styles.infoValue, { flex: 1 }]}>
+                  {placeData ? placeData.name : (safeCard.address || '장소 정보 없음')}
+                </Text>
+                <TouchableOpacity onPress={() => setShowPlaceModal(true)} style={{ marginLeft: 8 }}>
+                  <Feather name="edit-2" size={16} color="#A78BFA" />
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </View>
@@ -145,8 +158,17 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
             style={[styles.editButton, { backgroundColor: '#7C3AED' }]}
             onPress={() => {
               if (onUpdate) {
-                onUpdate({ ...card, notes: memo });
-                Alert.alert('수정 완료', '메모 내용이 수정되었습니다!');
+                onUpdate({
+                  ...card,
+                  notes: memo,
+                  // @ts-ignore: 타입 호환성 문제 임시 해결 (실제 API 필드명에 맞춤)
+                  meetLat: placeData?.lat,
+                  meetLng: placeData?.lng,
+                  meetPlaceAddr: placeData?.address,
+                  // 구버전 필드 호환성
+                  location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : card.location
+                });
+                Alert.alert('수정 완료', '명함 정보가 수정되었습니다!');
               }
             }}
           >
@@ -154,6 +176,15 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <PlaceSearchModal
+        visible={showPlaceModal}
+        onClose={() => setShowPlaceModal(false)}
+        onSelect={(place: { name: string; address: string; lat: number; lng: number }) => {
+          setPlaceData(place);
+          Alert.alert('장소 선택', `${place.name}으로 장소가 변경되었습니다.`);
+        }}
+      />
     </View>
   );
 }

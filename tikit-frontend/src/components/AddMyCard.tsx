@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
 import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
 import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
+import { ScanModal } from '@/components/ScanModal';
 import { createMyCard } from '@/services/mycard';
 import { isSuccess } from '@/utils/http';
 import { addMyCardStyles as styles } from '@/styles/components/cards/addMyCard.styles';
 import type { MyCardCreateResponse } from '@/types/mycard';
 
-type Mode = 'idle' | 'chooser' | 'manual';
+type Mode = 'idle' | 'chooser' | 'manual' | 'scan';
 
 interface AddMyCardProps {
   accessToken: string | null;
@@ -25,6 +26,9 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
   };
 
   const submitCard = async (card: any) => {
+    // Debug: Check payload before sending
+    console.log('[AddMyCard] Final Payload to Submit:', JSON.stringify(card, null, 2));
+
     console.log('[AddMyCard] 명함 저장 시작:', card);
     
     if (!accessToken) {
@@ -55,6 +59,18 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
     setMode('manual');
   };
 
+  const handleSelectScan = () => {
+    setMode('scan');
+  };
+
+  const handleScanComplete = (scannedData: any) => {
+    console.log('[AddMyCard] Scan Complete:', scannedData);
+    
+    // Scan modal now includes editing capability. 
+    // If we have full data, save immediately.
+    submitCard(scannedData);
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>
@@ -69,10 +85,20 @@ export function AddMyCard({ accessToken, onCreated }: AddMyCardProps) {
 
       {mode === 'chooser' && (
         <CreateCardModal
-          onSelectScan={handleSelectManual}
+          onSelectScan={handleSelectScan}
           onSelectManual={handleSelectManual}
           onClose={reset}
         />
+      )}
+
+      {mode === 'scan' && (
+        <Modal animationType="slide" visible={true} onRequestClose={reset}>
+             <ScanModal
+               purpose="ADD_CARD"
+               onClose={reset}
+               onScanComplete={handleScanComplete}
+             />
+        </Modal>
       )}
 
       {mode === 'manual' && (

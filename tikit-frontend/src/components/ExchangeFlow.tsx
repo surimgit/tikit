@@ -50,6 +50,8 @@ interface Props {
   onLogout?: () => Promise<boolean>;
   onRefreshMyCards?: () => void;
   activeTab?: 'card' | 'pass';
+  onActiveCardIndexChange?: (index: number) => void;
+  initialActiveIndex?: number;
 }
 
 const styles = appStyles;
@@ -67,11 +69,13 @@ export default function ExchangeFlow({
   onLogout,
   onRefreshMyCards,
   activeTab = 'card',
+  onActiveCardIndexChange,
+  initialActiveIndex = 0,
 }: Props): React.JSX.Element {
 
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
-  const [activeMyCardIndex, setActiveMyCardIndex] = useState(0);
+  const [activeMyCardIndex, setActiveMyCardIndex] = useState(initialActiveIndex);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
@@ -91,18 +95,21 @@ export default function ExchangeFlow({
     }
   );
 
+  // [BugFix] myCards가 비어있을 때 무한 재조회를 유발하는 코드를 제거함.
+  // 데이터 로딩은 useMyCards 훅에서 담당해야 함.
+  /*
   useEffect(() => {
     if (accessToken && (!myCards || myCards.length === 0)) {
       onRefreshMyCards?.();
     }
   }, [accessToken, myCards, onRefreshMyCards]);
+  */
 
   const deriveMyToken = (card: Partial<MyCardSummary> | undefined): string => {
     // Format: "userId:cardId" for NFC exchange(NFC 태깅을 했을때 HCE쪽 교환 토큰)
     const cardId = card?.cardId ?? null;
     const userId = myUserId ?? null;
     console.log('[ExchangeFlow] deriveMyToken - myUserId:', userId, 'cardId:', cardId);
-
     if (userId == null || cardId == null) {
       return '';
     }
@@ -121,19 +128,16 @@ export default function ExchangeFlow({
     const currentCard = myCards[activeMyCardIndex];
     const cardId = currentCard?.cardId;
     console.log('[ExchangeFlow] NFC 교환 시작 - myUserId:', myUserId, 'cardId:', cardId, 'accessToken:', accessToken ? '있음' : 'NULL');
-
     setExchangeSession({ status: 'ready' });
     console.log('[Exchange] NFC 교환 시작');
   };
 
   const handlePeerToken = async (peerToken: string): Promise<void> => {
     console.log('[Exchange] Peer token received:', peerToken);
-
     try {
       // peerToken 파싱: "userId:cardId" 형식
       const [peerId, peerCardId] = peerToken.split(':');
       const myCardId = myCards[activeMyCardIndex]?.cardId;
-
       if (!peerId || !peerCardId || !myCardId) {
         throw new Error(`토큰 파싱 실패: peerId=${peerId}, peerCardId=${peerCardId}, myCardId=${myCardId}`);
       }
@@ -174,7 +178,6 @@ export default function ExchangeFlow({
             const parts = [addr.region, addr.city, addr.street || addr.district, addr.name]
               .filter(part => part && part !== 'null');
             const fullAddr = [...new Set(parts)].join(' '); // 중복 제거 후 조합
-
             locationData.placeAddr = fullAddr;
             locationData.placeName = (addr.name || addr.street) ?? undefined;
             console.log('[Exchange] 위치 수집 성공:', locationData);
@@ -204,7 +207,6 @@ export default function ExchangeFlow({
 
       // 2) 상대방 명함 상세 조회
       const cardDetailResponse = await fetchWalletCardDetail(accessToken, Number(peerCardId));
-
       if (!isSuccess(cardDetailResponse)) {
         console.error('[Exchange] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
         throw new Error(cardDetailResponse.message);
@@ -266,6 +268,7 @@ export default function ExchangeFlow({
       <View style={eStyles.content}>
         {activeTab === 'card' ? (
           <ExchangeCard
+            initialIndex={activeMyCardIndex}
             cards={myCards}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
@@ -281,7 +284,10 @@ export default function ExchangeFlow({
             }}
             isReady={isStompConnected || fcmReady}
             onCardClick={(index) => onSelectMyCard(index)}
-            onCardChange={setActiveMyCardIndex}
+            onCardChange={(index) => {
+              setActiveMyCardIndex(index);
+              onActiveCardIndexChange?.(index);
+            }}
           />
         ) : (
           <AccessPassCard

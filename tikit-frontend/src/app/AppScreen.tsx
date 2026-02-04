@@ -12,7 +12,7 @@ import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
 import { BiometricTest } from '@/screens/profile/BiometricTest';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
-import MapView from '@/screens/map/MapView';
+
 
 import { MyCardsCollection } from '@/screens/MyCardsCollection';
 import { MyCardsPage } from '@/pages/cards/MyCardsPage';
@@ -23,7 +23,7 @@ import { FindIdScreen } from '@/screens/auth/FindIdScreen';
 
 import { ContactsList } from '@/screens/home/ContactsList';
 import ExchangeFlow from '@/components/ExchangeFlow';
-import { CardDetailPage } from '@/pages/cards/CardDetailPage';
+import MapView from '@/screens/map/MapView';
 
 // 아래는 검증 필요
 import { ChatPage } from '@/screens/social/ChatPage';
@@ -64,6 +64,8 @@ interface AppScreenProps {
   // incoming changes 검증 필요
   handleLogout: () => Promise<boolean>;
   activeTab?: 'card' | 'pass';
+  onActiveCardIndexChange?: (index: number) => void;
+  activeCardIndex?: number;
 }
 
 export const AppScreen: React.FC<AppScreenProps> = ({
@@ -86,20 +88,25 @@ export const AppScreen: React.FC<AppScreenProps> = ({
   onPermanentDelete,
   onDeleteMyCard,
   onUpdateCard,
+  onCreateCard,
   onNotificationClick,
   onMarkAsRead,
   onMarkAllAsRead,
   onLoginSuccess,
   onRefreshMyCards,
   activeTab,
+  onActiveCardIndexChange,
+  activeCardIndex,
 }) => {
     const { screen, modal } = state;
 
+    /*
     useEffect(() => {
         if (screen.currentView === 'exchange' && (!myCards || myCards.length === 0)) {
             onRefreshMyCards();
         }
     }, [screen.currentView, myCards?.length, onRefreshMyCards]);
+    */
 
     // 선택된 명함 상세보기
     if (screen.selectedCard) {
@@ -173,6 +180,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onLogout={handleLogout}
                     onRefreshMyCards={onRefreshMyCards}
                     activeTab={activeTab}
+                    onActiveCardIndexChange={onActiveCardIndexChange}
+                    initialActiveIndex={activeCardIndex}
                 />
             );
 
@@ -185,7 +194,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onDeleteCard={onDeleteCard}
                     onRestoreCard={onRestoreCard}
                     onPermanentDelete={onPermanentDelete}
-                    onOpenMap={() => dispatch({ type: 'NAVIGATE', view: 'map' })}
+
                     onScanCard={() => dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE' })}
                 />
             );
@@ -196,31 +205,18 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     cards={myCards}
                     onClose={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
                     onCardPress={(cardId) => {
-                        dispatch({ type: 'NAVIGATE', view: 'mycard_detail', payload: { cardId } });
+                        const index = myCards.findIndex((c) => c.cardId === cardId);
+                        if (index !== -1) {
+                            dispatch({ type: 'SELECT_MY_CARD', card: myCards[index], index });
+                        }
                     }}
                     onCreateCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
                     accessToken={accessToken || null}
                 />
             );
 
-        case 'mycard_detail':
-            return (
-                <CardDetailPage
-                    accessToken={accessToken}
-                    cardId={screen.payload?.cardId || 0}
-                    onBack={() => dispatch({ type: 'NAVIGATE', view: 'mycards' })}
-                    onDeleted={() => {
-                        onRefreshMyCards();
-                        dispatch({ type: 'NAVIGATE', view: 'mycards' });
-                    }}
-                    onUpdated={() => {
-                        onRefreshMyCards();
-                    }}
-                />
-            );
-
         case 'map':
-            return <MapView cards={cards} onCardPress={(card) => dispatch({ type: 'SELECT_CARD', card })} />;
+            return <MapView cards={cards} onCardPress={(card: any) => dispatch({ type: 'SELECT_CARD', card })} />;
 
         case 'notifications':
             return (

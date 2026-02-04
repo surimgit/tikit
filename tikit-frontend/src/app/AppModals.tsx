@@ -47,10 +47,10 @@ interface AppModalsProps {
   onMarkAsRead: (id: number) => void;
   onMarkAllAsRead: () => void;
   onDeleteAllNotifications: () => void;
-  
+
   // ✅ [수정됨] void -> Promise<void> (MyInfoScreen 에러 해결!)
   onRefreshMyInfo: () => Promise<void>;
-  
+
   onDeleteMyCard: (index: number) => void;
   // onDeleteAllNotifications?: () => void | Promise<void>;
   onCompleteNFCExchange: () => void;
@@ -74,90 +74,90 @@ export function AppModals({
   onDeleteAllNotifications,
   onRefreshMyInfo,
   onDeleteMyCard,
-// }) => {
-//   const { screen, modal } = state;
+  // }) => {
+  //   const { screen, modal } = state;
 
-//   // 명함 상세 정보를 로드 (필요시 API에서)
-//   useEffect(() => {
-//     const loadCardDetail = async () => {
-//       try {
-//         if (!['MYCARD_DETAIL', 'EDIT_FORM'].includes(modal.type)) return;
-//         if (!screen.selectedMyCard) return;
+  //   // 명함 상세 정보를 로드 (필요시 API에서)
+  //   useEffect(() => {
+  //     const loadCardDetail = async () => {
+  //       try {
+  //         if (!['MYCARD_DETAIL', 'EDIT_FORM'].includes(modal.type)) return;
+  //         if (!screen.selectedMyCard) return;
 
-//         const card = screen.selectedMyCard.card;
-//         const cardIndex = screen.selectedMyCard.index;
+  //         const card = screen.selectedMyCard.card;
+  //         const cardIndex = screen.selectedMyCard.index;
 
-//         // 현재 데이터가 기본 필드를 가지고 있으면 사용
-//         if (card && (card.nickname || card.cardId)) {
-//           return; // 데이터가 충분하면 더 이상 로드 안 함
-//         }
+  //         // 현재 데이터가 기본 필드를 가지고 있으면 사용
+  //         if (card && (card.nickname || card.cardId)) {
+  //           return; // 데이터가 충분하면 더 이상 로드 안 함
+  //         }
 
-//         // 데이터가 비어있으면 myCards에서 다시 꺼내기
-//         if (cardIndex !== undefined && myCards[cardIndex]) {
-//           dispatch({ 
-//             type: 'SELECT_MY_CARD', 
-//             card: myCards[cardIndex], 
-//             index: cardIndex 
-//           });
-//           return;
-//         }
+  //         // 데이터가 비어있으면 myCards에서 다시 꺼내기
+  //         if (cardIndex !== undefined && myCards[cardIndex]) {
+  //           dispatch({ 
+  //             type: 'SELECT_MY_CARD', 
+  //             card: myCards[cardIndex], 
+  //             index: cardIndex 
+  //           });
+  //           return;
+  //         }
 
-//         // 그것도 없으면 cardId로 API 호출
-//         const cardId = card?.cardId;
-//         if (cardId && accessToken) {
-//           const result = await fetchMyCardDetail(accessToken, cardId);
-//           if (isSuccess(result)) {
-//             dispatch({ 
-//               type: 'SELECT_MY_CARD', 
-//               card: result.data, 
-//               index: cardIndex 
-//             });
-//           } else {
-//             console.warn('명함 상세 조회 실패:', result.errors);
-//           }
-//         }
-//       } catch (e) {
-//         console.warn('명함 로드 오류:', e);
-//       }
-//     };
-//     loadCardDetail();
-//   }, [modal.type, accessToken, myCards]);
+  //         // 그것도 없으면 cardId로 API 호출
+  //         const cardId = card?.cardId;
+  //         if (cardId && accessToken) {
+  //           const result = await fetchMyCardDetail(accessToken, cardId);
+  //           if (isSuccess(result)) {
+  //             dispatch({ 
+  //               type: 'SELECT_MY_CARD', 
+  //               card: result.data, 
+  //               index: cardIndex 
+  //             });
+  //           } else {
+  //             console.warn('명함 상세 조회 실패:', result.errors);
+  //           }
+  //         }
+  //       } catch (e) {
+  //         console.warn('명함 로드 오류:', e);
+  //       }
+  //     };
+  //     loadCardDetail();
+  //   }, [modal.type, accessToken, myCards]);
 
-//   // Fetch history when opening timeline
-//   const [timelineHistory, setTimelineHistory] = React.useState([] as any[]);
-//   useEffect(() => {
-//     const loadHistory = async () => {
-//       if (modal.type !== 'TIMELINE') return;
-//       const id = (screen.selectedMyCard?.card as any)?.cardId as number | undefined;
-//       if (!id || !accessToken) {
-//         setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
-//         return;
-//       }
-//       // TODO: history API가 아직 services/mycard에 없음 - 필요시 추가
-//       console.warn('변경 이력 조회 API 미구현 - 로컬 history 사용');
-//       setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
-//     };
-//     loadHistory();
-//   }, [modal.type, accessToken, screen.selectedMyCard?.card]);
+  //   // Fetch history when opening timeline
+  //   const [timelineHistory, setTimelineHistory] = React.useState([] as any[]);
+  //   useEffect(() => {
+  //     const loadHistory = async () => {
+  //       if (modal.type !== 'TIMELINE') return;
+  //       const id = (screen.selectedMyCard?.card as any)?.cardId as number | undefined;
+  //       if (!id || !accessToken) {
+  //         setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
+  //         return;
+  //       }
+  //       // TODO: history API가 아직 services/mycard에 없음 - 필요시 추가
+  //       console.warn('변경 이력 조회 API 미구현 - 로컬 history 사용');
+  //       setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
+  //     };
+  //     loadHistory();
+  //   }, [modal.type, accessToken, screen.selectedMyCard?.card]);
 
-//   return (
-//     <>
-//       {/* ============================================ */}
-//       {/* 1. 단일 스캔 모달 (AppModals에서만 관리) */}
-//       {/* ============================================ */}
-//       <Modal visible={modal.type === 'SCANNER'} animationType="slide" transparent={false}>
-//         {modal.type === 'SCANNER' && modal.payload?.purpose && (
-//           <ScanModal
-//             purpose={modal.payload.purpose}
-//             accessToken={accessToken}
-//             onScanComplete={(card) => {
-//               const purpose = modal.payload?.purpose;
-//               onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
-//             }}
-//             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
+  //   return (
+  //     <>
+  //       {/* ============================================ */}
+  //       {/* 1. 단일 스캔 모달 (AppModals에서만 관리) */}
+  //       {/* ============================================ */}
+  //       <Modal visible={modal.type === 'SCANNER'} animationType="slide" transparent={false}>
+  //         {modal.type === 'SCANNER' && modal.payload?.purpose && (
+  //           <ScanModal
+  //             purpose={modal.payload.purpose}
+  //             accessToken={accessToken}
+  //             onScanComplete={(card) => {
+  //               const purpose = modal.payload?.purpose;
+  //               onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
+  //             }}
+  //             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
   onCompleteNFCExchange,
 }: AppModalsProps) {
-  
+
   return (
     <>
       {/* 1a. 명함 생성 방법 선택 모달 */}
@@ -179,20 +179,20 @@ export function AppModals({
 
       {/* 1b. 명함 직접 생성 폼 */}
       {state.modal.type === 'CREATE_FORM' && (
-         <Modal
+        <Modal
           visible={true}
           animationType="slide"
           onRequestClose={() => dispatch({ type: 'CLOSE_MODAL' })}
-         >
-            <CreateCardForm
-              onBack={() => dispatch({ type: 'CLOSE_MODAL' })}
-              onSave={onCreateCard}
-              initialData={
-                state.screen.editingMyCardIndex !== null && myCards[state.screen.editingMyCardIndex]
-                  ? myCards[state.screen.editingMyCardIndex]
-                  : state.modal.payload?.draftCard
-              }
-            />
+        >
+          <CreateCardForm
+            onBack={() => dispatch({ type: 'CLOSE_MODAL' })}
+            onSave={onCreateCard}
+            initialData={
+              state.screen.editingMyCardIndex !== null && myCards[state.screen.editingMyCardIndex]
+                ? myCards[state.screen.editingMyCardIndex]
+                : state.modal.payload?.draftCard
+            }
+          />
         </Modal>
       )}
 
@@ -205,14 +205,14 @@ export function AppModals({
           onRequestClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
         >
           <ScanModal
-            accessToken={ accessToken || '' }
+            accessToken={accessToken || ''}
             purpose={state.modal.payload?.purpose || 'EXCHANGE'}
             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
             // [Fix] ScanModal에서 전달받은 purpose를 최우선으로 사용
             onScanComplete={(data: any, childPurpose?: any) => {
               const effectivePurpose = childPurpose || state.modal.payload?.purpose;
               console.log('[AppModals] Scan Complete. Effective Purpose:', effectivePurpose);
-              
+
               onScanComplete(
                 data,
                 effectivePurpose === 'ADD_CARD' ? 'add_card' : 'exchange'
@@ -237,7 +237,7 @@ export function AppModals({
       <Modal
         visible={state.modal.type === 'NOTIFICATIONS'}
         animationType="slide"
-        presentationStyle="pageSheet"
+        transparent={true}
         onRequestClose={() => dispatch({ type: 'CLOSE_MODAL' })}
       >
         {state.modal.type === 'NOTIFICATIONS' && (() => {
@@ -246,7 +246,7 @@ export function AppModals({
           console.log('[AppModals] notifications type:', typeof notifications);
           const safeNotifications = Array.isArray(notifications) ? notifications : [];
           console.log('[AppModals] safeNotifications 개수:', safeNotifications.length);
-          
+
           return (
             <NotificationFeed
               notifications={safeNotifications}
@@ -358,11 +358,11 @@ export function AppModals({
             cardCategory={state.screen.selectedMyCard.card.category === 'work' ? '직장' : state.screen.selectedMyCard.card.category || '일반'}
             primaryColor={
               state.screen.selectedMyCard.card.designType === 'blue' ? '#6366F1' :
-              state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
-              state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
-              state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
-              state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
-              '#6366F1'
+                state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
+                  state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
+                    state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
+                      state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
+                        '#6366F1'
             }
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
           />
@@ -382,11 +382,11 @@ export function AppModals({
             cardCategory={state.screen.selectedMyCard.card.category === 'work' ? '직장' : state.screen.selectedMyCard.card.category || '일반'}
             primaryColor={
               state.screen.selectedMyCard.card.designType === 'blue' ? '#6366F1' :
-              state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
-              state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
-              state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
-              state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
-              '#6366F1'
+                state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
+                  state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
+                    state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
+                      state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
+                        '#6366F1'
             }
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
           />
@@ -406,19 +406,19 @@ export function AppModals({
             cardCategory={state.screen.selectedMyCard.card.category === 'work' ? '직장' : state.screen.selectedMyCard.card.category || '일반'}
             primaryColor={
               state.screen.selectedMyCard.card.designType === 'blue' ? '#6366F1' :
-              state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
-              state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
-              state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
-              state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
-              '#6366F1'
+                state.screen.selectedMyCard.card.designType === 'green' ? '#10B981' :
+                  state.screen.selectedMyCard.card.designType === 'red' ? '#EF4444' :
+                    state.screen.selectedMyCard.card.designType === 'brown' ? '#92400E' :
+                      state.screen.selectedMyCard.card.designType === 'purple' ? '#7C3AED' :
+                        '#6366F1'
             }
             gradientColors={
               state.screen.selectedMyCard.card.designType === 'blue' ? ['#6366F1', '#8B5CF6'] :
-              state.screen.selectedMyCard.card.designType === 'green' ? ['#10B981', '#3B82F6'] :
-              state.screen.selectedMyCard.card.designType === 'red' ? ['#EF4444', '#F97316'] :
-              state.screen.selectedMyCard.card.designType === 'brown' ? ['#92400E', '#DC2626'] :
-              state.screen.selectedMyCard.card.designType === 'purple' ? ['#7C3AED', '#EC4899'] :
-              ['#6366F1', '#8B5CF6']
+                state.screen.selectedMyCard.card.designType === 'green' ? ['#10B981', '#3B82F6'] :
+                  state.screen.selectedMyCard.card.designType === 'red' ? ['#EF4444', '#F97316'] :
+                    state.screen.selectedMyCard.card.designType === 'brown' ? ['#92400E', '#DC2626'] :
+                      state.screen.selectedMyCard.card.designType === 'purple' ? ['#7C3AED', '#EC4899'] :
+                        ['#6366F1', '#8B5CF6']
             }
             onBack={() => dispatch({ type: 'OPEN_MODAL', modal: 'MYCARD_DETAIL' })}
           />
