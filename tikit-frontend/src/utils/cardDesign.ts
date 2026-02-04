@@ -1,19 +1,37 @@
-export type CardDesignType = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
+export type CardDesignType = 'school' | 'work' | 'club' | 'game';
 
 export interface CardDesign {
   id: CardDesignType;
-  label: string;
   bg: string;
+  gradient?: string[];
   emoji: string;
 }
 
 const allDesigns: CardDesign[] = [
-  { id: 'blue', label: 'Blue', bg: '#3B82F6', emoji: '💧' },
-  { id: 'purple', label: 'Purple', bg: '#8B5CF6', emoji: '🔮' },
-  { id: 'green', label: 'Green', bg: '#22C55E', emoji: '🌿' },
-  { id: 'orange', label: 'Orange', bg: '#F97316', emoji: '🍊' },
-  { id: 'pink', label: 'Pink', bg: '#EC4899', emoji: '🌸' },
-  { id: 'red', label: 'Red', bg: '#EF4444', emoji: '🔥' },
+  { 
+    id: 'game', 
+    bg: '#7C3AED', 
+    gradient: ['#7C3AED', '#7E22CE', '#86198F'],
+    emoji: '🎮' 
+  },
+  { 
+    id: 'school', 
+    bg: '#10B981', 
+    gradient: ['#10B981', '#0D9488', '#0E7490'], 
+    emoji: '🎓' 
+  },
+  { 
+    id: 'work', 
+    bg: '#2563EB', 
+    gradient: ['#2563EB', '#4338CA', '#6B21A8'],
+    emoji: '💼' 
+  },
+  { 
+    id: 'club', 
+    bg: '#F97316', 
+    gradient: ['#F97316', '#DB2777', '#BE123C'],
+    emoji: '👥' 
+  },
 ];
 
 export function getAllCardDesigns(): CardDesign[] {
@@ -21,9 +39,10 @@ export function getAllCardDesigns(): CardDesign[] {
 }
 
 export function getCardDesign(id: string | number | undefined): CardDesign {
-  if (typeof id === 'number') {
+  const numericId = Number(id);
+  if (!isNaN(numericId) && numericId > 0) {
       // 1-based index mapping to array
-      const index = (id - 1) % allDesigns.length;
+      const index = (numericId - 1) % allDesigns.length;
       return allDesigns[index >= 0 ? index : 0];
   }
   return allDesigns.find(d => d.id === id) || allDesigns[0];

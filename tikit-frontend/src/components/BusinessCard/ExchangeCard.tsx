@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, PanResponder, Dimensions } from 'react-na
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, interpolate, Extrapolate, runOnJS } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient'; // Ensure expo-linear-gradient is installed
 import { getCardDesign } from '@/utils/cardDesign';
-import { exchangeCardStyles } from '@/styles/exchangeCard.styles';
+import { exchangeCardStyles } from '@/styles/shared/exchangeCard.styles';
 import type { MyCardSummary } from '@/types/mycard';
 import { Ionicons } from '@expo/vector-icons';
 

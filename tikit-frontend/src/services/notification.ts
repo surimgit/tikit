@@ -24,12 +24,15 @@ export type ViewNotificationsParams = {
 	page?: number;      	// 기본값 0
 	size?: number;				// 기본값 20, 최대 50
 }
-export const getNotifications = (accessToken: string, params?: ViewNotificationsParams) =>
-	apiFetch<NotificationListResponse>("/api/v1/notifications", {
+export const getNotifications = (accessToken: string, params?: ViewNotificationsParams) => {
+	console.log('[알림 API] 호출 시작 - params:', params);
+	console.log('[알림 API] accessToken:', accessToken ? '있음' : '없음');
+	return apiFetch<NotificationListResponse>("/api/v1/notifications", {
 		method: "GET",
 		accessToken,
 		params,
 	});
+}
 
 
 // 알림 상세 조회

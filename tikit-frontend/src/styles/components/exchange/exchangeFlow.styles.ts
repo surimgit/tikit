@@ -11,11 +11,10 @@ export const exchangeFlowStyles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
     zIndex: 50,
-    marginTop: -20,
   },
   iconButton: {
     width: 40,

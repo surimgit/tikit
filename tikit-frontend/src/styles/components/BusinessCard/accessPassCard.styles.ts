@@ -1,12 +1,12 @@
-// src/styles/exchangeCard.styles.ts
+// src/styles/accessPassCard.styles.ts
 
 import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
-export const CARD_WIDTH = width * 0.82;
+export const CARD_WIDTH = width * 0.88;
 export const CARD_HEIGHT = CARD_WIDTH * 1.58;
 
-export const exchangeCardStyles = StyleSheet.create({
+export const accessPassCardStyles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -32,32 +32,39 @@ export const exchangeCardStyles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
   },
-  guideLine: {
-    width: 2,
-    height: 16,
-    backgroundColor: '#A78BFA', // 연보라색
-    borderRadius: 1,
-  },
-  guideText: {
-    color: '#E5E7EB',
-    fontSize: 14,
-    fontWeight: '500',
-  },
   cardWrapper: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.6,
-    shadowRadius: 30,
-    elevation: 16,
+    shadowColor: '#9CA3AF',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    elevation: 12,
   },
-  cardGradient: {
+  card: {
     flex: 1,
-    borderRadius: 32, // 더 둥글게
+    borderRadius: 32,
     padding: 28,
     justifyContent: 'space-between',
     overflow: 'hidden',
+  },
+  bgCircleTop: {
+    position: 'absolute',
+    top: -80,
+    right: -60,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  bgCircleBottom: {
+    position: 'absolute',
+    bottom: -60,
+    left: -40,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   header: {
     flexDirection: 'row',
@@ -69,7 +76,7 @@ export const exchangeCardStyles = StyleSheet.create({
     height: 80,
     borderRadius: 40,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.3)', // 반투명 테두리
+    borderColor: 'rgba(255,255,255,0.3)',
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -91,20 +98,11 @@ export const exchangeCardStyles = StyleSheet.create({
     marginTop: 20,
   },
   nameText: {
-    fontSize: 42, // 이름 엄청 크게!
+    fontSize: 42,
     fontWeight: 'bold',
     color: '#fff',
     marginBottom: 10,
     letterSpacing: -0.5,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  tagText: {
-    fontSize: 15,
-    color: 'rgba(255,255,255,0.8)',
-    fontWeight: '500',
   },
   footer: {
     marginBottom: 30,
@@ -123,7 +121,7 @@ export const exchangeCardStyles = StyleSheet.create({
   positionText: {
     fontSize: 17,
     color: 'rgba(255,255,255,0.7)',
-    paddingLeft: 30, // 아이콘 너비만큼 들여쓰기
+    paddingLeft: 30,
   },
   decoBar: {
     position: 'absolute',
@@ -134,11 +132,35 @@ export const exchangeCardStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.3)',
     borderRadius: 2,
   },
-  shine: {
+  decoBar: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 120,
-    zIndex: 20,
+    bottom: 30,
+    left: 30,
+    width: 50,
+    height: 4,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 2,
+  },
+  navButtonRight: {
+    position: 'absolute',
+    right: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navButtonLeft: {
+    position: 'absolute',
+    left: 20,
+    top: '55%',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

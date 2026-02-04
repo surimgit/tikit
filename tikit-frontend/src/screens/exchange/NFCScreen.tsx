@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, View, Text, Button } from 'react-native';
-import { nfcScreenStyles as styles } from '@/styles/nfcScreen.styles';
+import { nfcScreenStyles as styles } from '@/styles/screens/exchange/nfcScreen.styles';
 
 interface NFCScreenProps {
   visible: boolean;

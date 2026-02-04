@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
-import { createCardFormStyles } from '@/styles/createCardForm.styles';
+import { createCardFormStyles } from '@/styles/shared/createCardForm.styles';
 import type { MyCardSummary } from '@/types/mycard';
 
 const styles = createCardFormStyles;
@@ -20,7 +20,7 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
   const [position, setPosition] = useState(initialData?.position || '');
   const [email, setEmail] = useState(initialData?.cardEmail || userInfo?.email || '');
   const [phone, setPhone] = useState(initialData?.personPhone || userInfo?.phoneNumber || '');
-  const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'blue');
+  const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'game');
 
   const handleSave = () => {
     if (!name) {

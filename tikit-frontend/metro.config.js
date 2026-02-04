@@ -8,7 +8,7 @@ const config = getDefaultConfig(__dirname);
 config.resolver.resolverMainFields = ["react-native", "browser", "main"];
 
 // axios 같은 패키지에서 exports 조건으로 node쪽 잡는 이슈가 있으면 꺼보면 해결되는 케이스가 많음
-config.resolver.unstable_enablePackageExports = false;
+// config.resolver.unstable_enablePackageExports = false; 
 
 // Node.js 모듈 폴백 설정 (axios의 crypto 모듈 사용 해결)
 config.resolver.extraNodeModules = {
@@ -21,6 +21,8 @@ config.resolver.extraNodeModules = {
   buffer: require.resolve('buffer'),
   path: require.resolve('path-browserify'),
   zlib: require.resolve('browserify-zlib'),
+  http2: require.resolve('stream-http'), // Fallback for http2
+  net: require.resolve('stream-http'),   // Fallback for net
 };
 
 module.exports = config;

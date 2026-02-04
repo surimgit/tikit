@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { ViewType } from '@/types';
 import { LinearGradient } from 'expo-linear-gradient';
-import { bottomNavStyles as styles } from '@/styles/bottomNav.styles';
+import { bottomNavStyles as styles } from '@/styles/layouts/bottomNav.styles';
 
 interface BottomNavProps {
   currentView: ViewType;

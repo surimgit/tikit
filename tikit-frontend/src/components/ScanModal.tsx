@@ -27,7 +27,7 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
   
   // Temporary form state for Editing mode
   const [editForm, setEditForm] = useState<Partial<WalletCardSummary> & { designTemplate?: number, cardType?: string }>({});
-  const [selectedDesign, setSelectedDesign] = useState<CardDesignType>('blue');
+  const [selectedDesign, setSelectedDesign] = useState<CardDesignType>('game');
   
   const cameraRef = useRef<CameraView>(null);
   const [facing, setFacing] = useState<CameraType>('back');
@@ -178,8 +178,8 @@ if (scanStatus === 'EDITING') {
     if (!capturedImageUri) return <View style={styles.container} />;
 
       return (
-          <View style={styles.container}>
-              <View style={styles.header}>
+          <View style={[styles.container, { backgroundColor: '#000000' }]}>
+              <View style={[styles.header, { backgroundColor: '#000000' }]}>
                   <TouchableOpacity onPress={handleRetry} style={{padding: 10}}>
                       <Text style={{color:'white'}}>재촬영</Text>
                   </TouchableOpacity>
@@ -189,9 +189,9 @@ if (scanStatus === 'EDITING') {
                   </TouchableOpacity>
               </View>
               
-              <ScrollView style={{flex: 1, width: '100%'}}>
+              <ScrollView style={{flex: 1, width: '100%', backgroundColor: '#000000'}}>
                   {/* Image Preview */}
-                  <Image source={{ uri: capturedImageUri }} style={{ width: '100%', height: 250, resizeMode: 'contain', backgroundColor: '#333' }} />
+                  <Image source={{ uri: capturedImageUri }} style={{ width: '100%', height: 250, resizeMode: 'contain', backgroundColor: '#000' }} />
                   
                   {/* Detected Items List */}
                   <View style={{padding: 15, backgroundColor: '#000000'}}>
@@ -210,33 +210,6 @@ if (scanStatus === 'EDITING') {
                   
                   {/* Manual Edit Form */}
                   <View style={{padding: 20}}>
-                      {/* 디자인 선택 UI (ADD_CARD 용) */}
-                      {purpose === 'ADD_CARD' && (
-                          <View style={{marginBottom: 24}}>
-                              <Text style={localStyles.label}>디자인 선택</Text>
-                              <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8}}>
-                                  {getAllCardDesigns().map((design) => (
-                                      <TouchableOpacity
-                                          key={design.id}
-                                          style={{
-                                              width: 44, 
-                                              height: 44, 
-                                              borderRadius: 22, 
-                                              backgroundColor: design.bg,
-                                              borderWidth: selectedDesign === design.id ? 3 : 0,
-                                              borderColor: 'white',
-                                              justifyContent: 'center',
-                                              alignItems: 'center'
-                                          }}
-                                          onPress={() => setSelectedDesign(design.id)}
-                                      >
-                                          {selectedDesign === design.id && <Text style={{fontSize: 20, color: 'white'}}>✓</Text>}
-                                      </TouchableOpacity>
-                                  ))}
-                              </View>
-                          </View>
-                      )}
-
                       <Text style={localStyles.label}>이름</Text>
                       <TextInput 
                           style={localStyles.input} 
@@ -281,6 +254,28 @@ if (scanStatus === 'EDITING') {
                           placeholder="user@example.com"
                           placeholderTextColor="#666"
                       />
+
+                      {/* 디자인 선택 UI (ADD_CARD 용) */}
+                      {purpose === 'ADD_CARD' && (
+                          <View style={{marginTop: 24, marginBottom: 48}}>
+                              <Text style={localStyles.label}>디자인 선택</Text>
+                              <View style={localStyles.designGrid}>
+                                  {getAllCardDesigns().map((design) => (
+                                      <TouchableOpacity
+                                          key={design.id}
+                                          style={[
+                                              localStyles.designButton,
+                                              { backgroundColor: design.bg },
+                                              selectedDesign === design.id && { borderColor: '#FFFFFF' }
+                                          ]}
+                                          onPress={() => setSelectedDesign(design.id)}
+                                      >
+                                          <View />
+                                      </TouchableOpacity>
+                                  ))}
+                              </View>
+                          </View>
+                      )}
                   </View>
               </ScrollView>
           </View>
@@ -350,6 +345,28 @@ const localStyles = StyleSheet.create({
         marginBottom: 15,
         borderWidth: 1,
         borderColor: '#444'
-    }
+    },
+    designGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 12,
+        marginTop: 8,
+    },
+    designButton: {
+        flex: 1,
+        minWidth: '30%',
+        borderRadius: 12,
+        padding: 16,
+        alignItems: 'center',
+        gap: 8,
+        borderWidth: 3,
+        borderColor: 'transparent',
+    },
+    designEmoji: { fontSize: 28 },
+    designLabel: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: 'rgba(255,255,255,0.7)',
+    },
 });
 

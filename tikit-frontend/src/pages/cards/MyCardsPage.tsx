@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
 import type { MyCardSummary } from '@/types/mycard';
 import { getAllCardDesigns, getCardDesign } from '@/utils/cardDesign';
+import { contactsListStyles as styles } from '@/styles/components/lists/contactsList.styles';
 
 interface MyCardsPageProps {
   accessToken: string | null;
@@ -14,8 +16,8 @@ interface MyCardsPageProps {
 }
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 48) / 2; // (Screen - Padding * 3) / 2
-const CARD_HEIGHT = CARD_WIDTH * 1.5;
+const CARD_WIDTH = (width - 40) / 2; // (Screen - Padding * 2 - Gap) / 2
+const CARD_HEIGHT = CARD_WIDTH * 1.65; // Aspect ratio increased for fuller look
 
 export function MyCardsPage({
   accessToken,
@@ -71,62 +73,57 @@ export function MyCardsPage({
 
   return (
     <View style={localStyles.container}>
-      {/* Header */}
-      <View style={localStyles.header}>
-        {onClose && (
-            <TouchableOpacity onPress={onClose} style={localStyles.iconButton}>
-                 <Ionicons name="menu-outline" size={28} color="white" />
-            </TouchableOpacity>
-        )}
-        <Text style={localStyles.title}>내 명함 모음</Text>
-        <TouchableOpacity style={localStyles.iconButton}>
-            <Ionicons name="notifications-outline" size={24} color="white" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 100, paddingTop: 30 }}>
         <View style={localStyles.gridContainer}>
             {/* 카드 리스트 렌더링 */}
             {cards.map((card, index) => {
                 const design = getCardDesign(card.designTemplate ?? card.cardType);
+                const gradientColors = design.gradient || [design.bg, design.bg];
                 
                 return (
                     <TouchableOpacity 
                         key={card.cardId} 
-                        style={[localStyles.card, { backgroundColor: design.bg }]}
+                        style={[localStyles.card, { padding: 0, backgroundColor: 'transparent' }]}
                         onPress={() => onCardPress?.(card.cardId)}
                         activeOpacity={0.9}
                     >
-                         {/* 상단 아이콘 영역 */}
-                        <View style={localStyles.cardTop}>
-                            <View style={localStyles.iconCircle}>
-                                <Ionicons name="briefcase-outline" size={16} color="white" />
-                            </View>
-                            {/* 대표 명함인 경우 별 아이콘 표시 */}
-                            {(card.isMainCard) && (
-                                <View style={[localStyles.iconCircle, { backgroundColor: 'rgba(255,165,0,0.8)' }]}>
-                                    <Ionicons name="star" size={12} color="white" />
+                        <LinearGradient
+                            colors={gradientColors}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={{ flex: 1, borderRadius: 24, padding: 16, justifyContent: 'space-between' }}
+                        >
+                            {/* 상단 아이콘 영역 */}
+                            <View style={localStyles.cardTop}>
+                                <View style={localStyles.iconCircle}>
+                                    <Ionicons name="briefcase-outline" size={16} color="white" />
                                 </View>
-                            )}
-                        </View>
+                                {/* 대표 명함인 경우 별 아이콘 표시 */}
+                                {(card.isMainCard) && (
+                                    <View style={[localStyles.iconCircle, { backgroundColor: 'rgba(255,165,0,0.8)' }]}>
+                                        <Ionicons name="star" size={12} color="white" />
+                                    </View>
+                                )}
+                            </View>
 
-                        {/* 텍스트 내용 */}
-                        <View style={localStyles.cardContent}>
-                            <Text style={localStyles.cardName} numberOfLines={1}>
-                                {card.nickname || '이름 없음'}
-                            </Text>
-                            
-                            <View style={localStyles.tagContainer}>
-                                <Text style={localStyles.tagText} numberOfLines={1}>
-                                    {card.organization || '소속 없음'}
+                            {/* 텍스트 내용 */}
+                            <View style={localStyles.cardContent}>
+                                <Text style={localStyles.cardName} numberOfLines={1}>
+                                    {card.nickname || '이름 없음'}
                                 </Text>
+                                
+                                <View style={localStyles.tagContainer}>
+                                    <Text style={localStyles.tagText} numberOfLines={1}>
+                                        {card.organization || '소속 없음'}
+                                    </Text>
+                                </View>
+                                <View style={[localStyles.tagContainer, { marginTop: 4 }]}>
+                                    <Text style={localStyles.tagText} numberOfLines={1}>
+                                        {card.position || '직책 없음'}
+                                    </Text>
+                                </View>
                             </View>
-                            <View style={[localStyles.tagContainer, { marginTop: 4 }]}>
-                                <Text style={localStyles.tagText} numberOfLines={1}>
-                                    {card.position || '직책 없음'}
-                                </Text>
-                            </View>
-                        </View>
+                        </LinearGradient>
                     </TouchableOpacity>
                 );
             })}
@@ -152,7 +149,7 @@ export function MyCardsPage({
 const localStyles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#121212', // Dark background
+        backgroundColor: '#000000', // Deep black
     },
     header: {
         flexDirection: 'row',

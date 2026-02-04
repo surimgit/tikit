@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 
 // Local Authentication 관련 모듈
 import * as LocalAuthentication from 'expo-local-authentication';
-import { biometricTestStyles, getInfoRowStyles } from '@/styles/biometricTest.styles';
+import { biometricTestStyles, getInfoRowStyles } from '@/styles/screens/other/biometricTest.styles';
 
 interface BiometricTestProps {
   

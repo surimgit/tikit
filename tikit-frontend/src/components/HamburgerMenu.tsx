@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
-import { appStyles } from '@/styles/app.styles';
+import { appStyles } from '@/styles/components/app.styles';
 import { UserInfo } from '@/hooks/legacy/useAuth';
 
 interface Props {

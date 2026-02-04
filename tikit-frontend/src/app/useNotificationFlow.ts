@@ -84,10 +84,10 @@ export const useNotificationFlow = ({
   });
 
   return {
-    notifications,
+    notifications: notifications || [],
     markAsRead,
     markAllAsRead,
-    unreadCount,
+    unreadCount: unreadCount || 0,
     deleteAll,
     refresh,
   };

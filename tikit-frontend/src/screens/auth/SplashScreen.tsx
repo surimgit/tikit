@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, Animated, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { splashScreenStyles as styles } from '@/styles/splashScreen.styles';
+import { splashScreenStyles as styles } from '@/styles/screens/other/splashScreen.styles';
 
 const { width, height } = Dimensions.get('window');
 

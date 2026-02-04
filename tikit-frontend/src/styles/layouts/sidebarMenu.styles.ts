@@ -148,7 +148,7 @@ export const sidebarMenuStyles = StyleSheet.create({
     fontSize: 12,
   },
   footer: {
-    marginTop: 'auto',
+    marginTop: 40,
     borderTopWidth: 1,
     borderTopColor: '#1E293B',
     paddingTop: 24,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native';
-import { matchConfirmationStyles as styles } from '@/styles/matchConfirmation.styles';
+import { matchConfirmationStyles as styles } from '@/styles/components/exchange/matchConfirmation.styles';
 import type { MyCardSummary } from '@/types/mycard';
 
 interface MatchConfirmationProps {
