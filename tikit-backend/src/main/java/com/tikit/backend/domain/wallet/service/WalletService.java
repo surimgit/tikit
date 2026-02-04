@@ -22,7 +22,10 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 명함첩(월렛) 서비스.
@@ -236,6 +239,70 @@ public class WalletService {
         } catch (Exception e) {
             return List.of();
         }
+    }
+
+    /**
+     * 특정 명함의 교환 내역 조회.
+     * <p>
+     * 해당 명함을 소유(저장)하고 있는 다른 사용자들의 목록을 반환한다.
+     * 내가 그 사용자들의 명함을 가지고 있다면(맞교환), 그 명함의 정보(직책, 회사 등)를 우선 표시한다.
+     * </p>
+     */
+    @Transactional(readOnly = true)
+    public WalletExchangeHistoryResponse getExchangeHistory(long userId, long cardId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        if (!card.getOwner().getUserId().equals(userId)) {
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN);
+        }
+
+        // Relation(내 명함을 가진 정보)과 Card(내가 가진 상대방 명함)를 조인하여 조회
+        List<Object[]> results = relationRepository.findExchangeHistory(userId, cardId);
+
+        // 중복 제거 (내가 상대방의 명함을 여러 개 가지고 있을 경우 r_in이 중복되어 나옴)
+        Map<Long, List<Object[]>> groupedByRelationId = results.stream()
+                .collect(Collectors.groupingBy(
+                        row -> ((Relation) row[0]).getRelationId()
+                ));
+
+        List<WalletExchangeHistoryResponse.ExchangeHistoryItem> history = groupedByRelationId.values().stream()
+                .map(rows -> {
+                    // 같은 r_in에 대해 여러 r_out(Card)이 있을 수 있음. 그 중 하나만 선택 (첫 번째)
+                    Object[] row = rows.get(0);
+                    Relation inRelation = (Relation) row[0];
+                    
+                    // 여러 카드 중 정보가 있는 것을 우선하거나, 단순히 첫 번째 카드를 사용
+                    Card outCard = rows.stream()
+                            .map(r -> (Card) r[1])
+                            .filter(Objects::nonNull)
+                            .findFirst()
+                            .orElse(null);
+
+                    String position = null;
+                    String company = null;
+                    String profileUrl = null;
+
+                    if (outCard != null) {
+                        position = outCard.getPosition();
+                        company = outCard.getOrganization();
+                        profileUrl = outCard.getProfileImageUrl();
+                    }
+
+                    return new WalletExchangeHistoryResponse.ExchangeHistoryItem(
+                            inRelation.getRelationId(),
+                            inRelation.getOwner().getName(),
+                            position,
+                            company,
+                            profileUrl,
+                            (inRelation.getMeetAt() != null ? inRelation.getMeetAt() : (inRelation.getCreatedAt() != null ? inRelation.getCreatedAt() : LocalDateTime.now())).toString(),
+                            inRelation.getMeetPlaceAddr()
+                    );
+                })
+                .sorted((a, b) -> b.date().compareTo(a.date())) // 최신순 정렬
+                .toList();
+
+        return new WalletExchangeHistoryResponse(history);
     }
 
     private String nowUtc() {

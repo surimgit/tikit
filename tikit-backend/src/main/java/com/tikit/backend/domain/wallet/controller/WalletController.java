@@ -408,6 +408,16 @@ public class WalletController {
         return ApiResponse.ok(walletService.getMetLocation(ownerId, cardId));
     }
 
+    @Operation(summary = "명함 교환(소유) 내역 조회", description = "내가 만든 명함(cardId)을 가지고 있는 사용자 목록을 조회한다.", operationId = "WALL-HISTORY-01", security = {
+            @SecurityRequirement(name = "bearerAuth") })
+    @GetMapping("/history/{cardId}")
+    public ApiResponse<com.tikit.backend.domain.wallet.dto.WalletExchangeHistoryResponse> getExchangeHistory(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getExchangeHistory(userId, cardId));
+    }
+
     private long parseUserId(Jwt jwt) {
         if (jwt == null || jwt.getSubject() == null) {
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED);

@@ -14,7 +14,7 @@ export const signupModalStyles = StyleSheet.create({
   modalContainer: {
     width: width - 32,
     maxHeight: height * 0.85,
-    backgroundColor: '#1F2937',
+    backgroundColor: '#0F172A',
     borderRadius: 20,
     padding: 24,
     maxWidth: 450,
@@ -42,7 +42,7 @@ export const signupModalStyles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#374151',
+    backgroundColor: '#1E293B',
     borderRadius: 12,
     paddingHorizontal: 16,
     height: 52,

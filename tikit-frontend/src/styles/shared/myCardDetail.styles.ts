@@ -5,11 +5,11 @@ import { StyleSheet } from 'react-native';
 export const myCardDetailStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1C1B2E', // 스크린샷과 동일한 다크 배경
+    backgroundColor: '#000000', // 새까만 검은색
   },
   flipCardContainer: {
-    height: 430,
-    marginBottom: 16,
+    height: 480, // 430 -> 480 세로 길이 증가
+    marginBottom: 24,
   },
   flipCard: {
     position: 'absolute',
@@ -25,14 +25,14 @@ export const myCardDetailStyles = StyleSheet.create({
   },
   guestbookCardContainer: {
     flex: 1,
-    backgroundColor: '#252438',
+    backgroundColor: '#1E1E2E', // 약간 더 밝은 톤의 다크 네이비
     borderRadius: 20,
     overflow: 'hidden',
-    shadowColor: '#8B5CF6',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.5,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 10,
   },
   header: {
     flexDirection: 'row',
@@ -41,7 +41,10 @@ export const myCardDetailStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     paddingTop: 20,
-    backgroundColor: '#1C1B2E',
+    backgroundColor: '#000000',
+    zIndex: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.25)', // GlobalHeader와 동일한 경계선 스타일
   },
   headerButton: {
     width: 40,
@@ -56,21 +59,22 @@ export const myCardDetailStyles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 20,
+    paddingTop: 30, // 헤더와의 간격
+    paddingBottom: 100, // 하단 여유 공간 충분히 확보
   },
   guideText: {
     fontSize: 13,
-    color: '#8B8B9A',
+    color: 'rgba(255,255,255,0.5)',
     textAlign: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
+    fontWeight: '500',
   },
   card: {
     borderRadius: 20,
     padding: 24,
-    height: 430,
-    justifyContent: 'space-between',
-    shadowColor: '#8B5CF6',
+    height: 480, // 430 -> 480 세로 길이 증가
+    justifyContent: 'center',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.5,
     shadowRadius: 24,
@@ -113,29 +117,103 @@ export const myCardDetailStyles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
   },
   statsSection: {
-    flexDirection: 'row',
-    gap: 8,
+    flexDirection: 'column', // row -> column 변경
+    gap: 12,
     marginBottom: 16,
   },
-  statBox: {
-    flex: 1,
-    backgroundColor: '#2B2A3D',
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 10,
+  statRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#161618', // 짙은 회색 배경 (첨부 이미지 참조)
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  statNumber: {
-    fontSize: 24,
+  statLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  statIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statTexts: {
+    justifyContent: 'center',
+  },
+  statTitle: {
+    fontSize: 16,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 4,
   },
-  statLabel: {
-    fontSize: 11,
-    color: '#8B8B9A',
-    fontWeight: '500',
+  statSubtitle: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.5)',
+    fontWeight: '400',
   },
+  statValueBig: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  timelineContainer: {
+    backgroundColor: '#161618',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  timelineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 20,
+  },
+  timelineContent: {
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+    padding: 20,
+    backgroundColor: 'rgba(0,0,0,0.2)',
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16,
+  },
+  timelineLine: {
+    position: 'absolute',
+    left: 7,
+    top: 20,
+    bottom: -20,
+    width: 2,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  timelineDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 2,
+    marginTop: 2,
+  },
+  timelineTextContainer: {
+    flex: 1,
+  },
+  timelineDate: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.4)',
+    marginBottom: 4,
+  },
+  timelineDesc: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.9)',
+    lineHeight: 20,
+  },
+
   editButton: {
     flexDirection: 'row',
     alignItems: 'center',
