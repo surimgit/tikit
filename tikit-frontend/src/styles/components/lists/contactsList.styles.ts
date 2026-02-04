@@ -19,20 +19,23 @@ export const contactsListStyles = StyleSheet.create({
     padding: 4,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: '#FFFFFF',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
   },
   tabs: {
     flexDirection: 'row',
     paddingHorizontal: 20,
+    marginTop: 14,
     marginBottom: 16,
-    gap: 12,
+    gap: 10,
   },
   tab: {
     flex: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 20,
     backgroundColor: '#2D2833',
     alignItems: 'center',
@@ -70,28 +73,25 @@ export const contactsListStyles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 20,
     marginBottom: 12,
-    gap: 10,
+    gap: 20,
   },
   statItem: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: '#2D2833',
-    borderRadius: 10,
+    paddingVertical: 4,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#9CA3AF',
     marginBottom: 2,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '700',
     color: '#FFFFFF',
   },
   list: {
     flex: 1,
     paddingHorizontal: 20,
+    paddingBottom: 80,
   },
   card: {
     flexDirection: 'row',
@@ -186,12 +186,10 @@ export const contactsListStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  
-  // Missing styles added
   headerButtons: {
     flexDirection: 'row',
     gap: 8,
-    marginLeft: 'auto', // Push to right
+    marginLeft: 'auto',
   },
   iconButton: {
     padding: 8,
@@ -199,7 +197,7 @@ export const contactsListStyles = StyleSheet.create({
     backgroundColor: '#2D2833',
   },
   iconText: {
-    fontSize: 16, // Emoji size
+    fontSize: 16,
   },
   deleteButton: {
     padding: 8,
