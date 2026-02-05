@@ -89,8 +89,27 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           </View>
         </View>
 
+        {/* 교환 정보 */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Feather name="calendar" size={18} color="#FFFFFF" />
+            <Text style={styles.sectionTitle}>교환 정보</Text>
+          </View>
+          
+          <View style={styles.infoRowSpaceBetween}>
+            <Text style={styles.rowLabel}>교환 일시</Text>
+            <Text style={styles.rowValue}>{formatExchangeDate(card.createdAt)}</Text>
+          </View>
 
-
+          <View style={[styles.infoRowSpaceBetween, { marginBottom: 0 }]}>
+            <Text style={styles.rowLabel}>장소</Text>
+            <TouchableOpacity onPress={() => setShowPlaceModal(true)}>
+              <Text style={styles.rowValue}>
+                {placeData?.name || safeCard.address || '장소 정보 없음'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {/* 메모 */}
         <View style={styles.section}>
