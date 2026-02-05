@@ -131,7 +131,7 @@ export const mapViewStyles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#0B0B0F',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,

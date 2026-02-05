@@ -29,13 +29,13 @@ export const contactsListStyles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    marginTop: 14,
-    marginBottom: 16,
+    marginTop: 6,
+    marginBottom: 10,
     gap: 10,
   },
   tab: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 9,
     borderRadius: 20,
     backgroundColor: '#2D2833',
     alignItems: 'center',
@@ -72,7 +72,7 @@ export const contactsListStyles = StyleSheet.create({
   stats: {
     flexDirection: 'row',
     marginHorizontal: 20,
-    marginBottom: 12,
+    marginBottom: 8,
     gap: 20,
   },
   statItem: {
@@ -91,7 +91,7 @@ export const contactsListStyles = StyleSheet.create({
   list: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingBottom: 80,
+    paddingBottom: 160, // 바텀 네비 위로 충분히 올라오도록 더 크게
   },
   card: {
     flexDirection: 'row',
