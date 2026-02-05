@@ -26,7 +26,6 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const position = useRef(new Animated.ValueXY()).current;
-  const sharedTransform = position.getTranslateTransform();
 
   // 반짝이 효과 (react-native Animated 사용)
   const shineX = useRef(new Animated.Value(-CARD_WIDTH)).current;
@@ -75,12 +74,12 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
         Animated.timing(slotOpacity, {
           toValue: 1,
           duration: 1200,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
         Animated.timing(slotOpacity, {
           toValue: 0.4,
           duration: 1200,
-          useNativeDriver: true,
+          useNativeDriver: false,
         }),
       ])
     );
@@ -201,15 +200,15 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   return (
     <View style={styles.container}>
       {/* 은색 명함 슬롯 */}
-      <Animated.View style={[styles.slotWrapper, { opacity: slotOpacity, transform: sharedTransform }]}> 
+      <Animated.View style={[styles.slotWrapper, { opacity: slotOpacity }]}> 
         <LinearGradient
-          colors={['rgba(255,255,255,0.65)', 'rgba(255,255,255,0.1)']}
+          colors={['rgba(110,117,134,0.85)', 'rgba(56,60,73,0.3)']}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={styles.slotPocket}
         >
           <View style={styles.slotLabelRow}>
-            <Feather name="shield" size={20} color="#ffffff" style={{ marginRight: 6 }} />
+            <Feather name="shield" size={20} color="#ffffff" style={{ marginBottom: 6 }} />
             <Text style={styles.slotLabel}>ACCESS</Text>
           </View>
         </LinearGradient>
@@ -218,79 +217,89 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
       <Animated.View
         key={`card-${currentIndex}`}
         {...panResponder.panHandlers}
-        style={[styles.cardWrapper, { transform: sharedTransform }]}
+        style={[styles.cardWrapper, { transform: position.getTranslateTransform() }]}
       >
         <LinearGradient
-          colors={['#E5E7EB', '#D1D5DB', '#9CA3AF']}
+          colors={['#2F343F', '#1F232B', '#15171D']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.card}
         >
-          <View style={styles.cardTexture}>
-            <View style={styles.bgCircleTop} />
-            <View style={styles.bgCircleBottom} />
-            <View style={styles.watermark}>
-              <Feather name="wifi" size={130} color="rgba(55,65,81,0.08)" />
-            </View>
-          </View>
-
-          <View style={styles.logoBadge}>
+          <View style={{ position: 'absolute', top: 52, right: 172, opacity: 0.3 }}>
             <Image
               source={require('../../assets/tikit_logo_card1.png')}
-              style={styles.logoImage}
+              style={{ width: 200, height: 200, resizeMode: 'contain' }}
             />
-            <View style={{ marginTop: 12, alignItems: 'flex-end' }}>
-              <Text style={styles.logoTitle}>TIKIT</Text>
-              <Text style={styles.logoSub}>Access Mode</Text>
-            </View>
           </View>
 
-          <View style={styles.body}>
+          <View style={{ position: 'absolute', top: 100, right: 32, alignItems: 'flex-end', opacity: 0.9 }}>
+            <Text style={{
+              color: '#fff',
+              fontSize: 32,
+              fontWeight: '900',
+              letterSpacing: 3,
+            }}>TIKIT</Text>
+            <Text style={{
+              color: 'rgba(255,255,255,0.75)',
+              fontSize: 13,
+              fontWeight: '600',
+              letterSpacing: 2,
+              marginTop: 2,
+            }}>Access Mode</Text>
+          </View>
+
+          <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}>
             <Text
               adjustsFontSizeToFit
               numberOfLines={1}
-              style={styles.nameText}
+              style={{
+                color: '#fff',
+                fontSize: 52,
+                fontWeight: '800',
+                marginBottom: 16,
+                letterSpacing: -1.5,
+              }}
             >
               {displayData.name}
             </Text>
-            <View style={styles.metaRow}>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
               {!!displayData.position && (
                 <>
-                  <Text style={styles.positionText}>{displayData.position}</Text>
-                  <View style={styles.metaDivider} />
+                  <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.95)', fontWeight: '600', marginRight: 10 }}>
+                    {displayData.position}
+                  </Text>
+                  <View style={{ width: 1.5, height: 16, backgroundColor: 'rgba(255,255,255,0.5)', marginRight: 10 }} />
                 </>
               )}
-              <Text style={styles.companyText}>{displayData.company}</Text>
+              <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.8)', fontWeight: '600' }}>
+                {displayData.company}
+              </Text>
             </View>
-          </View>
 
-          <View style={styles.infoSection}>
-            {displayData.phone ? (
-              <View style={styles.infoRow}>
-                <View style={styles.infoIconBox}>
-                  <Feather name="phone" size={16} color="#111827" />
+            <View style={{
+              marginTop: 24,
+              paddingTop: 24,
+              borderTopWidth: 1,
+              borderTopColor: 'rgba(255,255,255,0.15)'
+            }}>
+              {displayData.phone ? (
+                <View style={styles.infoRow}>
+                  <View style={styles.infoIconBox}>
+                    <Feather name="smartphone" size={16} color="#111827" />
+                  </View>
+                  <Text style={styles.infoText}>{displayData.phone}</Text>
                 </View>
-                <Text style={styles.infoText}>{displayData.phone}</Text>
-              </View>
-            ) : null}
-            {displayData.email ? (
-              <View style={styles.infoRow}>
-                <View style={styles.infoIconBox}>
-                  <Feather name="mail" size={16} color="#111827" />
+              ) : null}
+              {displayData.email ? (
+                <View style={styles.infoRow}>
+                  <View style={styles.infoIconBox}>
+                    <Feather name="mail" size={16} color="#111827" />
+                  </View>
+                  <Text style={styles.infoText}>{displayData.email}</Text>
                 </View>
-                <Text style={styles.infoText}>{displayData.email}</Text>
-              </View>
-            ) : null}
-            <View style={[styles.infoRow, styles.accessRow]}>
-              <View style={styles.infoIconBox}>
-                <Feather name="shield" size={16} color="#111827" />
-              </View>
-              <Text style={styles.infoText}>출입 권한 활성화됨</Text>
+              ) : null}
             </View>
-          </View>
-
-          <View style={styles.footerBar}>
-            <Text style={styles.footerLabel}>DIGITAL ACCESS PASS</Text>
           </View>
 
           <Animated.View
