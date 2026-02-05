@@ -31,6 +31,9 @@ public record MyCardSummary(
         @Schema(description = "소속", example = "SSAFY")
         String organization,
 
+        @Schema(description = "주소", example = "서울시 강남구")
+        String address,
+
         @Schema(description = "프로필 이미지 URL", example = "https://.../profile.png")
         String profileImageUrl,
 
