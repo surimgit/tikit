@@ -181,4 +181,5 @@ services:
 
 networks:
   tikit-network:
-    driver: bridge
+    external: true
+    name: tikit-network
