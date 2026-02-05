@@ -19,6 +19,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
     name: data?.name ?? data?.nickname ?? '',
     company: data?.company ?? data?.organization ?? '',
     position: data?.position ?? '',
+    address: data?.address ?? '',
     email: data?.email ?? data?.cardEmail ?? '',
     phone: data?.phone ?? data?.personPhone ?? '',
     designType: ((data?.designType ?? data?.cardType) as CardDesignType) ?? 'game',
@@ -30,6 +31,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
   const [name, setName] = useState(initial.name);
   const [company, setCompany] = useState(initial.company);
   const [position, setPosition] = useState(initial.position);
+  const [address, setAddress] = useState(initial.address);
   const [email, setEmail] = useState(initial.email);
   const [phone, setPhone] = useState(initial.phone);
   const [designType, setDesignType] = useState<CardDesignType>(initial.designType);
@@ -41,6 +43,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
     setName(n.name);
     setCompany(n.company);
     setPosition(n.position);
+    setAddress(n.address);
     setEmail(n.email);
     setPhone(n.phone);
     setDesignType(n.designType);
@@ -57,6 +60,7 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
       name,
       company,
       position,
+      address,
       email,
       phone,
       designType,
@@ -122,6 +126,15 @@ export function EditCardForm({ initialData, onSave, onBack }: EditCardFormProps)
           value={position}
           onChangeText={setPosition}
           placeholder="프로덕트 매니저"
+          placeholderTextColor="#6B7280"
+        />
+
+        <Text style={styles.label}>주소</Text>
+        <TextInput
+          style={styles.input}
+          value={address}
+          onChangeText={setAddress}
+          placeholder="서울 강남구 테헤란로 123"
           placeholderTextColor="#6B7280"
         />
 

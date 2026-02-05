@@ -45,7 +45,7 @@ export function useAppHandlers(input: HandlersInput) {
       personPhone: card.personPhone ?? '',
       companyPhone: card.companyPhone ?? '',
       faxNum: card.faxNum ?? '',
-      // address: card.address ?? '',
+      address: card.address ?? '',
       // webUrl: card.website ?? '',
       // introduction: card.notes ?? '',
       profileImageUrl: card.profileImageUrl ?? '',
