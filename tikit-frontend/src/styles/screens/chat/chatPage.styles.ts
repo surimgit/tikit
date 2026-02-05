@@ -22,7 +22,6 @@ export const chatPageStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 20,
-    marginTop: 20,
     marginBottom: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
