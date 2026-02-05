@@ -1,4 +1,8 @@
+import './src/polyfills/textEncoding'; // Must be first
 import { registerRootComponent } from 'expo';
+
+
+
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

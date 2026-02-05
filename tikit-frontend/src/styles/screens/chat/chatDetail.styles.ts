@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 export const chatDetailStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: '#0b0e14', // Dark Navy Background
   },
   header: {
     flexDirection: 'row',
@@ -14,96 +14,139 @@ export const chatDetailStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 16,
-    backgroundColor: '#000000',
+    backgroundColor: '#0b0e14',
     borderBottomWidth: 1,
-    borderBottomColor: '#2D2833',
+    borderBottomColor: '#1f2937',
   },
   headerInfo: {
     flex: 1,
     alignItems: 'center',
+    marginRight: 24,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
   headerName: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  headerCompany: {
-    fontSize: 13,
-    color: '#9CA3AF',
-    marginTop: 2,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#ffffff',
   },
   messageList: {
     flex: 1,
   },
   messageListContent: {
-    padding: 16,
-    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  messageRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end', // Revert to flex-end for Kakao style
+    marginBottom: 10,
+  },
+  myMessageRow: {
+    justifyContent: 'flex-end',
+  },
+  theirMessageRow: {
+    justifyContent: 'flex-start',
+  },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 14,
+    backgroundColor: '#8b5cf6', 
+    marginRight: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20, // Align with text better? or top? Kakao usually aligns top of message group, but row is flex-end. Let's try top: -15 hack again or margin. 
+                     // Actually Kakao avatar is Top-aligned relative to the message group.
+                     // But messageRow is flex-end... usually avatar needs specific handling.
+                     // Let's keep flex-end for row, but maybe avatar needs to be moved up if message is long? 
+                     // For simplicity, let's keep it consistent.
+    top: -10,
+  },
+  avatarText: {
+    fontSize: 14,
+    color: '#ffffff',
+    fontWeight: 'bold',
+  },
+  messageContentContainer: {
+    maxWidth: '70%',
+  },
+  senderName: {
+    fontSize: 12,
+    color: '#9ca3af',
+    marginBottom: 4,
+    marginLeft: 1,
   },
   messageBubble: {
-    maxWidth: '75%',
-    padding: 12,
-    borderRadius: 16,
-    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    position: 'relative',
   },
-  myMessage: {
+  myMessageBubble: {
+    backgroundColor: '#7c3aed', // Bright Purple
     alignSelf: 'flex-end',
-    backgroundColor: '#7C3AED',
   },
-  theirMessage: {
+  theirMessageBubble: {
+    backgroundColor: '#1f2937', // Dark Gray
     alignSelf: 'flex-start',
-    backgroundColor: '#2D2833',
   },
   messageText: {
-    fontSize: 16,
-    color: '#E5E7EB',
-    marginBottom: 4,
-  },
-  myMessageText: {
-    color: '#FFFFFF',
+    fontSize: 15,
+    color: '#ffffff',
+    lineHeight: 22,
   },
   messageTime: {
-    fontSize: 11,
-    color: '#9CA3AF',
+    fontSize: 10,
+    color: '#6b7280',
+    marginHorizontal: 4,
+    marginBottom: 2, // Align with bottom of bubble
   },
   myMessageTime: {
-    color: '#FFFFFFCC',
+    // color: '#FFFFFFCC', // No special color needed if gray is fine
+  },
+  theirMessageTime: {
+    // 
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    gap: 12,
-    backgroundColor: '#2D2833',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#0b0e14',
     borderTopWidth: 1,
-    borderTopColor: '#3B3547',
+    borderTopColor: '#1f2937',
   },
   attachButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#3B3547',
-    alignItems: 'center',
+    padding: 10,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   input: {
     flex: 1,
-    backgroundColor: '#3B3547',
+    backgroundColor: '#1f2937',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    fontSize: 16,
-    color: '#FFFFFF',
+    fontSize: 15,
+    color: '#ffffff',
     maxHeight: 100,
+    marginHorizontal: 8,
   },
   sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#7C3AED',
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#7c3aed',
     alignItems: 'center',
     justifyContent: 'center',
+    marginLeft: 4,
   },
   sendButtonDisabled: {
+    backgroundColor: '#374151',
     opacity: 0.5,
   },
 });
+
+
+
