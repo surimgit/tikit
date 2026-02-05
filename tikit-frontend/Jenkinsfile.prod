@@ -118,7 +118,7 @@ pipeline {
                 
                 // 완성된 S3 다운로드 링크
                 def s3Link = "https://${BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/${apkName}"
-
+                
                 // 메시지 구성 (성공)
                 def msg = "#### 🚀🔥 [Prod] 운영용 프론트 APK 배포 성공! 🔥🚀\n" +
                         "**프로젝트:** ${env.JOB_NAME}\n" +
