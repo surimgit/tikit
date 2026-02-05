@@ -75,6 +75,7 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
              nickname: '',
              organization: '',
              position: '',
+             address: '',
              cardEmail: '',
              personPhone: '',
              companyPhone: '',
@@ -346,6 +347,14 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                             onChange={(t) => setEditForm({...editForm, position: t})} 
                             onFocus={() => setActiveField('position')}
                             active={activeField === 'position'}
+                          />
+                          <FloatingInput 
+                            icon="location-outline" 
+                            label="주소" 
+                            value={editForm.address} 
+                            onChange={(t) => setEditForm({...editForm, address: t})} 
+                            onFocus={() => setActiveField('address')}
+                            active={activeField === 'address'}
                           />
                           <FloatingInput 
                             icon="call-outline" 

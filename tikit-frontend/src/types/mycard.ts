@@ -21,13 +21,13 @@ export interface MyCardSummary {
 	isMainCard?: boolean;
 	isPublic?: boolean;
 	tags?: string;
+  address?: string;
 }
 
 
 // 내 명함 상세 조회 응답
 // ApiResponse<MyCardDetailResponse>의 data 필드
 export interface MyCardDetailResponse extends MyCardSummary {
-	address?: string;
 	webUrl?: string;
 	introduction?: string;
 	designTemplate?: number;	// int32

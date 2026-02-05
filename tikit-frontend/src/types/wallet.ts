@@ -67,6 +67,7 @@ export interface WalletCardSummary {
 	faxNum?: string;
 	position?: string;
 	organization?: string;
+	address?: string;
 	profileImageUrl?: string;
 	status?: string;
 	memo?: string;
