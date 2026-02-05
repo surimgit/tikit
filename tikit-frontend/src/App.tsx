@@ -42,82 +42,82 @@ export default function App() {
   const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
 
   const handleCardReceived = (card: any): void => {
-        dispatch({ type: 'SELECT_CARD', card });
-        dispatch({ type: 'NAVIGATE', view: 'contacts' });
-        dispatch({ type: 'CLOSE_MODAL' });
-    };
+    dispatch({ type: 'SELECT_CARD', card });
+    dispatch({ type: 'NAVIGATE', view: 'contacts' });
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
 
-    const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
-        isLoggedIn,
-        accessToken,
-        walletCards,
-        setWalletCards,
-        onCardReceived: handleCardReceived,
-        registerFCMToken,
-        onPassRefresh: () => {
-          if (!accessToken || !userInfo?.userId) return;
-          loadMyPasses(accessToken, userInfo.userId);
-        },
-    });
-
-    // Handlers
-    const {
-        handleScanComplete,
-        handleCreateCard,
-        handleViewChange,
-        handleUpdateCard,
-        handleNotificationClick,
-        handleLoginSuccess,
-        handleRefreshMyInfo,
-        handleDeleteCard,
-        handleRestoreCard,
-        handlePermanentDelete,
-        handleDeleteMyCard,
-    } = useAppHandlers({
-        state,
-        dispatch,
-        cards: walletCards,
-        setCards: setWalletCards,
-        myCards,
-        setMyCards,
-        accessToken,
-        setMainCard,
-        loadMyInfo,
-        setAccessToken,
-        setRefreshToken,
-        setUserInfo,
-        setIsLoggedIn,
-        handleLogin,
-        handleNormalLogin,
-        handleSimpleLogin,
-        handleLogout,
-        notifications,
-        markAsRead,
-        markAllAsRead,
-    });
-
-    const handleCompleteNFCExchange = (): void => {
-        dispatch({ type: 'CLOSE_MODAL' });
-    };
-
-    // Sync login state
-    useLoginHandler({ isLoggedIn, state, dispatch });
-
-    // Sync logout state
-    useLogoutHandler({ isLoggedIn, state, dispatch });
-
-    // App 시작 (로드 완료 시)
-    useEffect(() => {
-        if (!state.screen.hasStarted) {
-            dispatch({ type: 'START_APP' });
-        }
-    }, []);
-
-    // 로그인 시 출입증 목록 로드
-    useEffect(() => {
-      if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
+  const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
+    isLoggedIn,
+    accessToken,
+    walletCards,
+    setWalletCards,
+    onCardReceived: handleCardReceived,
+    registerFCMToken,
+    onPassRefresh: () => {
+      if (!accessToken || !userInfo?.userId) return;
       loadMyPasses(accessToken, userInfo.userId);
-    }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
+    },
+  });
+
+  // Handlers
+  const {
+    handleScanComplete,
+    handleCreateCard,
+    handleViewChange,
+    handleUpdateCard,
+    handleNotificationClick,
+    handleLoginSuccess,
+    handleRefreshMyInfo,
+    handleDeleteCard,
+    handleRestoreCard,
+    handlePermanentDelete,
+    handleDeleteMyCard,
+  } = useAppHandlers({
+    state,
+    dispatch,
+    cards: walletCards,
+    setCards: setWalletCards,
+    myCards,
+    setMyCards,
+    accessToken,
+    setMainCard,
+    loadMyInfo,
+    setAccessToken,
+    setRefreshToken,
+    setUserInfo,
+    setIsLoggedIn,
+    handleLogin,
+    handleNormalLogin,
+    handleSimpleLogin,
+    handleLogout,
+    notifications,
+    markAsRead,
+    markAllAsRead,
+  });
+
+  const handleCompleteNFCExchange = (): void => {
+    dispatch({ type: 'CLOSE_MODAL' });
+  };
+
+  // Sync login state
+  useLoginHandler({ isLoggedIn, state, dispatch });
+
+  // Sync logout state
+  useLogoutHandler({ isLoggedIn, state, dispatch });
+
+  // App 시작 (로드 완료 시) - useLoginHandler에서 처리하므로 자동 시작 제거
+  // useEffect(() => {
+  //     if (!state.screen.hasStarted) {
+  //         dispatch({ type: 'START_APP' });
+  //     }
+  // }, []);
+
+  // 로그인 시 출입증 목록 로드
+  useEffect(() => {
+    if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
+    loadMyPasses(accessToken, userInfo.userId);
+  }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
 
   // 스플래시 화면 표시
   if (showSplash) {
@@ -128,7 +128,7 @@ export default function App() {
   if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
     return (
       <View style={styles.container}>
-        <SplashScreen onComplete={() => {}} />
+        <SplashScreen onComplete={() => { }} />
       </View>
     );
   }
