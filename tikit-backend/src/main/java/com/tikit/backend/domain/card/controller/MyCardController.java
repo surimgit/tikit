@@ -21,6 +21,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 내 명함 API 컨트롤러.
  *
@@ -364,4 +366,31 @@ public class MyCardController {
         }
     }
 
+    /**
+     * MY-07 내 명함 히스토리 조회.
+     */
+    @Operation(
+            summary = "내 명함 히스토리 조회",
+            description = "해당 명함의 수정 내역(History)을 최신순으로 조회한다.",
+            operationId = "MY-07",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation = CardHistoryResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음 (혹은 내 명함 아님)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @GetMapping("/{cardId}/history")
+    public ApiResponse<List<CardHistoryResponse>> getCardHistory(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId
+    ) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(myCardService.getCardHistory(userId, cardId));
+    }
 }
