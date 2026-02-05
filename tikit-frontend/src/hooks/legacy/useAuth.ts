@@ -149,13 +149,20 @@ export const useAuth = () => {
     // 기본 카카오 로그인
     const handleLogin = async () => {
         try {
+            console.log('🕵️ [DEBUG] handleLogin 함수 진입');
             setIsLoading(true);
             await expireExistingSession();
-            console.log('🔐 [카카오 로그인] 시작');
+            console.log('🔐 [카카오 로그인] 시작 - Native Module 호출 시도');
+            
+            if (!kakaoLogin) {
+                console.error('❌ [카카오 로그인] kakaoLogin 함수가 undefined입니다! 패키지 import를 확인하세요.');
+                return false;
+            }
 
             // 1. 카카오 SDK 로그인
+            console.log('🕵️ [DEBUG] kakaoLogin() 호출 직전...');
             const token = await kakaoLogin();
-            console.log('🔐 [카카오 로그인] SDK 성공');
+            console.log('🔐 [카카오 로그인] SDK 성공 - 토큰 수신 완료');
 
             // 2. 백엔드로 토큰 전송
             const backendData = await sendTokenToBackend(token.accessToken, token.refreshToken);
@@ -172,11 +179,25 @@ export const useAuth = () => {
                 });
             }
 
-            setAccessToken(backendData.data?.accessToken || null);
-            setRefreshToken(backendData.data?.refreshToken || null);
-            if (backendData.data?.accessToken && backendData.data?.refreshToken) {
-                await saveTokens(backendData.data.accessToken, backendData.data.refreshToken);
+            const newAccessToken = backendData.data?.accessToken;
+            const newRefreshToken = backendData.data?.refreshToken;
+
+            setAccessToken(newAccessToken || null);
+            setRefreshToken(newRefreshToken || null);
+            
+            if (newAccessToken && newRefreshToken) {
+                await saveTokens(newAccessToken, newRefreshToken);
             }
+            
+            // 4. 최신 사용자 정보 조회 (프로필 동기화)
+            if (newAccessToken) {
+                try {
+                    await loadMyInfo(newAccessToken);
+                } catch (err) {
+                    console.error('내 정보 조회 실패 (handleLogin):', err);
+                }
+            }
+
             setIsLoggedIn(true);
             setLoginType('kakao');
 
