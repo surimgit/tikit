@@ -8,7 +8,7 @@ export const bottomNavStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: Platform.OS === 'ios' ? 50 : 56 , // 아이폰 하단 바 고려
+    height: Platform.OS === 'ios' ? 70 : 68, // 화면과 겹치지 않게 살짝 띄운 채로 배경은 끝까지
     borderTopWidth: 1,
     borderTopColor: '#1F2937', // 아주 희미한 경계선
     elevation: 20, // 안드로이드 그림자
@@ -26,6 +26,7 @@ export const bottomNavStyles = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     paddingTop: 6,
+    paddingBottom: Platform.OS === 'ios' ? 18 : 10,
     paddingHorizontal: 10,
   },
   tabItem: {

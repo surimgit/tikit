@@ -124,7 +124,7 @@ export const chatPageStyles = StyleSheet.create({
   },
   floatingButton: {
     position: 'absolute',
-    bottom: 66,
+    bottom: 110,
     left: 20, // 왼쪽 하단 요청
     width: 56,
     height: 56,

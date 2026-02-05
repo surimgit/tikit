@@ -298,6 +298,7 @@ export function MyCardDetail({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled={true} // 부모 스크롤뷰에도 중첩 스크롤 허용 설정
+        scrollEnabled={false}
       >
         {/* 명함 컨테이너 */}
         <View style={styles.flipCardContainer}>

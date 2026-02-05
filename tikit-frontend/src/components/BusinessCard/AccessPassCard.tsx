@@ -4,9 +4,10 @@ import {
   Text,
   PanResponder,
   Animated,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { accessPassCardStyles as styles, CARD_WIDTH } from '@/styles/components/BusinessCard/accessPassCard.styles';
 
 interface AccessPassCardProps {
@@ -31,6 +32,9 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
 
   // 텍스트 pulse 애니메이션
   const pulseScale = useRef(new Animated.Value(1)).current;
+
+  // 슬롯 반짝임 (명함 카드와 동일하게 적용)
+  const slotOpacity = useRef(new Animated.Value(0.5)).current;
 
   useEffect(() => {
     // 반짝이 효과 애니메이션
@@ -65,22 +69,42 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
       ])
     );
 
+    const slotLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(slotOpacity, {
+          toValue: 1,
+          duration: 1200,
+          useNativeDriver: false,
+        }),
+        Animated.timing(slotOpacity, {
+          toValue: 0.4,
+          duration: 1200,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+
     shineLoop.start();
     pulseLoop.start();
+    slotLoop.start();
 
     return () => {
       shineLoop.stop();
       pulseLoop.stop();
+      slotLoop.stop();
     };
-  }, []);
+  }, [slotOpacity, shineX, pulseScale]);
 
   // ... (previous imports and setup)
 
   const currentCard = cards[currentIndex] || {};
-  const displayName = currentCard.nickname || '명함을 만들어주세요';
-  const displayCompany = currentCard.organization || '회사명';
-  const displayPosition = currentCard.position || '직책';
-  const displayTags = ['Developer', 'PM']; // 태그 데이터가 없어서 임시 고정
+  const displayData = {
+    name: currentCard.nickname || currentCard.name || '명함을 만들어주세요',
+    company: currentCard.organization || currentCard.company || '회사명',
+    position: currentCard.position || '직책',
+    email: currentCard.cardEmail || currentCard.email || '',
+    phone: currentCard.personPhone || currentCard.phone || '',
+  };
 
   // ExchangeCard와 동일한 PanResponder
   const panResponder = useRef(
@@ -175,76 +199,109 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
 
   return (
     <View style={styles.container}>
-      {/* 안내 배너 - 헤더에서 내려오는 느낌 */}
-      {!isReady && (
-        <View style={styles.guideContainer}>
-          <LinearGradient
-            colors={['rgba(156,163,175,0.18)', 'rgba(156,163,175,0.06)', 'transparent']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.guideBanner}
-          >
-            <Animated.Text style={[styles.guideBannerText, { transform: [{ scale: pulseScale }] }]}>
-              위로 올려서 출입
-            </Animated.Text>
-          </LinearGradient>
-        </View>
-      )}
+      {/* 은색 명함 슬롯 */}
+      <Animated.View style={[styles.slotWrapper, { opacity: slotOpacity }]}> 
+        <LinearGradient
+          colors={['rgba(110,117,134,0.85)', 'rgba(56,60,73,0.3)']}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={styles.slotPocket}
+        >
+          <View style={styles.slotLabelRow}>
+            <Feather name="shield" size={20} color="#ffffff" style={{ marginBottom: 6 }} />
+            <Text style={styles.slotLabel}>ACCESS</Text>
+          </View>
+        </LinearGradient>
+      </Animated.View>
 
       <Animated.View
         key={`card-${currentIndex}`}
         {...panResponder.panHandlers}
-        style={[
-          styles.cardWrapper,
-          { transform: position.getTranslateTransform() },
-        ]}
+        style={[styles.cardWrapper, { transform: position.getTranslateTransform() }]}
       >
         <LinearGradient
-          colors={['#E5E7EB', '#D1D5DB', '#9CA3AF']}
+          colors={['#2F343F', '#1F232B', '#15171D']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.card}
         >
-          {/* 상단: 프로필 & 로고 (ExchangeCard와 동일 구조) */}
-          <View style={styles.header}>
-            <View style={styles.profileCircle}>
-              <Feather name="user" size={48} color="#fff" />
+          <View style={{ position: 'absolute', top: 52, right: 172, opacity: 0.3 }}>
+            <Image
+              source={require('../../assets/tikit_logo_card1.png')}
+              style={{ width: 200, height: 200, resizeMode: 'contain' }}
+            />
+          </View>
+
+          <View style={{ position: 'absolute', top: 100, right: 32, alignItems: 'flex-end', opacity: 0.9 }}>
+            <Text style={{
+              color: '#fff',
+              fontSize: 32,
+              fontWeight: '900',
+              letterSpacing: 3,
+            }}>TIKIT</Text>
+            <Text style={{
+              color: 'rgba(255,255,255,0.75)',
+              fontSize: 13,
+              fontWeight: '600',
+              letterSpacing: 2,
+              marginTop: 2,
+            }}>Access Mode</Text>
+          </View>
+
+          <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}>
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{
+                color: '#fff',
+                fontSize: 52,
+                fontWeight: '800',
+                marginBottom: 16,
+                letterSpacing: -1.5,
+              }}
+            >
+              {displayData.name}
+            </Text>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+              {!!displayData.position && (
+                <>
+                  <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.95)', fontWeight: '600', marginRight: 10 }}>
+                    {displayData.position}
+                  </Text>
+                  <View style={{ width: 1.5, height: 16, backgroundColor: 'rgba(255,255,255,0.5)', marginRight: 10 }} />
+                </>
+              )}
+              <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.8)', fontWeight: '600' }}>
+                {displayData.company}
+              </Text>
             </View>
-            <View style={styles.logoBox}>
-              <Text style={styles.logoTitle}>TIKIT</Text>
-              <Text style={styles.logoSub}>Digital Access Pass</Text>
+
+            <View style={{
+              marginTop: 24,
+              paddingTop: 24,
+              borderTopWidth: 1,
+              borderTopColor: 'rgba(255,255,255,0.15)'
+            }}>
+              {displayData.phone ? (
+                <View style={styles.infoRow}>
+                  <View style={styles.infoIconBox}>
+                    <Feather name="smartphone" size={16} color="#111827" />
+                  </View>
+                  <Text style={styles.infoText}>{displayData.phone}</Text>
+                </View>
+              ) : null}
+              {displayData.email ? (
+                <View style={styles.infoRow}>
+                  <View style={styles.infoIconBox}>
+                    <Feather name="mail" size={16} color="#111827" />
+                  </View>
+                  <Text style={styles.infoText}>{displayData.email}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
 
-          {/* 중단: 이름 & 태그 (ExchangeCard와 동일 구조) */}
-          <View style={styles.body}>
-            <Text style={styles.nameText}>{displayName}</Text>
-            <View style={styles.tagRow}>
-              {displayTags.map((tag, i) => (
-                <Text key={i} style={styles.tagText}>#{tag}</Text>
-              ))}
-            </View>
-          </View>
-
-          {/* 하단: 회사 정보 (ExchangeCard와 동일 구조) */}
-          <View style={styles.footer}>
-            <View style={styles.companyRow}>
-              {/* 아이콘 통일 (Feather briefcase) */}
-              <Feather name="briefcase" size={20} color="rgba(255,255,255,0.9)" />
-              <Text style={styles.companyText}>{displayCompany}</Text>
-            </View>
-            <Text style={styles.positionText}>{displayPosition}</Text>
-          </View>
-
-          {/* 디자인 데코레이션 (왼쪽 하단 바) */}
-          <View style={styles.decoBar} />
-
-          {/* 워터마크 (출입증 전용 특징 유지) */}
-          <View style={styles.watermark}>
-            <Feather name="wifi" size={130} color="rgba(255,255,255,0.05)" />
-          </View>
-
-          {/* 반짝이 효과 */}
           <Animated.View
             style={[
               styles.shine,
