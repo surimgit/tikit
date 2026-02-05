@@ -1,17 +1,18 @@
-import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Dimensions } from 'react-native';
+import React, { useEffect, useState, useMemo } from 'react';
+import { View, Text, TouchableOpacity, Modal, Dimensions } from 'react-native';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import Animated, {
     useSharedValue,
     useAnimatedStyle,
-    withRepeat,
     withTiming,
-    withDelay,
+    withRepeat,
     withSequence,
+    withDelay,
     Easing,
     ZoomIn,
-    FadeIn
+    FadeIn,
 } from 'react-native-reanimated';
-import { Ionicons } from '@expo/vector-icons';
+import { accessPassTaggingStyles as styles } from '@/styles/components/BusinessCard/accessPassTagging.styles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -22,86 +23,210 @@ interface AccessPassTaggingProps {
     themeColor?: string;
 }
 
-const PulsingRing = ({ delay, color }: { delay: number; color: string }) => {
-    const scale = useSharedValue(1);
-    const opacity = useSharedValue(0.5);
+// Sparkle Component (Cloned from NFCExchange)
+const Sparkle = ({ delay, color }: { delay: number; color: string }) => {
+    const translateY = useSharedValue(0);
+    const opacity = useSharedValue(0);
+    const scale = useSharedValue(0);
 
     useEffect(() => {
-        scale.value = withDelay(delay, withRepeat(
-            withTiming(1.3, { duration: 2000, easing: Easing.out(Easing.ease) }),
-            -1,
-            false // no reverse, just restart
-        ));
-        opacity.value = withDelay(delay, withRepeat(
+        translateY.value = withRepeat(
             withSequence(
-                withTiming(0, { duration: 2000, easing: Easing.out(Easing.ease) }),
-                withTiming(0.5, { duration: 0 }) // reset
+                withTiming(0, { duration: 0 }),
+                withTiming(-80, { duration: 2000, easing: Easing.out(Easing.ease) })
             ),
             -1,
             false
-        ));
+        );
+        opacity.value = withRepeat(
+            withSequence(
+                withTiming(0, { duration: 0 }),
+                withTiming(1, { duration: 1000 }),
+                withTiming(0, { duration: 1000 })
+            ),
+            -1,
+            false
+        );
+        scale.value = withRepeat(
+            withSequence(
+                withTiming(0, { duration: 0 }),
+                withTiming(1, { duration: 1000 }),
+                withTiming(0, { duration: 1000 })
+            ),
+            -1,
+            false
+        );
     }, []);
 
-    const style = useAnimatedStyle(() => ({
-        transform: [{ scale: scale.value }],
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: translateY.value }, { scale: scale.value }],
         opacity: opacity.value,
-        borderColor: color,
     }));
 
-    return <Animated.View style={[styles.ring, style]} />;
+    const randomX = useMemo(() => Math.random() * 60 - 30, []);
+    const randomY = useMemo(() => Math.random() * 60 - 30, []);
+
+    return (
+        <Animated.View
+            style={[
+                { position: 'absolute', left: '50%', top: '50%', marginLeft: randomX, marginTop: randomY },
+                animatedStyle,
+            ]}
+        >
+            <Ionicons name="sparkles" size={16} color={color} />
+        </Animated.View>
+    );
+};
+
+// Ripple Component (Cloned from NFCExchange)
+const Ripple = ({ delay, color }: { delay: number; color: string }) => {
+    const scale = useSharedValue(1);
+    const opacity = useSharedValue(0.4);
+
+    useEffect(() => {
+        scale.value = withDelay(
+            delay,
+            withRepeat(withTiming(2.5, { duration: 2000, easing: Easing.out(Easing.ease) }), -1, false)
+        );
+        opacity.value = withDelay(
+            delay,
+            withRepeat(withTiming(0, { duration: 2000, easing: Easing.out(Easing.ease) }), -1, false)
+        );
+    }, []);
+
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: scale.value }],
+        opacity: opacity.value,
+        backgroundColor: color, // Filled
+    }));
+
+    return <Animated.View style={[styles.ring, animatedStyle]} />;
 };
 
 export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '#10b981' }: AccessPassTaggingProps) {
+    const [dots, setDots] = useState('');
+
+    // Animation values
+    const phoneRotate = useSharedValue(0);
+    const phoneScale = useSharedValue(1);
+
+    useEffect(() => {
+        if (visible) {
+            const interval = setInterval(() => {
+                setDots(prev => (prev.length >= 3 ? '' : prev + '.'));
+            }, 500);
+
+            // Breathing / Pulse animation
+            phoneScale.value = withRepeat(
+                withSequence(withTiming(1.05, { duration: 1000 }), withTiming(1, { duration: 1000 })),
+                -1,
+                true
+            );
+            phoneRotate.value = withRepeat(
+                withSequence(withTiming(2, { duration: 500 }), withTiming(-2, { duration: 500 })),
+                -1,
+                true
+            );
+
+            return () => clearInterval(interval);
+        }
+    }, [visible]);
+
+    const phoneAnimatedStyle = useAnimatedStyle(() => ({
+        transform: [
+            { scale: phoneScale.value },
+            { rotate: `${phoneRotate.value}deg` },
+        ],
+    }));
+
     if (!visible) return null;
 
+    // Use a lighter/matching color for accents/sparkles
+    // You might want to calculate this dynamically or just use transparency
+    // For simplicity, using themeColor directly or white for contrast
+    const themeLightColor = '#ffffff';
+
     return (
-        <Modal visible={visible} transparent animationType="fade">
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
             <View style={styles.overlay}>
-                {/* Modal Container */}
-                <Animated.View entering={ZoomIn.duration(300)} style={styles.modalContainer}>
+                <Animated.View entering={ZoomIn.duration(300)} style={[styles.modalContainer, { borderColor: `${themeColor}40` }]}>
 
-                    {/* Title */}
-                    <Text style={styles.title}>단말기 태깅 중</Text>
-
-                    {/* Subtitle */}
-                    <Text style={styles.subtitle}>휴대폰 뒷면을 단말기에 가까이 대주세요</Text>
-
-                    {/* Center Visual */}
-                    <View style={styles.visualContainer}>
-                        <View style={styles.relativeCircle}>
-                            <PulsingRing delay={0} color={themeColor} />
-                            <PulsingRing delay={1000} color={themeColor} />
-
-                            {/* Main Circle with Icon */}
-                            <View style={[styles.mainCircle, { borderColor: themeColor, backgroundColor: `${themeColor}33` }]}>
-                                <Ionicons name="radio-outline" size={64} color={themeColor} />
+                    {/* Header Section */}
+                    <View style={styles.header}>
+                        <Animated.View entering={FadeIn.delay(200)}>
+                            <View style={styles.statusRow}>
+                                <Ionicons
+                                    name="scan"
+                                    size={24}
+                                    color={themeLightColor}
+                                />
+                                <Text style={[styles.statusTitle, { color: themeLightColor }]}>
+                                    단말기 태깅 중{dots}
+                                </Text>
                             </View>
-                        </View>
+                            <Text style={styles.subtitle}>
+                                휴대폰 뒷면을 단말기에 가까이 대주세요
+                            </Text>
+                        </Animated.View>
                     </View>
 
-                    {/* Primary Button */}
-                    <TouchableOpacity
-                        style={[styles.primaryButton, { backgroundColor: themeColor }]}
-                        onPress={onSuccess}
-                    >
-                        <Text style={styles.primaryButtonText}>태깅 시뮬레이션</Text>
-                    </TouchableOpacity>
+                    {/* Animation Center */}
+                    <View style={styles.animationArea}>
+                        <Ripple delay={0} color={themeColor} />
+                        <Ripple delay={700} color={themeColor} />
+                        <Ripple delay={1400} color={themeColor} />
+                        {[...Array(6)].map((_, i) => (
+                            <Sparkle key={i} delay={i * 500} color={themeColor} />
+                        ))}
 
-                    {/* Footer Note */}
-                    <Text style={styles.footerNote}>
-                        실제 앱에서는 NFC 센서가 자동으로 감지합니다
-                    </Text>
+                        <Animated.View style={[styles.phoneWrapper, phoneAnimatedStyle]}>
+                            <Ionicons
+                                name="phone-portrait-outline"
+                                size={96}
+                                color={themeColor}
+                            />
+                        </Animated.View>
+                    </View>
 
-                    {/* Cancel Button */}
-                    <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-                        <Text style={styles.cancelButtonText}>취소</Text>
-                    </TouchableOpacity>
+                    {/* Action Area */}
+                    <View style={styles.actionArea}>
+                        <Animated.View entering={FadeIn.delay(300)} style={{ width: '100%', gap: 12 }}>
+                            {/* Info Box */}
+                            <View style={[styles.infoBox, { borderColor: themeColor, backgroundColor: `${themeColor}1A` }]}>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
+                                    <Animated.View style={{ transform: [{ rotate: '45deg' }] }} >
+                                        <Ionicons name="radio-outline" size={24} color={themeColor} />
+                                    </Animated.View>
+                                    <View style={{ flexDirection: 'row', gap: 4 }}>
+                                        {[0, 1, 2].map(i => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: themeColor, opacity: 0.6 }} />)}
+                                    </View>
+                                </View>
+                                <Text style={styles.infoBoxText}>
+                                    실제 앱에서는 NFC 센서가{'\n'}자동으로 감지합니다
+                                </Text>
+                            </View>
+
+                            {/* Simulation Button (Styled like "Matching...") */}
+                            <TouchableOpacity
+                                onPress={onSuccess}
+                                style={[styles.roleButton, { backgroundColor: themeColor }]}
+                            >
+                                <View style={styles.basicButton}>
+                                    <Ionicons name="flash" size={18} color="white" />
+                                    <Text style={styles.buttonText}>태깅 시뮬레이션</Text>
+                                </View>
+                            </TouchableOpacity>
+
+                            {/* Cancel Button */}
+                            <TouchableOpacity onPress={onCancel} style={{ marginTop: 8 }}>
+                                <Text style={styles.subButtonText}>닫기</Text>
+                            </TouchableOpacity>
+                        </Animated.View>
+                    </View>
 
                 </Animated.View>
             </View>
         </Modal>
     );
 }
-
-import { accessPassTaggingStyles as styles } from '@/styles/components/BusinessCard/accessPassTagging.styles';
 

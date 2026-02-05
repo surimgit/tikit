@@ -260,7 +260,8 @@ export default function ExchangeFlow({
       case 'red': return '#EF4444';
       case 'brown': return '#92400E';
       case 'purple': return '#7C3AED';
-      default: return '#8B5CF6';
+      case 'graphite': return '#A1A1AA';
+      default: return '#A1A1AA'; // Default to Graphite as requested
     }
   };
   const primaryColor = getPrimaryColor(myCards[activeMyCardIndex]?.cardType);
@@ -388,7 +389,10 @@ export default function ExchangeFlow({
 
       {/* 출입 인증 성공 화면 오버레이 */}
       {showAccessSuccess && (
-        <AccessApproved onClose={() => setShowAccessSuccess(false)} />
+        <AccessApproved
+          onClose={() => setShowAccessSuccess(false)}
+          themeColor={primaryColor}
+        />
       )}
     </View>
   );

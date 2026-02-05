@@ -5,31 +5,39 @@ import { BusinessCard } from '@/types';
 import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.styles';
 
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
+import { IssuePassModal } from '@/components/modals/IssuePassModal';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 
 interface CardDetailProps {
   card: BusinessCard;
   onBack: () => void;
-  onUpdate?: (card: BusinessCard) => void;
+  onUpdate?: (card: any) => void;
+  userInfo?: UserInfo | null; // Optional because it might not be passed in some contexts (though it should be for this feature)
+  accessToken?: string | null;
 }
 
-export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
+export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: CardDetailProps) {
   // BusinessCard vs MyCard/WalletCard 필드 호환성 처리
+  const rawCard = card as any;
   const safeCard = {
     ...card,
-    name: card.name || (card as any).nickname || '',
-    company: card.company || (card as any).organization || '',
-    position: card.position || '',
-    email: card.email || (card as any).cardEmail || '',
-    phone: card.phone || (card as any).personPhone || '',
-    notes: card.notes || (card as any).memo || '',
+    name: rawCard.name || rawCard.nickname || '',
+    company: rawCard.company || rawCard.organization || '',
+    position: rawCard.position || '',
+    email: rawCard.email || rawCard.cardEmail || '',
+    phone: rawCard.phone || rawCard.personPhone || '',
+    notes: rawCard.notes || rawCard.memo || '',
     // 위치 정보 분리: 명함 주소 vs 교환 장소
-    cardAddress: (card as any).address || '', // 명함에 기재된 회사/개인 주소
-    meetAddress: (card as any).meetPlaceAddr || card.location?.address || '', // 만난 장소
+    cardAddress: rawCard.address || '', // 명함에 기재된 회사/개인 주소
+    meetAddress: rawCard.meetPlaceAddr || rawCard.location?.address || '', // 만난 장소
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
   const [showPlaceModal, setShowPlaceModal] = useState(false);
   const [placeData, setPlaceData] = useState<{ name: string; address: string; lat: number; lng: number } | null>(null);
+
+  // Admin Pass Modal State
+  const [showPassModal, setShowPassModal] = useState(false);
 
   // 이니셜 가져오기
   const getInitials = (name?: string) => {
@@ -51,9 +59,25 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
         <TouchableOpacity onPress={onBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Feather name="arrow-left" size={24} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text style={styles.title}>명함 상세</Text>
-        <TouchableOpacity hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Feather name="share-2" size={24} color="#FFFFFF" />
+        <Text style={styles.title}></Text>
+        <TouchableOpacity
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          onPress={() => {
+            if (onUpdate) {
+              onUpdate({
+                ...card,
+                notes: memo,
+                // @ts-ignore: 타입 호환성 문제 임시 해결
+                meetLat: placeData?.lat,
+                meetLng: placeData?.lng,
+                meetPlaceAddr: placeData?.address,
+                location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : (card as any).location
+              });
+              Alert.alert('저장 완료', '명함 정보가 성공적으로 저장되었습니다.');
+            }
+          }}
+        >
+          <Feather name="check" size={24} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -96,10 +120,10 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
             <Feather name="calendar" size={18} color="#FFFFFF" />
             <Text style={styles.sectionTitle}>교환 정보</Text>
           </View>
-          
+
           <View style={styles.infoRowSpaceBetween}>
             <Text style={styles.rowLabel}>교환 일시</Text>
-            <Text style={styles.rowValue}>{formatExchangeDate(card.createdAt)}</Text>
+            <Text style={styles.rowValue}>{formatExchangeDate(card.meetAt)}</Text>
           </View>
 
           <View style={[styles.infoRowSpaceBetween, { marginBottom: 0 }]}>
@@ -128,28 +152,21 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           />
         </View>
 
-        {/* 명함 정보 수정하기 버튼 */}
+        {/* 명함 정보 수정하기 버튼 제거됨 */}
         <View style={styles.buttonContainer}>
-          <TouchableOpacity 
-            style={[styles.editButton, { backgroundColor: '#7C3AED' }]}
-            onPress={() => {
-              if (onUpdate) {
-                onUpdate({
-                  ...card,
-                  notes: memo,
-                  // @ts-ignore: 타입 호환성 문제 임시 해결 (실제 API 필드명에 맞춤)
-                  meetLat: placeData?.lat,
-                  meetLng: placeData?.lng,
-                  meetPlaceAddr: placeData?.address,
-                  // 구버전 필드 호환성
-                  location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : card.location
-                });
-                Alert.alert('수정 완료', '명함 정보가 수정되었습니다!');
-              }
-            }}
-          >
-            <Text style={styles.editButtonText}>명함 정보 수정하기</Text>
-          </TouchableOpacity>
+          {/* [Demo Mode] 항상 노출 - 임시 출입증 발급 (Full Width) */}
+          {accessToken && (
+            <TouchableOpacity
+              style={[
+                styles.editButton,
+                { backgroundColor: '#10B981', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }
+              ]}
+              onPress={() => setShowPassModal(true)}
+            >
+              <Feather name="shield" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+              <Text style={styles.editButtonText}>임시 출입증 발급</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
 
@@ -161,6 +178,18 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
           Alert.alert('장소 선택', `${place.name}으로 장소가 변경되었습니다.`);
         }}
       />
+
+      {/* Admin Pass Modal */}
+      {showPassModal && accessToken && (
+        <IssuePassModal
+          visible={showPassModal}
+          onClose={() => setShowPassModal(false)}
+          targetUserName={safeCard.name}
+          targetUserId={undefined} // Backend does not support userId yet, will rely on manual input in modal
+          targetCardId={card.cardId}
+          accessToken={accessToken}
+        />
+      )}
     </View>
   );
 }

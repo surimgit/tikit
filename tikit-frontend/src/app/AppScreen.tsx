@@ -36,67 +36,67 @@ import FindIdPwModal from '@/components/auth/FindIdPwModal';
 import FindPwModal from '@/components/auth/FindPwModal';
 
 interface AppScreenProps {
-  state: AppState;
-  dispatch: React.Dispatch<any>;
-  isLoggedIn: boolean;
-  userInfo: UserInfo | null;
-  accessToken: string | null;
-  cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
-  myCards: Partial<MyCardSummary>[];
-  notifications: any[];
-  // Handlers
-  handleLogin: () => Promise<boolean>;
-  handleNormalLogin: (email: string, password: string) => Promise<boolean>;
-  handleSimpleLogin: () => Promise<boolean>;
-  onScanComplete: (card: CardScanResultResponse) => void;
-  onNewCardExchanged: (card: any) => void;
-  onDeleteCard: (cardId: number) => void;
-  onRestoreCard: (cardId: number) => void;
-  onPermanentDelete: (cardId: number) => void;
-  onDeleteMyCard: (index: number) => void;
-  onUpdateCard: (card: any) => void;
-  onCreateCard: (card: Partial<MyCardSummary>) => void;
-  onNotificationClick: (notification: any) => void;
-  onMarkAsRead: (id: number) => void;
-  onMarkAllAsRead: () => void;
-  onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
-  onRefreshMyCards: () => void;
-  // incoming changes 검증 필요
-  handleLogout: () => Promise<boolean>;
-  activeTab?: 'card' | 'pass';
-  onActiveCardIndexChange?: (index: number) => void;
-  activeCardIndex?: number;
+    state: AppState;
+    dispatch: React.Dispatch<any>;
+    isLoggedIn: boolean;
+    userInfo: UserInfo | null;
+    accessToken: string | null;
+    cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
+    myCards: Partial<MyCardSummary>[];
+    notifications: any[];
+    // Handlers
+    handleLogin: () => Promise<boolean>;
+    handleNormalLogin: (email: string, password: string) => Promise<boolean>;
+    handleSimpleLogin: () => Promise<boolean>;
+    onScanComplete: (card: CardScanResultResponse) => void;
+    onNewCardExchanged: (card: any) => void;
+    onDeleteCard: (cardId: number) => void;
+    onRestoreCard: (cardId: number) => void;
+    onPermanentDelete: (cardId: number) => void;
+    onDeleteMyCard: (index: number) => void;
+    onUpdateCard: (card: any) => void;
+    onCreateCard: (card: Partial<MyCardSummary>) => void;
+    onNotificationClick: (notification: any) => void;
+    onMarkAsRead: (id: number) => void;
+    onMarkAllAsRead: () => void;
+    onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
+    onRefreshMyCards: () => void;
+    // incoming changes 검증 필요
+    handleLogout: () => Promise<boolean>;
+    activeTab?: 'card' | 'pass';
+    onActiveCardIndexChange?: (index: number) => void;
+    activeCardIndex?: number;
 }
 
 export const AppScreen: React.FC<AppScreenProps> = ({
-  state,
-  dispatch,
-  isLoggedIn,
-  userInfo,
-  accessToken,
-  cards,
-  myCards,
-  notifications,
-  handleLogin,
-  handleNormalLogin,
-  handleSimpleLogin,
-  handleLogout,
-  onScanComplete,
-  onNewCardExchanged,
-  onDeleteCard,
-  onRestoreCard,
-  onPermanentDelete,
-  onDeleteMyCard,
-  onUpdateCard,
-  onCreateCard,
-  onNotificationClick,
-  onMarkAsRead,
-  onMarkAllAsRead,
-  onLoginSuccess,
-  onRefreshMyCards,
-  activeTab,
-  onActiveCardIndexChange,
-  activeCardIndex,
+    state,
+    dispatch,
+    isLoggedIn,
+    userInfo,
+    accessToken,
+    cards,
+    myCards,
+    notifications,
+    handleLogin,
+    handleNormalLogin,
+    handleSimpleLogin,
+    handleLogout,
+    onScanComplete,
+    onNewCardExchanged,
+    onDeleteCard,
+    onRestoreCard,
+    onPermanentDelete,
+    onDeleteMyCard,
+    onUpdateCard,
+    onCreateCard,
+    onNotificationClick,
+    onMarkAsRead,
+    onMarkAllAsRead,
+    onLoginSuccess,
+    onRefreshMyCards,
+    activeTab,
+    onActiveCardIndexChange,
+    activeCardIndex,
 }) => {
     const { screen, modal } = state;
 
@@ -115,6 +115,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                 card={screen.selectedCard}
                 onBack={() => dispatch({ type: 'SELECT_CARD', card: null })}
                 onUpdate={onUpdateCard}
+                userInfo={userInfo}
+                accessToken={accessToken}
             />
         );
     }
@@ -123,7 +125,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     if (!screen.hasStarted) {
         if (modal.type === 'PASSWORD_RESET') {
             return (
-                <FindPwModal 
+                <FindPwModal
                     visible={modal.type === 'PASSWORD_RESET'}
                     onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
                 />

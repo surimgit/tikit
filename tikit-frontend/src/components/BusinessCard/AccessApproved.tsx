@@ -19,9 +19,10 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface AccessApprovedProps {
   onClose: () => void;
+  themeColor?: string;
 }
 
-const Particle = ({ delay, x, y }: { delay: number; x: number; y: number }) => {
+const Particle = ({ delay, x, y, color }: { delay: number; x: number; y: number; color: string }) => {
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(0);
   const translateX = useSharedValue(0);
@@ -53,7 +54,7 @@ const Particle = ({ delay, x, y }: { delay: number; x: number; y: number }) => {
           width: 4,
           height: 4,
           borderRadius: 2,
-          backgroundColor: '#8b5cf6',
+          backgroundColor: color,
         },
         style
       ]}
@@ -61,7 +62,7 @@ const Particle = ({ delay, x, y }: { delay: number; x: number; y: number }) => {
   );
 };
 
-export function AccessApproved({ onClose }: AccessApprovedProps) {
+export function AccessApproved({ onClose, themeColor = '#8b5cf6' }: AccessApprovedProps) {
   useEffect(() => {
     // Trigger Haptic Feedback
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -132,7 +133,7 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
       {/* Background Particles */}
       <View style={styles.particleContainer}>
         {particles.map((p) => (
-          <Particle key={p.id} delay={p.delay} x={p.x} y={p.y} />
+          <Particle key={p.id} delay={p.delay} x={p.x} y={p.y} color={themeColor} />
         ))}
       </View>
 
@@ -141,17 +142,17 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
         {/* Success Icon */}
         <Animated.View style={[styles.iconWrapper, iconStyle]}>
           {/* Glow Effect */}
-          <Animated.View style={[styles.glow, glowStyle]} />
+          <Animated.View style={[styles.glow, glowStyle, { backgroundColor: `${themeColor}66` }]} />
 
           {/* Checkmark Circle */}
-          <View style={styles.circle}>
-            <Feather name="check" size={64} color="white" />
+          <View style={[styles.circle, { backgroundColor: themeColor, shadowColor: themeColor }]}>
+            <Feather name="check" size={56} color="white" />
           </View>
         </Animated.View>
 
         {/* Text */}
         <Animated.View style={[styles.textContainer, textStyle]}>
-          <Text style={styles.title}>출입 인증 성공</Text>
+          <Text style={[styles.title, { letterSpacing: 2 }]}>ACCESS GRANTED</Text>
         </Animated.View>
 
         <Animated.View style={subTextStyle}>
@@ -162,7 +163,7 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
       {/* Bottom Loading Indicator */}
       <View style={styles.indicatorContainer}>
         {[0, 1, 2].map((i) => (
-          <LoadingDot key={i} index={i} />
+          <LoadingDot key={i} index={i} color={themeColor} />
         ))}
       </View>
     </Animated.View>
@@ -170,7 +171,7 @@ export function AccessApproved({ onClose }: AccessApprovedProps) {
 }
 
 // Small loading dot component
-const LoadingDot = ({ index }: { index: number }) => {
+const LoadingDot = ({ index, color }: { index: number; color: string }) => {
   const opacity = useSharedValue(0.2);
 
   useEffect(() => {
@@ -191,7 +192,7 @@ const LoadingDot = ({ index }: { index: number }) => {
     opacity: opacity.value,
   }));
 
-  return <Animated.View style={[styles.dot, style]} />;
+  return <Animated.View style={[styles.dot, style, { backgroundColor: color }]} />;
 };
 
 import { accessApprovedStyles as styles } from '@/styles/components/BusinessCard/accessApproved.styles';
