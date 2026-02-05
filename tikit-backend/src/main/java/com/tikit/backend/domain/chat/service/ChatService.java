@@ -174,7 +174,7 @@ public class ChatService {
     public void sendMessage(ChatMessageDto message) {
 
         if (message.getCreatedAt() == null) {
-            message.setCreatedAt(LocalDateTime.now().toString());
+            message.setCreatedAt(LocalDateTime.now().toString() + "Z");
         }
 
         // 방에 처음 글 쓰는 거면 토픽부터 생성
@@ -233,7 +233,7 @@ public class ChatService {
                     .roomId(message.getRoomId())
                     .targetCardId(targetCardId)
                     .lastMessage(message.getMessage())
-                    .createdAt(LocalDateTime.now().toString())
+                    .createdAt(LocalDateTime.now().toString() + "Z")
                     .unreadCountIncrement(1)
                     .build();
 
