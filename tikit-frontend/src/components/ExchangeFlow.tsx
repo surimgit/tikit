@@ -40,6 +40,7 @@ type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'user
 
 interface Props {
   myCards: Partial<MyCardSummary>[];
+  onCreateCard?: () => void;
   onOpenScanner: (myCardId: number) => void;
   onNavigateNFCExchange: (myCardId: number) => void;
   onNewCardExchanged: (card: MyCardSummary) => void;
@@ -59,6 +60,7 @@ const styles = appStyles;
 
 export default function ExchangeFlow({
   myCards,
+  onCreateCard,
   onOpenScanner,
   onNavigateNFCExchange,
   onNewCardExchanged,
@@ -273,6 +275,7 @@ export default function ExchangeFlow({
           <ExchangeCard
             initialIndex={activeMyCardIndex}
             cards={myCards}
+            onCreateCard={onCreateCard}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
               setNfcMode('hce');
