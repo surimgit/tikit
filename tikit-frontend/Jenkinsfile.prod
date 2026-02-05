@@ -229,7 +229,7 @@ pipeline {
               def s3Link = "https://${BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/${apkName}"
               
               // 메시지 구성 (성공)
-              def msg = "#### ✌️🥳✌️ 캬~ 배포용 프론트엔드 빌드 성공! ✌️🥳✌️\n" +
+              def msg = "#### 🚀🔥 [Prod] 운영용 프론트 APK 배포 성공! 🔥🚀\n" +
                       "**프로젝트:** ${env.JOB_NAME}\n" +
                       "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
                       "**브랜치:** `${branch}`\n" +
