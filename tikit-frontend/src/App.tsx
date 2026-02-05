@@ -24,7 +24,11 @@ import { useMyPasses } from './hooks/legacy/usePass';
 import { useWalletCards } from '@/hooks/legacy/useWalletCards';
 import { useLoginHandler } from '@/hooks/legacy/useLoginHandler';
 import { useLogoutHandler } from '@/hooks/legacy/useLogoutHandler';
+import { initializeKakaoSDK } from '@react-native-kakao/core';
 import { appStyles } from '@/styles/components/app.styles';
+
+// Initialize Kakao SDK
+initializeKakaoSDK('40e324718f1442e99f2637b1388645ae');
 
 const styles = appStyles;
 
