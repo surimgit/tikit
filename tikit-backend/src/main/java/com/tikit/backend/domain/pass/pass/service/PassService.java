@@ -207,30 +207,23 @@ public class PassService {
     }
 
     /**
-     * 임시출입증 목록 반환
+     * 임시 출입증 목록 반환 (사용자 기준 전체 조회)
      * */
     @Transactional(readOnly = true)
-    public PassListResponse getMyPasses(Long requesterUserId, Long cardId) {
+    public PassListResponse getMyPasses(Long requesterUserId) {
         if (requesterUserId == null) {
             throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "userId", "empty");
         }
-        if (cardId == null) {
-            throw new ApiException(ErrorCode.ERR_VALIDATION, "cardId", "empty");
-        }
-
-        // 카드 소유자 검증
-        cardRepository.findByCardIdAndOwner_UserId(cardId, requesterUserId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_FORBIDDEN, "cardId", "not_owner"));
 
         List<AccessPassStatus> statuses = List.of(AccessPassStatus.ACTIVE, AccessPassStatus.PENDING);
 
         List<PassListItemResponse> items = accessPassRepository
-                .findByCard_CardIdAndStatusIn(cardId, statuses)
+                .findByCard_Owner_UserIdAndStatusIn(requesterUserId, statuses)
                 .stream()
                 .map(p -> new PassListItemResponse(
                         p.getPassId(),
                         p.getNfcUuid(),
-                        p.getStatus() == null ? null : p.getStatus().name(),
+                        p.getStatus(),       // enum 그대로 전달
                         p.getStartAt(),
                         p.getEndAt(),
                         p.getGroup() == null ? null : p.getGroup().getGroupId(),

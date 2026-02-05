@@ -18,6 +18,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
   const [name, setName] = useState(initialData?.nickname || ''); // 이름
   const [company, setCompany] = useState(initialData?.organization || ''); // 회사
   const [position, setPosition] = useState(initialData?.position || ''); // 직책
+  const [address, setAddress] = useState(initialData?.address || ''); // 주소
   const [email, setEmail] = useState(initialData?.cardEmail || ''); // 이메일
   const [phone, setPhone] = useState(initialData?.personPhone || ''); // 전화번호
   const [designType, setDesignType] = useState<CardDesignType>(initialData?.cardType as CardDesignType || 'game'); // 카드 디자인
@@ -43,6 +44,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
       nickname: name,
       organization: company,
       position,
+      address,
       cardEmail: email,
       personPhone: phone,
       cardType: designType,
@@ -116,6 +118,15 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
             value={position}
             onChangeText={setPosition}
             placeholder="프로덕트 매니저"
+            placeholderTextColor="#6B7280"
+          />
+
+          <Text style={styles.label}>주소</Text>
+          <TextInput
+            style={styles.input}
+            value={address}
+            onChangeText={setAddress}
+            placeholder="서울 강남구 테헤란로 123"
             placeholderTextColor="#6B7280"
           />
 

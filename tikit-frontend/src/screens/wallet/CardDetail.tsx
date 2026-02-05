@@ -21,10 +21,10 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
     position: card.position || '',
     email: card.email || (card as any).cardEmail || '',
     phone: card.phone || (card as any).personPhone || '',
-    tags: card.tags || (card as any).tag || [],
     notes: card.notes || (card as any).memo || '',
-    // 위치 정보 초기화
-    address: (card as any).meetPlaceAddr || card.location?.address || '',
+    // 위치 정보 분리: 명함 주소 vs 교환 장소
+    cardAddress: (card as any).address || '', // 명함에 기재된 회사/개인 주소
+    meetAddress: (card as any).meetPlaceAddr || card.location?.address || '', // 만난 장소
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
@@ -81,42 +81,42 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
                 <Text style={styles.infoText}>{safeCard.phone}</Text>
               </View>
             ) : null}
-            {safeCard.address && (
+            {safeCard.cardAddress ? (
               <View style={styles.infoRow}>
                 <Feather name="map-pin" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{safeCard.address}</Text>
+                <Text style={styles.infoText}>{safeCard.cardAddress}</Text>
               </View>
-            )}
+            ) : null}
           </View>
         </View>
 
-
-        {/* 태그 */}
-        {safeCard.tags && (Array.isArray(safeCard.tags) ? safeCard.tags.length > 0 : String(safeCard.tags).length > 0) && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Feather name="tag" size={18} color="#FFFFFF" />
-              <Text style={styles.sectionTitle}>태그</Text>
-            </View>
-            <View style={styles.tags}>
-              {(Array.isArray(safeCard.tags) ? safeCard.tags : String(safeCard.tags).split(',')).map((tag: string, index: number) => (
-                <View key={index} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag.trim()}</Text>
-                </View>
-              ))}
-            </View>
+        {/* 교환 정보 */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Feather name="calendar" size={18} color="#FFFFFF" />
+            <Text style={styles.sectionTitle}>교환 정보</Text>
           </View>
-        )}
+          
+          <View style={styles.infoRowSpaceBetween}>
+            <Text style={styles.rowLabel}>교환 일시</Text>
+            <Text style={styles.rowValue}>{formatExchangeDate(card.createdAt)}</Text>
+          </View>
+
+          <View style={[styles.infoRowSpaceBetween, { marginBottom: 0 }]}>
+            <Text style={styles.rowLabel}>장소</Text>
+            <TouchableOpacity onPress={() => setShowPlaceModal(true)}>
+              <Text style={styles.rowValue}>
+                {placeData?.name || safeCard.meetAddress || '장소 정보 없음'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {/* 메모 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Feather name="message-square" size={18} color="#FFFFFF" />
             <Text style={styles.sectionTitle}>메모</Text>
-            <TouchableOpacity style={styles.voiceButton}>
-              <Feather name="mic" size={16} color="#A78BFA" />
-              <Text style={styles.voiceButtonText}>음성 메모</Text>
-            </TouchableOpacity>
           </View>
           <TextInput
             style={styles.memoInput}

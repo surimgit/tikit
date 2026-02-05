@@ -1,5 +1,6 @@
 package com.tikit.backend.domain.pass.pass.dto;
 
+import com.tikit.backend.domain.pass.pass.entity.AccessPassStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
@@ -12,7 +13,7 @@ public record PassListItemResponse(
         String nfcUuid,
 
         @Schema(description = "출입증 상태", example = "ACTIVE")
-        String status,
+        AccessPassStatus status,
 
         @Schema(description = "시작 시간", example = "2026-02-04T10:00:00")
         LocalDateTime startAt,

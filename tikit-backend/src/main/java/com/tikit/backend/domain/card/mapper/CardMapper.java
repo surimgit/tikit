@@ -62,6 +62,7 @@ public final class CardMapper {
                 card.getFaxNum(),
                 card.getPosition(),
                 card.getOrganization(),
+                card.getAddress(),
                 card.getProfileImageUrl(),
                 card.getDesignTemplate(),
                 isMainCard,

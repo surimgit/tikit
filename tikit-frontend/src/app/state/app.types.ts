@@ -1,20 +1,7 @@
 import type { MyCardSummary } from '@/types/mycard';
+import type { ViewType } from '@/types';
 
-export type ViewType =
-  | 'exchange'
-  | 'contacts'
-  | 'chat'
-  | 'chat_detail'
-  | 'biometric'
-  | 'mycards'
-  | 'mycard_detail'
-  | 'map'
-  | 'notifications'
-  | 'nfc_exchange'
-  | 'account'
-  | 'notices'
-  | 'guide'
-  | 'settings';
+export type { ViewType };
 
 export type ModalType =
   | 'NONE'

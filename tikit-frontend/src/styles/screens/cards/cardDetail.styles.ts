@@ -118,6 +118,21 @@ export const cardDetailStyles = StyleSheet.create({
     fontSize: 13, // Reduced from 14
     color: '#FFFFFF',
   },
+  infoRowSpaceBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  rowLabel: {
+    fontSize: 14,
+    color: '#D1D5DB',
+  },
+  rowValue: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    fontWeight: '500', 
+  },
   label: {
     color: '#9CA3AF',
     fontSize: 13, // Reduced from 14
