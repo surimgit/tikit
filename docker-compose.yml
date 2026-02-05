@@ -5,6 +5,9 @@ services:
   mysql:
     image: mysql:8.0
     container_name: tikit-db
+    # SSH 터널링
+    ports:
+      - "127.0.0.1:3306:3306"
     env_file:
       - ./.env
     environment:
@@ -21,6 +24,12 @@ services:
     networks:
       - tikit-network
     restart: always
+    # 로그 용량 제한 
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   redis:
     image: redis/redis-stack:latest
@@ -30,12 +39,16 @@ services:
     networks:
       - tikit-network
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   ai-service:
     build:
       context: ./tikit-search_AI
     container_name: tikit-ai
-    # ports: - "8000:8000" # [보안] 운영 환경에서는 외부 노출 차단. Backend와 내부망으로만 통신.
     environment:
       - REDIS_HOST=tikit-redis
       - REDIS_PORT=6379
@@ -47,45 +60,84 @@ services:
     depends_on:
       - redis
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
-  backend:
+# =======================================================
+# [Backend - Blue]
+# =======================================================
+  backend-blue:
     image: tikit-backend:latest
-    container_name: tikit-backend
-    env_file:
-      - ./.env
+    container_name: tikit-backend-blue
+    env_file: ./.env
     environment:
-      # 배포용 yml 파일 읽어오게 프로파일 활성화
       - SPRING_PROFILES_ACTIVE=prod
-
-      # [AI 연결 설정] Backend -> AI Service 내부망 통신 주소
-      - AI_SERVICE_URL=http://tikit-ai:8000
-
-      # 1. DB 접속 정보 (생략해도 .env에서 읽긴함)
-      - DB_HOST=${DB_HOST} # 배포용 DB 컨테이너 이름
-      - DB_NAME=${DB_NAME} # 배포용 스키마 이름
-
-      # 2. 계정 정보 (Root 대신 일반 유저  사용)
+      - SERVER_PORT=8080
+      # [DB & Redis] 내부망 DNS 이름 사용 (tikit-db, tikit-redis)
+      - DB_HOST=tikit-db
+      - DB_NAME=${DB_NAME}
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
-
-      # 3. Redis 접속 정보
-      # .env의 tikit-redis
-      # .env의 6379
-      - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PORT=${REDIS_PORT}
-
+      - REDIS_HOST=tikit-redis
+      - REDIS_PORT=6379
+      # [AI 연결]
+      - AI_SERVICE_URL=http://tikit-ai:8000
+      # [AWS]
       - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
       - AWS_SECRET_KEY=${AWS_SECRET_KEY}
       - CDN_URL=${CDN_URL}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+    networks:
+      - tikit-network
     depends_on:
       - mysql
       - redis
       - ai-service
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# =======================================================
+# [Backend - Green]
+# =======================================================
+  backend-green:
+    image: tikit-backend:latest
+    container_name: tikit-backend-green
+    env_file: ./.env
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SERVER_PORT=8080
+      - DB_HOST=tikit-db
+      - DB_NAME=${DB_NAME}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - REDIS_HOST=tikit-redis
+      - REDIS_PORT=6379
+      - AI_SERVICE_URL=http://tikit-ai:8000
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - CDN_URL=${CDN_URL}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
     networks:
       - tikit-network
+    depends_on:
+      - mysql
+      - redis
+      - ai-service
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
+# [Nginx] Reverse Proxy
   nginx:
     image: nginx:latest
     container_name: tikit-nginx
@@ -97,19 +149,23 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt
       - /var/lib/letsencrypt:/var/lib/letsencrypt
     depends_on:
-      - backend
+      - backend-blue
+      - backend-green
     networks:
       - tikit-network
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   jenkins:
-    build: ./jenkins-docker
+    build: ./jenkins_docker
     container_name: tikit-jenkins
     user: root
     environment:
       - JENKINS_OPTS=--prefix=/jenkins
-    ports:
-      - "8080:8080"
     volumes:
       - ./jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
@@ -117,7 +173,13 @@ services:
     networks:
       - tikit-network
     restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 networks:
   tikit-network:
-    driver: bridge
+    external: true
+    name: tikit-network
