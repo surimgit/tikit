@@ -16,8 +16,8 @@ interface MyCardsPageProps {
 }
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 40) / 2; // (Screen - Padding * 2 - Gap) / 2
-const CARD_HEIGHT = CARD_WIDTH * 1.65; // Aspect ratio increased for fuller look
+const CARD_WIDTH = (width - 52) / 2; // Leave more breathing room between tiles
+const CARD_HEIGHT = CARD_WIDTH * 1.4; // Shorter cards so full layout fits on screen
 
 export function MyCardsPage({
   accessToken,
@@ -91,7 +91,7 @@ export function MyCardsPage({
                             colors={gradientColors}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
-                            style={{ flex: 1, borderRadius: 24, padding: 16, justifyContent: 'space-between' }}
+                            style={{ flex: 1, borderRadius: 20, padding: 14, justifyContent: 'space-between' }}
                         >
                             {/* 상단 아이콘 영역 */}
                             <View style={localStyles.cardTop}>
@@ -180,7 +180,7 @@ const localStyles = StyleSheet.create({
     card: {
         width: CARD_WIDTH,
         height: CARD_HEIGHT,
-        borderRadius: 24,
+        borderRadius: 20,
         padding: 16,
         marginBottom: 16,
         justifyContent: 'space-between',

@@ -16,7 +16,7 @@ import { NotificationCenter } from '@/screens/social/NotificationCenter';
 import { MyCardDetail } from '@/screens/wallet/MyCardDetail';
 // import { SharedWithList } from '@/components/SharedWithList';
 import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
-import { NFCExchangeModal } from '@/screens/exchange/NFCExchangeModal';
+// import { NFCExchangeModal } from '@/screens/exchange/NFCExchangeModal';
 import { NFCScreen } from '@/screens/exchange/NFCScreen';
 // import { ScanModal } from '@/components/ScanModal';
 import { ScanModal } from '@/components/exchange/ScanModal';

@@ -57,7 +57,7 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content} contentContainerStyle={{ flexGrow: 1 }}>
+      <ScrollView style={styles.content}>
         {/* 메인 카드 */}
         <View style={styles.mainCard}>
           <View style={styles.avatar}>
@@ -130,7 +130,7 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
 
         {/* 명함 정보 수정하기 버튼 */}
         <View style={styles.buttonContainer}>
-          <TouchableOpacity
+          <TouchableOpacity 
             style={[styles.editButton, { backgroundColor: '#7C3AED' }]}
             onPress={() => {
               if (onUpdate) {

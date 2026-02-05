@@ -37,7 +37,7 @@ public class ChatMessageResponseDto {
                 .message(entity.getMessage())
                 .type(entity.getType().name())
                 .createdAt(entity.getCreatedAt() != null
-                        ? entity.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                        ? entity.getCreatedAt().toString() + "Z" // ISO-8601 (UTC)
                         : "")
                 .build();
     }
