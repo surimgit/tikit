@@ -11,6 +11,7 @@ export type UseNotificationFlowParams = {
   setWalletCards: (cards: any[] | ((prev: any[]) => any[])) => void;
   onCardReceived: (card: any) => void;
   registerFCMToken: (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceUuid: string) => Promise<any> | void;
+  onPassRefresh?: () => void;
 };
 
 export const useNotificationFlow = ({
@@ -20,6 +21,7 @@ export const useNotificationFlow = ({
   setWalletCards,
   onCardReceived,
   registerFCMToken,
+  onPassRefresh,
 }: UseNotificationFlowParams) => {
   // 중복 알림 제거를 위한 최근 처리 알림 추적
   const lastProcessedNotificationRef = useRef<{
@@ -61,6 +63,7 @@ export const useNotificationFlow = ({
     isDuplicate,
     recordNotification,
     onCardReceived,
+    onPassRefresh,
   });
 
   useFcmRegistration({
@@ -80,7 +83,12 @@ export const useNotificationFlow = ({
         `[알림] ${notification.type}`,
         `${notification.title || ''}\n${notification.message || ''}\n관련: ${notification.relatedUrl || ''}`.trim()
       );
+
+      if (notification?.type === 'PASS_ISSUED' || notification?.type === 'PASS_REVOKED' || notification?.type === 'SECURITY_ALERT') {
+        onPassRefresh?.();
+      }
     },
+    onPassRefresh,
   });
 
   return {

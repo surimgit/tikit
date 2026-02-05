@@ -20,6 +20,7 @@ import { SplashScreen } from '@/screens/auth/SplashScreen';
 // Hooks
 import { useAuth } from '@/hooks/legacy/useAuth';
 import { useMyCards } from '@/hooks/legacy/useMyCards';
+import { useMyPasses } from './hooks/legacy/usePass';
 import { useWalletCards } from '@/hooks/legacy/useWalletCards';
 import { useLoginHandler } from '@/hooks/legacy/useLoginHandler';
 import { useLogoutHandler } from '@/hooks/legacy/useLogoutHandler';
@@ -34,6 +35,7 @@ export default function App() {
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useAuth();
   const { myCards, setMyCards, setMainCard, loadMyCards, isLoading: isLoadingMyCards } = useMyCards(isLoggedIn, accessToken);
+  const { myPasses, setMyPasses, isLoading: isLoadingMyPasses, loadMyPasses } = useMyPasses(isLoggedIn, accessToken);
   const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
@@ -52,6 +54,10 @@ export default function App() {
         setWalletCards,
         onCardReceived: handleCardReceived,
         registerFCMToken,
+        onPassRefresh: () => {
+          if (!accessToken || !userInfo?.userId) return;
+          loadMyPasses(accessToken, userInfo.userId);
+        },
     });
 
     // Handlers
@@ -106,6 +112,12 @@ export default function App() {
             dispatch({ type: 'START_APP' });
         }
     }, []);
+
+    // 로그인 시 출입증 목록 로드
+    useEffect(() => {
+      if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
+      loadMyPasses(accessToken, userInfo.userId);
+    }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
 
   // 스플래시 화면 표시
   if (showSplash) {

@@ -9,6 +9,7 @@ interface UseFCMMessagingOptions {
   onCardReceived?: (card: any) => void;
   isDuplicate?: (type: string, cardId?: number) => boolean;
   recordNotification?: (type: string, cardId?: number) => void;
+  onPassRefresh?: () => void;
 }
 
 export function useFCMMessaging(
@@ -69,6 +70,21 @@ export function useFCMMessaging(
       const relatedUrl = data?.relatedUrl;
       if (typeof relatedUrl === 'string') {
         const match = relatedUrl.match(/EXCHANGE:(\d+)/i);
+        if (match?.[1]) return Number(match[1]);
+      }
+
+      return undefined;
+    };
+
+    const parsePassIdFromData = (data: any): number | undefined => {
+      if (data?.passId) {
+        const direct = Number(data.passId);
+        if (!Number.isNaN(direct)) return direct;
+      }
+
+      const relatedUrl = data?.relatedUrl;
+      if (typeof relatedUrl === 'string') {
+        const match = relatedUrl.match(/PASS:(\d+)/i);
         if (match?.[1]) return Number(match[1]);
       }
 
@@ -142,11 +158,39 @@ export function useFCMMessaging(
       }
     };
 
+    const handlePassNotification = async (
+      remoteMessage: any,
+      source: 'foreground' | 'background' | 'initial'
+    ) => {
+      const dataType = remoteMessage?.data?.type;
+      const title = remoteMessage?.notification?.title ?? '';
+      const body = remoteMessage?.notification?.body ?? '';
+
+      const isPassLike =
+        dataType === 'PASS_ISSUED' ||
+        dataType === 'PASS_REVOKED' ||
+        dataType === 'SECURITY_ALERT' ||
+        /출입증|보안/.test(`${title} ${body}`);
+
+      if (!isPassLike) return;
+
+      const passId = parsePassIdFromData(remoteMessage?.data);
+      const actualType = dataType ?? 'PASS_NOTICE_FALLBACK';
+
+      if (options.isDuplicate?.(actualType, passId)) {
+        return;
+      }
+
+      options.recordNotification?.(actualType, passId);
+      options.onPassRefresh?.();
+    };
+
     // 1. 포그라운드 메시지 처리 (앱이 열려있을 때)
     const unsubscribeForeground = messaging().onMessage(async remoteMessage => {
       console.log('[FCM] 포그라운드 메시지 수신 (전체):\n', JSON.stringify(remoteMessage, null, 2));
       console.log('[FCM] 메시지 data 필드:\n', JSON.stringify(remoteMessage?.data, null, 2));
       await handleExchangeNotification(remoteMessage, 'foreground');
+      await handlePassNotification(remoteMessage, 'foreground');
     });
 
     // 2. 백그라운드에서 알림 클릭 처리 (앱을 닫았을 때)
@@ -154,6 +198,7 @@ export function useFCMMessaging(
       console.log('[FCM] 백그라운드 알림 클릭 (전체):\n', JSON.stringify(remoteMessage, null, 2));
       console.log('[FCM] 메시지 data 필드:\n', JSON.stringify(remoteMessage?.data, null, 2));
       await handleExchangeNotification(remoteMessage, 'background');
+      await handlePassNotification(remoteMessage, 'background');
     });
 
     // 3. 초기화 때 알림 확인 (앱이 완전히 닫혔다가 알림으로 열릴 때)
@@ -164,6 +209,7 @@ export function useFCMMessaging(
           console.log('[FCM] 초기화 알림 (전체):\n', JSON.stringify(remoteMessage, null, 2));
           console.log('[FCM] 메시지 data 필드:\n', JSON.stringify(remoteMessage?.data, null, 2));
           await handleExchangeNotification(remoteMessage, 'initial');
+          await handlePassNotification(remoteMessage, 'initial');
         }
       })
       .catch(error => console.error('[FCM] 초기화 알림 에러:', error));
