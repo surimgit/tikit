@@ -1,0 +1,285 @@
+pipeline {
+    agent any
+
+    environment {
+        ANDROID_HOME = "/opt/android-sdk-linux"
+        PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+        CI = "true"
+        BUCKET_NAME = "tikit-apk-storage" 
+        AWS_REGION = "ap-northeast-2"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // [변경 1] master 브랜치 체크아웃
+                git branch: 'master', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+            }
+        }
+
+        stage('Install & Prebuild') {
+            steps {
+                echo '=== 1. 환경변수 주입 (Prod) ==='
+                dir('tikit-frontend') {
+                    // [변경 2] 운영용 프론트 엔브 (API 주소가 https://...:443 이어야 함)
+                    withCredentials([file(credentialsId: 'prod-frontend-env', variable: 'ENV_FILE')]) {
+                        sh 'cp $ENV_FILE .env'
+                    }
+                    
+                    withCredentials([file(credentialsId: 'android-google-services', variable: 'GOOGLE_JSON')]) {
+                        sh 'cp $GOOGLE_JSON ./google-services.json'
+                    }
+
+                    sh 'npm install --legacy-peer-deps'
+                    sh 'npx expo prebuild --platform android'               
+                    
+                    // 카카오 저장소 주입 로직 (기존 유지)
+                    sh '''
+                        if ! grep -q "devrepo.kakao.com" android/build.gradle; then
+                            sed -i '/mavenCentral()/a \\        maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }' android/build.gradle
+                        fi
+                    '''
+                }
+            }
+        }
+
+        stage('Inject Keystore') {
+            steps {
+                // 키스토어 주입 로직 (기존 유지 - 같은 키 사용)
+                echo '=== 3. 키스토어 주입 ==='
+                dir('tikit-frontend/android') {
+                    sh "echo 'sdk.dir=$ANDROID_HOME' > local.properties"
+                    withCredentials([
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_FILE'),
+                        string(credentialsId: 'android-keystore-pass', variable: 'KEYSTORE_PASS')
+                    ]) {
+                        sh 'cp $KEYSTORE_FILE app/my-upload-key.keystore'
+                        sh """
+                            echo 'MYAPP_UPLOAD_STORE_FILE=my-upload-key.keystore' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_ALIAS=my-key-alias' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m' >> gradle.properties
+                            echo 'org.gradle.daemon=false' >> gradle.properties
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Build APK') {
+            steps {
+                echo '=== 4. APK 빌드 (Release) ==='
+                dir('tikit-frontend/android') {
+                    sh 'chmod +x gradlew'
+                    sh './gradlew assembleRelease'
+                }
+            }
+        }
+
+        stage('Upload to S3') {
+            steps {
+                echo '=== 5. S3 업로드 (Prod) ==='
+                dir('tikit-frontend/android/app/build/outputs/apk/release') {
+                    // AWS CLI 설치 (기존 유지)
+                    sh '''
+                        if [ ! -d "aws-cli" ]; then
+                            curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+                            unzip -q -o awscliv2.zip
+                            ./aws/install -i $PWD/aws-cli -b $PWD/bin --update
+                        fi
+                    '''
+                    
+                    withCredentials([
+                        string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
+                        string(credentialsId: 'aws-secret-key', variable: 'AWS_SECRET_ACCESS_KEY')
+                    ]) {
+                        // [변경 3] 파일명에 prod 태그 추가 (구분용)
+                        sh 'mv app-release.apk tikit-prod-release-$(date +%Y%m%d-%H%M).apk'
+                        
+                        sh """
+                            ./bin/aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
+                        """
+                    }
+                }
+            }
+        }
+    }
+    
+    // Post 단계 (기존 유지 - 성공 메시지만 Prod로 변경)
+}pipeline {
+    agent any
+
+    environment {
+        ANDROID_HOME = "/opt/android-sdk-linux"
+        PATH = "${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+        CI = "true"
+        BUCKET_NAME = "tikit-apk-storage" 
+        AWS_REGION = "ap-northeast-2"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // [변경 1] master 브랜치 체크아웃
+                git branch: 'master', credentialsId: 'gitlab-auth', url: 'https://lab.ssafy.com/s14-webmobile4-sub1/S14P11E103.git'
+            }
+        }
+
+        stage('Install & Prebuild') {
+            steps {
+                echo '=== 1. 환경변수 주입 (Prod) ==='
+                dir('tikit-frontend') {
+                    // [변경 2] 운영용 프론트 엔브 (API 주소가 https://...:443 이어야 함)
+                    withCredentials([file(credentialsId: 'prod-frontend-env', variable: 'ENV_FILE')]) {
+                        sh 'cp $ENV_FILE .env'
+                    }
+                    
+                    withCredentials([file(credentialsId: 'android-google-services', variable: 'GOOGLE_JSON')]) {
+                        sh 'cp $GOOGLE_JSON ./google-services.json'
+                    }
+
+                    sh 'npm install --legacy-peer-deps'
+                    sh 'npx expo prebuild --platform android'               
+                    
+                    // 카카오 저장소 주입 로직 (기존 유지)
+                    sh '''
+                        if ! grep -q "devrepo.kakao.com" android/build.gradle; then
+                            sed -i '/mavenCentral()/a \\        maven { url "https://devrepo.kakao.com/nexus/content/groups/public/" }' android/build.gradle
+                        fi
+                    '''
+                }
+            }
+        }
+
+        stage('Inject Keystore') {
+            steps {
+                // 키스토어 주입 로직 (기존 유지 - 같은 키 사용)
+                echo '=== 3. 키스토어 주입 ==='
+                dir('tikit-frontend/android') {
+                    sh "echo 'sdk.dir=$ANDROID_HOME' > local.properties"
+                    withCredentials([
+                        file(credentialsId: 'android-keystore', variable: 'KEYSTORE_FILE'),
+                        string(credentialsId: 'android-keystore-pass', variable: 'KEYSTORE_PASS')
+                    ]) {
+                        sh 'cp $KEYSTORE_FILE app/my-upload-key.keystore'
+                        sh """
+                            echo 'MYAPP_UPLOAD_STORE_FILE=my-upload-key.keystore' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_ALIAS=my-key-alias' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'MYAPP_UPLOAD_KEY_PASSWORD=$KEYSTORE_PASS' >> gradle.properties
+                            echo 'org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m' >> gradle.properties
+                            echo 'org.gradle.daemon=false' >> gradle.properties
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Build APK') {
+            steps {
+                echo '=== 4. APK 빌드 (Release) ==='
+                dir('tikit-frontend/android') {
+                    sh 'chmod +x gradlew'
+                    sh './gradlew assembleRelease'
+                }
+            }
+        }
+
+        stage('Upload to S3') {
+            steps {
+                echo '=== 5. S3 업로드 (Prod) ==='
+                dir('tikit-frontend/android/app/build/outputs/apk/release') {
+                    // AWS CLI 설치 (기존 유지)
+                    sh '''
+                        if [ ! -d "aws-cli" ]; then
+                            curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+                            unzip -q -o awscliv2.zip
+                            ./aws/install -i $PWD/aws-cli -b $PWD/bin --update
+                        fi
+                    '''
+                    
+                    withCredentials([
+                        string(credentialsId: 'aws-access-key', variable: 'AWS_ACCESS_KEY_ID'),
+                        string(credentialsId: 'aws-secret-key', variable: 'AWS_SECRET_ACCESS_KEY')
+                    ]) {
+                        // [변경 3] 파일명에 prod 태그 추가 (구분용)
+                        sh 'mv app-release.apk tikit-prod-release-$(date +%Y%m%d-%H%M).apk'
+                        
+                        sh """
+                            ./bin/aws s3 cp *.apk s3://${BUCKET_NAME}/ --acl public-read --region ${AWS_REGION}
+                        """
+                    }
+                }
+            }
+        }
+    }
+    
+    post {
+      success {
+          script {
+              def author = sh(script: "git show -s --pretty=%an", returnStdout: true).trim()
+              def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
+              def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
+
+              // APK 직링크 생성 (Archive 단계 경로 기준)
+              def apkName = sh(script: "ls tikit-frontend/android/app/build/outputs/apk/release/*.apk | xargs basename", returnStdout: true).trim()
+              
+              // 완성된 S3 다운로드 링크
+              def s3Link = "https://${BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/${apkName}"
+              
+              // 메시지 구성 (성공)
+              def msg = "#### ✌️🥳✌️ 캬~ 배포용 프론트엔드 빌드 성공! ✌️🥳✌️\n" +
+                      "**프로젝트:** ${env.JOB_NAME}\n" +
+                      "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                      "**브랜치:** `${branch}`\n" +
+                      "**작성자:** ${author}\n" +
+                      "**커밋:** ${message}\n" +
+                      "**시간:** ${currentBuild.durationString}\n\n" +
+                      "⬇️ **아래 링크를 눌러 설치하세요!**\n" +
+                      "[☁️ APK 다운로드 (클릭)](${s3Link})"
+
+              mattermostSend (
+                  color: "#0004ff", 
+                  message: msg,
+                  channel: "#Tikit-CICD",
+                  endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy" 
+              )
+          }
+      }
+      failure {
+          script {
+              def author = sh(script: "git show -s --pretty=%an", returnStdout: true).trim()
+              def message = sh(script: "git show -s --pretty=%s", returnStdout: true).trim()
+              def branch = env.BRANCH_NAME ?: env.GIT_BRANCH
+              
+              def logs = currentBuild.rawBuild.getLog(20).join("\n")
+
+              def msg = "#### ☠️🤯💩 스트레스 많이 받을 거야. 배포용 프론트엔드 빌드 실패! 💩🤯☠️\n" +
+                      "**프로젝트:** ${env.JOB_NAME}\n" +
+                      "**빌드 번호:** #${env.BUILD_NUMBER}\n" +
+                      "**브랜치:** `${branch}`\n" +
+                      "**작성자:** ${author}\n" +
+                      "**커밋:** ${message}\n" +
+                      "### 📜 **에러 로그 요약**\n" +
+                      "```text\n" + // 마크다운 코드 블록 시작
+                      "${logs}\n" + // 로그 내용 주입
+                      "```\n" +     // 마크다운 코드 블록 끝
+                      "[🔍 젠킨스 로그 전체 보기](${env.JENKINS_URL}job/${env.JOB_NAME}/${env.BUILD_NUMBER}/console)"
+              
+              mattermostSend (
+                  color: "#ff0000",
+                  message: msg,
+                  channel: "#Tikit-CICD",
+                  endpoint: "https://meeting.ssafy.com/hooks/ca6xh3164iyh5jfj3h7axs3djy"
+              )
+          }
+      }
+
+      // 3. [핵심] 성공하든 실패하든, 모든 게 끝나면 청소 (여기서 지웁니다)
+      cleanup {
+          echo "🧹 [Clean] 작업 완료 후 APK 파일 청소"
+          sh "rm -f *.apk"
+      }
+  }
+}
