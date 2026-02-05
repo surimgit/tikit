@@ -189,7 +189,15 @@ export function useAppHandlers(input: HandlersInput) {
   }, [dispatch]);
 
   const handleUpdateCard = useCallback((updatedCard: any) => {
-    setCards(cards.map((c) => c.id === updatedCard.id ? updatedCard : c));
+    setCards(cards.map((c) => {
+      // 서버 데이터(cardId)와 로컬 임시 데이터(id) 모두 대응
+      const currentId = c.cardId || c.id;
+      const targetId = updatedCard.cardId || updatedCard.id;
+      // 둘 다 식별자가 없으면(undefined) 일치하지 않는 것으로 처리
+      if (!currentId || !targetId) return c;
+      
+      return currentId === targetId ? updatedCard : c;
+    }));
     dispatch({ type: 'SELECT_CARD', card: updatedCard });
   }, [cards, setCards, dispatch]);
 

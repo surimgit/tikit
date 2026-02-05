@@ -48,7 +48,11 @@ export function useWalletCards(isLoggedIn: boolean, accessToken: string | null) 
         console.warn('[WalletCards] ⚠️ 휴지통 명함 조회 오류:', trashError?.message || trashError);
       }
 
-      setWalletCards([...activeCards, ...trashCards]);
+      // 중복 제거 (cardId 기준) 및 상태 업데이트
+      const allCards = [...activeCards, ...trashCards];
+      const uniqueCards = Array.from(new Map(allCards.map((card) => [card.cardId, card])).values());
+
+      setWalletCards(uniqueCards);
     } catch (err: any) {
       console.error('[WalletCards] ❌ 받은 명함 조회 실패:', err);
       setError(err?.message || '받은 명함을 불러올 수 없습니다.');
