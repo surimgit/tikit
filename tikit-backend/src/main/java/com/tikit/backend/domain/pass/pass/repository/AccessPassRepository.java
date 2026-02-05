@@ -32,6 +32,11 @@ public interface AccessPassRepository extends JpaRepository<AccessPass, Long> {
     List<AccessPass> findByGroup_GroupIdAndEndAtBefore(Long groupId, LocalDateTime time);
 
     /**
+     * 유저의 카드목록 조회
+     * */
+    List<AccessPass> findByCard_Owner_UserIdAndStatusIn(Long ownerId, List<AccessPassStatus> statuses);
+
+    /**
      * 그룹 내 ACTIVE/PENDING 출입증을 일괄 REVOKED 처리.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
