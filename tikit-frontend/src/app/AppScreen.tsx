@@ -170,6 +170,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return (
                 <ExchangeFlow
                     myCards={myCards}
+                    onCreateCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
                     onOpenScanner={(myCardId: any) =>
                         dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })
                     }

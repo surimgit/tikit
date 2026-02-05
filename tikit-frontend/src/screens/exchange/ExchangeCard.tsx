@@ -6,6 +6,7 @@ import {
   Animated,
   Easing,
   Image,
+  TouchableOpacity,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -15,6 +16,7 @@ import { exchangeCardStyles as styles, CARD_WIDTH, CARD_HEIGHT } from '@/styles/
 
 interface ExchangeCardProps {
   cards: Partial<MyCardSummary>[];
+  onCreateCard?: () => void;
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
@@ -23,6 +25,7 @@ interface ExchangeCardProps {
 
 export function ExchangeCard({
   cards,
+  onCreateCard,
   onSwipeUp,
   isReady,
   onCardClick,
@@ -242,24 +245,27 @@ export function ExchangeCard({
             style={styles.cardGradient}
           >
             <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
-              <View style={{
-                width: 100,
-                height: 100,
-                borderRadius: 30,
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 24,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.3)'
-              }}>
-                <Feather name="credit-card" size={48} color="#fff" />
-              </View>
+              <TouchableOpacity
+                onPress={onCreateCard}
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 30,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 24,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.3)'
+                }}
+              >
+                <Feather name="plus" size={48} color="#fff" />
+              </TouchableOpacity>
               <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.5 }}>
                 명함을 만들어주세요
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 15, marginTop: 8, fontWeight: '500' }}>
-                내 명함 메뉴에서 명함 생성
+                아이콘을 눌러 명함 생성
               </Text>
             </View>
           </LinearGradient>
