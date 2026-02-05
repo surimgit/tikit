@@ -21,7 +21,6 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
     position: card.position || '',
     email: card.email || (card as any).cardEmail || '',
     phone: card.phone || (card as any).personPhone || '',
-    tags: card.tags || (card as any).tag || [],
     notes: card.notes || (card as any).memo || '',
     // 위치 정보 초기화
     address: (card as any).meetPlaceAddr || card.location?.address || '',
@@ -91,32 +90,13 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
         </View>
 
 
-        {/* 태그 */}
-        {safeCard.tags && (Array.isArray(safeCard.tags) ? safeCard.tags.length > 0 : String(safeCard.tags).length > 0) && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Feather name="tag" size={18} color="#FFFFFF" />
-              <Text style={styles.sectionTitle}>태그</Text>
-            </View>
-            <View style={styles.tags}>
-              {(Array.isArray(safeCard.tags) ? safeCard.tags : String(safeCard.tags).split(',')).map((tag: string, index: number) => (
-                <View key={index} style={styles.tag}>
-                  <Text style={styles.tagText}>{tag.trim()}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        )}
+
 
         {/* 메모 */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Feather name="message-square" size={18} color="#FFFFFF" />
             <Text style={styles.sectionTitle}>메모</Text>
-            <TouchableOpacity style={styles.voiceButton}>
-              <Feather name="mic" size={16} color="#A78BFA" />
-              <Text style={styles.voiceButtonText}>음성 메모</Text>
-            </TouchableOpacity>
           </View>
           <TextInput
             style={styles.memoInput}
