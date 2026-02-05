@@ -183,38 +183,21 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const formatListTime = (dateStr: string | null) => {
         if (!dateStr) return '';
         try {
-            // 1. 문자열 전처리
-            const safeStr = dateStr.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1');
-            const inputDate = new Date(safeStr);
+            const inputDate = new Date(dateStr);
             if (isNaN(inputDate.getTime())) return '';
 
-            // 2. [핵심] "현재 한국 시간(KST)" 구하기
             const now = new Date();
-            const utcNow = now.getTime() + (now.getTimezoneOffset() * 60 * 1000);
-            const kstNow = new Date(utcNow + (9 * 60 * 60 * 1000));
-
-            // 3. [자동 보정] 서버 시간이 UTC(9시간 전)라면 KST로 변환
-            const diffHours = (kstNow.getTime() - inputDate.getTime()) / (1000 * 60 * 60);
-            if (diffHours > 8.5 && diffHours < 9.5) {
-                inputDate.setHours(inputDate.getHours() + 9);
-            }
-
-            // 4. 날짜 비교 (오늘인지 아닌지 판단)
-            // (주의: inputDate도 KST로 보정되었으므로 그대로 비교하면 됨)
-            const isToday = inputDate.getFullYear() === kstNow.getFullYear() &&
-                            inputDate.getMonth() === kstNow.getMonth() &&
-                            inputDate.getDate() === kstNow.getDate();
+            const isToday = inputDate.getFullYear() === now.getFullYear() &&
+                            inputDate.getMonth() === now.getMonth() &&
+                            inputDate.getDate() === now.getDate();
 
             if (isToday) {
-                // 오늘이면: "오전/오후 HH:MM"
-                const hours = inputDate.getHours();
-                const minutes = inputDate.getMinutes();
-                const ampm = hours >= 12 ? '오후' : '오전';
-                const displayHours = hours % 12 || 12;
-                const displayMinutes = minutes < 10 ? `0${minutes}` : minutes;
-                return `${ampm} ${displayHours}:${displayMinutes}`;
+                return new Intl.DateTimeFormat('ko-KR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                }).format(inputDate);
             } else {
-                // 오늘 아니면: "M월 D일"
                 return `${inputDate.getMonth() + 1}월 ${inputDate.getDate()}일`;
             }
         } catch (e) {

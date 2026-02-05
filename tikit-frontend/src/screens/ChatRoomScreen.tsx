@@ -106,7 +106,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
                             text: body.message,
                             type: body.type,
                             isMe: body.senderId === myCardId,
-                            time: formatTime(body.createdAt || new Date().toISOString()),
+                            time: formatTime(body.createdAt),
                         };
 
                         setMessages((prev) => [...prev, newMsg]);
@@ -194,11 +194,17 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
         }
     };
 
-    const formatTime = (isoString: string) => {
-        return new Date(isoString).toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+    const formatTime = (isoString?: string) => {
+        if (!isoString) return '';
+        try {
+            return new Intl.DateTimeFormat('ko-KR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+            }).format(new Date(isoString));
+        } catch {
+            return '';
+        }
     };
 
     return (
