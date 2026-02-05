@@ -22,8 +22,9 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
     email: card.email || (card as any).cardEmail || '',
     phone: card.phone || (card as any).personPhone || '',
     notes: card.notes || (card as any).memo || '',
-    // 위치 정보 초기화
-    address: (card as any).meetPlaceAddr || card.location?.address || '',
+    // 위치 정보 분리: 명함 주소 vs 교환 장소
+    cardAddress: (card as any).address || '', // 명함에 기재된 회사/개인 주소
+    meetAddress: (card as any).meetPlaceAddr || card.location?.address || '', // 만난 장소
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
@@ -80,12 +81,12 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
                 <Text style={styles.infoText}>{safeCard.phone}</Text>
               </View>
             ) : null}
-            {safeCard.address && (
+            {safeCard.cardAddress ? (
               <View style={styles.infoRow}>
                 <Feather name="map-pin" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{safeCard.address}</Text>
+                <Text style={styles.infoText}>{safeCard.cardAddress}</Text>
               </View>
-            )}
+            ) : null}
           </View>
         </View>
 
@@ -105,7 +106,7 @@ export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
             <Text style={styles.rowLabel}>장소</Text>
             <TouchableOpacity onPress={() => setShowPlaceModal(true)}>
               <Text style={styles.rowValue}>
-                {placeData?.name || safeCard.address || '장소 정보 없음'}
+                {placeData?.name || safeCard.meetAddress || '장소 정보 없음'}
               </Text>
             </TouchableOpacity>
           </View>

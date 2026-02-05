@@ -198,6 +198,7 @@ export function MyCardDetail({
     name: card.nickname || card.name || '이름 없음',
     company: card.organization || card.company || '소속 없음',
     position: card.position || '직책 없음',
+    address: card.address || '',
     email: card.cardEmail || card.email || '',
     phone: card.personPhone || card.phone || '',
     category: card.cardType || 'game', // 기본값
@@ -339,6 +340,14 @@ export function MyCardDetail({
                         </View>
                     ) : null}
                     
+                    {/* 주소 표시 (이메일 위, 전화번호 아래) */}
+                    {displayData.address ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                            <Feather name="globe" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                            <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.address}</Text>
+                        </View>
+                    ) : null}
+
                     {displayData.email ? (
                         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                             <Feather name="mail" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />

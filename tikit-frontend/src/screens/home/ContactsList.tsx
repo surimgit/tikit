@@ -206,10 +206,10 @@ export function ContactsList({
                     <Feather name="home" size={14} color="#9CA3AF" />
                     <Text style={styles.cardCompany}>{card.organization}</Text>
                   </View>
-                  {card.meetPlaceAddr && (
+                  {card.address && (
                     <View style={styles.cardRow}>
                       <Feather name="map-pin" size={14} color="#9CA3AF" />
-                      <Text style={styles.cardLocation}>{card.meetPlaceAddr}</Text>
+                      <Text style={styles.cardLocation}>{card.address}</Text>
                     </View>
                   )}
                   {card.tags && (
