@@ -4,6 +4,8 @@ build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
+tikit-30029-firebase-adminsdk-fbsvc-882c7dd8f7.json
+googole-services.json
 
 ### STS ###
 .apt_generated
@@ -18,7 +20,7 @@ bin/
 !**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
-.idea
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -33,8 +35,12 @@ out/
 /nbdist/
 /.nb-gradle/
 
-### APPLICTIONYML ###
-src/main/resources/application.yml
-**/application.yml
+### Local Development ###
+src/main/resources/application-local.yml
+
 ### VS Code ###
 .vscode/
+
+### Firebase ###
+**/firebase-key.json
+*.json

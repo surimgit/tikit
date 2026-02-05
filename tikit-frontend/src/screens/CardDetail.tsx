@@ -1,0 +1,84 @@
+import React from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { WalletCardSummary } from '@/types/wallet';
+
+interface CardDetailProps {
+  card: WalletCardSummary;
+  onBack: () => void;
+  onUpdate?: (card: WalletCardSummary) => void;
+}
+
+export function CardDetail({ card, onBack, onUpdate }: CardDetailProps) {
+
+  return (
+    <View style={[styles.container, { backgroundColor: '#111827' }]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onBack} style={styles.backButton}>
+            <Text style={styles.backText}>← 뒤로</Text>
+          </TouchableOpacity>
+          <Text style={[styles.title, { color: '#FFFFFF' }]}>명함 상세</Text>
+          <View style={{ width: 60 }} />
+        </View>
+
+        <ScrollView style={styles.content}>
+          <View style={[styles.card, { backgroundColor: '#1F2937' }]}>
+            <Text style={[styles.name, { color: '#FFFFFF' }]}>{card.nickname}</Text>
+            <Text style={[styles.position, { color: '#D1D5DB' }]}>{card.position}</Text>
+            <Text style={[styles.company, { color: '#9CA3AF' }]}>{card.organization}</Text>
+            
+            {card.cardEmail && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoIcon}>📧</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.cardEmail}</Text>
+              </View>
+            )}
+            
+            {card.personPhone && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoIcon}>📱</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.personPhone}</Text>
+              </View>
+            )}
+            
+            {card.meetAt && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoIcon}>📍</Text>
+                <Text style={[styles.infoText, { color: '#D1D5DB' }]}>{card.meetAt}</Text>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+      </View>
+    );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#1F2937',
+  },
+  backButton: { padding: 8 },
+  backText: { color: '#3B82F6', fontSize: 16, fontWeight: '600' },
+  title: { fontSize: 18, fontWeight: 'bold' },
+  content: { flex: 1, padding: 20 },
+  card: { borderRadius: 16, padding: 24, gap: 12 },
+  name: { fontSize: 28, fontWeight: 'bold' },
+  position: { fontSize: 18, marginTop: 4 },
+  company: { fontSize: 16 },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#374151',
+  },
+  infoIcon: { fontSize: 20 },
+  infoText: { fontSize: 16, flex: 1 },
+});
