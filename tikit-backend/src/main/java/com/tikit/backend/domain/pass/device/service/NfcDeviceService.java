@@ -54,6 +54,9 @@ public class NfcDeviceService {
     private final NfcDeviceKeyRepository nfcDeviceKeyRepository;
     private final NfcDeviceProvisionRepository nfcDeviceProvisionRepository;
 
+    //기기등록 대기 유효 시간(기준 분,이거지나면 못함)
+    private static final int token_time = 1440;
+
     /**
      * 기기 프로비저닝
      *
@@ -90,7 +93,7 @@ public class NfcDeviceService {
                 .deviceUid(req.deviceUid())
                 .authTokenHash(hashed)
                 .issuedAt(now)
-                .expiresAt(now.plusMinutes(10))
+                .expiresAt(now.plusMinutes(token_time))
                 .build();
         nfcDeviceProvisionRepository.save(provision);
 
