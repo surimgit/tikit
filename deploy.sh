@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# [Blue/Green Deployment Script - Final Masterpiece]
+# [DEVELOP Blue/Green Deployment Script]
 # ==============================================================================
 
 DOCKER_COMPOSE_FILE="docker-compose.dev.yml"
