@@ -1,1 +1,4 @@
 .env
+node_modules
+tikit-backend/src/main/resources/application-local.yml
+.idea
