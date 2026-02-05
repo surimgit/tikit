@@ -167,7 +167,7 @@ export function ExchangeComplete({ card, onClose, onContinueExchange }: Exchange
 
           {/* Success Header */}
           <Animated.View style={[styles.header, contentAnimatedStyle]}>
-            <Text style={styles.title}>명함 교환 완료!</Text>
+            <Text style={[styles.title, { letterSpacing: 2 }]}>EXCHANGE COMPLETE</Text>
             <Text style={styles.subtitle}>새로운 명함을 받았어요</Text>
           </Animated.View>
 
