@@ -51,7 +51,7 @@ pipeline {
                             echo "♻️ 이미 카카오 저장소가 있어서 건너뜁니다."
                         fi
                     '''
-                    
+                        
                     // 잘 들어갔는지 눈으로 확인 (로그 출력)
                     sh 'grep -A 5 "mavenCentral" android/build.gradle'
                     
