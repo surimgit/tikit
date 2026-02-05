@@ -54,6 +54,10 @@ export default function App() {
         setWalletCards,
         onCardReceived: handleCardReceived,
         registerFCMToken,
+        onPassRefresh: () => {
+          if (!accessToken || !userInfo?.userId) return;
+          loadMyPasses(accessToken, userInfo.userId);
+        },
     });
 
     // Handlers

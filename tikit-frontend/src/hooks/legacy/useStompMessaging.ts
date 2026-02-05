@@ -11,6 +11,7 @@ interface UseStompMessagingOptions {
     onNotificationReceived?: (notification: any) => void;
     isDuplicate?: (type: string, cardId?: number) => boolean;
     recordNotification?: (type: string, cardId?: number) => void;
+    onPassRefresh?: () => void;
 }
 
 export function useStompMessaging(setCards: (cards: any[]) => void, options?: UseStompMessagingOptions) {
@@ -93,6 +94,22 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
                         // 알림 콜백
                         if (options.onNotificationReceived) {
                             options.onNotificationReceived(notificationData);
+                        }
+
+                        if (
+                            notificationData.type === 'PASS_ISSUED' ||
+                            notificationData.type === 'PASS_REVOKED' ||
+                            notificationData.type === 'SECURITY_ALERT'
+                        ) {
+                            const relatedUrl = notificationData.relatedUrl || '';
+                            const match = typeof relatedUrl === 'string' ? relatedUrl.match(/PASS:(\d+)/i) : null;
+                            const passId = match?.[1] ? Number(match[1]) : undefined;
+
+                            if (options.isDuplicate?.(notificationData.type, passId)) {
+                                return;
+                            }
+                            options.recordNotification?.(notificationData.type, passId);
+                            options.onPassRefresh?.();
                         }
 
                         // 타입별 처리: CARD_UPDATED 또는 CARD_EXCHANGE 시 wallet sync
