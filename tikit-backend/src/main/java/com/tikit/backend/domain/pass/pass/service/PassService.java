@@ -10,6 +10,7 @@ import com.tikit.backend.domain.pass.device.repository.NfcDeviceRepository;
 import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupMapRepository;
 import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupRepository;
 import com.tikit.backend.domain.pass.pass.dto.*;
+import com.tikit.backend.domain.pass.pass.entity.AccessPass;
 import com.tikit.backend.domain.pass.pass.entity.AccessPassStatus;
 import com.tikit.backend.domain.pass.pass.repository.AccessPassRepository;
 import com.tikit.backend.domain.pass.security.entity.SecurityAlert;
@@ -90,6 +91,41 @@ public class PassService {
             return new PassVerifyResponse(false, "UNAUTHORIZED_DEVICE");
         }
         return new PassVerifyResponse(true, "ALLOWED");
+    }
+
+    /**
+     * 알림으로 받은 passId를 기준으로 출입증 상세를 조회한다.
+     *
+     * <p>수혜자(카드 소유자) 또는 발급자만 조회 가능.</p>
+     */
+    @Transactional(readOnly = true)
+    public PassDetailResponse getPassDetail(Long requesterUserId, Long passId) {
+        if (requesterUserId == null) {
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "userId", "empty");
+        }
+        if (passId == null) {
+            throw new ApiException(ErrorCode.ERR_VALIDATION, "passId", "empty");
+        }
+
+        AccessPass pass = accessPassRepository.findById(passId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "passId", "not_found"));
+
+        Long ownerId = pass.getCard().getOwner().getUserId();
+        Long issuerId = pass.getIssuerUser().getUserId();
+
+        if (!requesterUserId.equals(ownerId) && !requesterUserId.equals(issuerId)) {
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN, "passId", "not_allowed");
+        }
+
+        return new PassDetailResponse(
+                pass.getNfcUuid(),
+                pass.getStatus() == null ? null : pass.getStatus().name(),
+                pass.getStartAt(),
+                pass.getEndAt(),
+                pass.getGroup() == null ? null : pass.getGroup().getGroupId(),
+                pass.getCard() == null ? null : pass.getCard().getCardId(),
+                issuerId
+        );
     }
 
     /**

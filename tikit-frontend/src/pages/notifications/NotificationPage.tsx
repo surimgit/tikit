@@ -167,7 +167,7 @@ export function NotificationPage({
                 <TouchableOpacity
                   key={notif.notificationId}
                   style={[
-                    styles.notif,
+                    styles.notifItem,
                     { backgroundColor: '#1F2937' },
                     !notif.isRead && styles.notifUnread,
                   ]}
@@ -177,7 +177,7 @@ export function NotificationPage({
                   <Text style={[styles.notifTitle, { color: '#FFFFFF' }]}>
                     {notif.title}
                   </Text>
-                  <Text style={[styles.notifMessage, { color: '#9CA3AF' }]} numberOfLines={2}>
+                  <Text style={[styles.notifBody, { color: '#9CA3AF' }]} numberOfLines={2}>
                     {notif.body || ''}
                   </Text>
                   <Text style={[styles.notifTime, { color: '#6B7280' }]}>
