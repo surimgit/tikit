@@ -238,6 +238,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return (
                 <ChatPage
                     myCardId={myCards[0]?.cardId || 0}
+                    myUserId={userInfo?.userId}
                     onSelectRoom={(roomId, partnerName) =>
                         dispatch({
                             type: 'NAVIGATE',

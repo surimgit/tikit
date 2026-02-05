@@ -102,6 +102,9 @@ public class ChatService {
             int unreadCount = chatMessageRepository.countUnreadMessage(room.getId(), me.getLastReadMessageId());
 
             ChatMessage lastMsg = chatMessageRepository.findFirstByRoomIdOrderByCreatedAtDesc(room.getId());
+            if (lastMsg != null) {
+                System.out.println("방(" + room.getId() + ") 마지막 메시지 시간: " + lastMsg.getCreatedAt());
+            }
             String lastContent = (lastMsg != null) ? lastMsg.getMessage() : "";
 
             return ChatRoomListDto.builder()
@@ -109,6 +112,7 @@ public class ChatService {
                     .name(room.getName())
                     .unreadCount(unreadCount)
                     .lastMessage(lastContent)
+                    .lastMessageTime(lastMsg != null ? lastMsg.getCreatedAt() : null) // 시간 설정 추가
                     .build();
         }).toList();
     }
@@ -170,7 +174,7 @@ public class ChatService {
     public void sendMessage(ChatMessageDto message) {
 
         if (message.getCreatedAt() == null) {
-            message.setCreatedAt(LocalDateTime.now().toString());
+            message.setCreatedAt(LocalDateTime.now().toString() + "Z");
         }
 
         // 방에 처음 글 쓰는 거면 토픽부터 생성
@@ -229,7 +233,7 @@ public class ChatService {
                     .roomId(message.getRoomId())
                     .targetCardId(targetCardId)
                     .lastMessage(message.getMessage())
-                    .createdAt(LocalDateTime.now().toString())
+                    .createdAt(LocalDateTime.now().toString() + "Z")
                     .unreadCountIncrement(1)
                     .build();
 
