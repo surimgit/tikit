@@ -35,46 +35,46 @@ export function MyCardDetail({
     return (
         <ScrollView style={[styles.container, { backgroundColor: design.bg }]}>
             <View style={styles.header}>
-                <TouchableOpacity onPress={onBack} style={styles.backButton}>
-                    <Text style={styles.backText}>←</Text>
+                <TouchableOpacity onPress={onBack} style={styles.headerButton}>
+                    <Text style={{ color: 'white', fontSize: 24 }}>←</Text>
                 </TouchableOpacity>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity onPress={onEdit} style={styles.editButton}>
-                        <Text style={styles.editText}>수정</Text>
+                        <Text style={styles.editButtonText}>수정</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={onDelete} style={[styles.editButton, { backgroundColor: '#EF4444' }]}>
-                        <Text style={styles.editText}>삭제</Text>
+                        <Text style={styles.editButtonText}>삭제</Text>
                     </TouchableOpacity>
                 </View>
             </View>
 
-            <View style={styles.cardSection}>
-                <Text style={styles.name}>{card?.nickname}</Text>
-                <Text style={styles.position}>{card?.position}</Text>
-                <Text style={styles.company}>{card?.organization}</Text>
+            <View style={styles.cardInfo}>
+                <Text style={styles.cardName}>{card?.nickname}</Text>
+                <Text style={styles.cardPosition}>{card?.position}</Text>
+                <Text style={styles.cardCompany}>{card?.organization}</Text>
             </View>
 
-            <View style={styles.actions}>
-                <TouchableOpacity style={styles.actionButton} onPress={onViewSharedWith}>
-                    <Text style={styles.actionIcon}>👥</Text>
-                    <Text style={styles.actionText}>공유됨</Text>
-                    <Text style={styles.actionCount}>{sharedCount}</Text>
+            <View style={styles.statsSection}>
+                <TouchableOpacity style={styles.statBox} onPress={onViewSharedWith}>
+                    <Text style={{ fontSize: 24, marginBottom: 4 }}>👥</Text>
+                    <Text style={styles.statLabel}>공유됨</Text>
+                    <Text style={styles.statNumber}>{sharedCount}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.actionButton} onPress={onViewTimeline}>
-                    <Text style={styles.actionIcon}>📅</Text>
-                    <Text style={styles.actionText}>변경 이력</Text>
-                    <Text style={styles.actionCount}>{historyCount}</Text>
+                <TouchableOpacity style={styles.statBox} onPress={onViewTimeline}>
+                    <Text style={{ fontSize: 24, marginBottom: 4 }}>📅</Text>
+                    <Text style={styles.statLabel}>변경 이력</Text>
+                    <Text style={styles.statNumber}>{historyCount}</Text>
                 </TouchableOpacity>
             </View>
 
             {onSetMainCard && (
                 <TouchableOpacity
-                    style={[styles.actionButton, { marginHorizontal: 20, marginBottom: 20 }]}
+                    style={[styles.statBox, { marginHorizontal: 20, marginBottom: 20, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' }]}
                     onPress={onSetMainCard}
                 >
-                    <Text style={styles.actionIcon}>{card?.isMainCard ? '⭐' : '☆'}</Text>
-                    <Text style={styles.actionText}>
+                    <Text style={{ fontSize: 24 }}>{card?.isMainCard ? '⭐' : '☆'}</Text>
+                    <Text style={styles.statLabel}>
                         {card?.isMainCard ? '메인 명함 (설정됨)' : '메인 명함으로 설정'}
                     </Text>
                 </TouchableOpacity>

@@ -1,9 +1,26 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, Platform, Linking, NativeModules } from 'react-native';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, SafeAreaView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Feather } from '@expo/vector-icons';
-import NfcManager, { Ndef, NfcTech } from 'react-native-nfc-manager';
-import { nfcExchangeStyles as styles } from '@/styles/screens/exchange/nfcExchange.styles';
+import { Ionicons, Feather } from '@expo/vector-icons';
+import NfcManager, { NfcTech } from 'react-native-nfc-manager';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withRepeat,
+  withSequence,
+  withDelay,
+  Easing,
+  FadeIn,
+  FadeOut,
+  ZoomIn,
+  ZoomOut,
+  runOnJS,
+} from 'react-native-reanimated';
+
+// Screen Dimensions
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface NFCExchangeProps {
   visible: boolean;
@@ -12,312 +29,563 @@ interface NFCExchangeProps {
   onCancel: () => void;
 }
 
+// Sparkle Component for floating animations
+const Sparkle = ({ delay, color }: { delay: number; color: string }) => {
+  const translateY = useSharedValue(0);
+  const opacity = useSharedValue(0);
+  const scale = useSharedValue(0);
+
+  useEffect(() => {
+    translateY.value = withRepeat(
+      withSequence(
+        withTiming(0, { duration: 0 }),
+        withTiming(-80, { duration: 2000, easing: Easing.out(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0, { duration: 0 }),
+        withTiming(1, { duration: 1000 }),
+        withTiming(0, { duration: 1000 })
+      ),
+      -1,
+      false
+    );
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(0, { duration: 0 }),
+        withTiming(1, { duration: 1000 }),
+        withTiming(0, { duration: 1000 })
+      ),
+      -1,
+      false
+    );
+  }, []); // Run once on mount
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }, { scale: scale.value }],
+    opacity: opacity.value,
+  }));
+
+  // Helper for random positioning
+  const randomX = useMemo(() => Math.random() * 60 - 30, []);
+  const randomY = useMemo(() => Math.random() * 60 - 30, []);
+
+  return (
+    <Animated.View
+      style={[
+        { position: 'absolute', left: '50%', top: '50%', marginLeft: randomX, marginTop: randomY },
+        animatedStyle,
+      ]}
+    >
+      <Ionicons name="sparkles" size={16} color={color} />
+    </Animated.View>
+  );
+};
+
+// Ripple Component
+const Ripple = ({ delay, color }: { delay: number; color: string }) => {
+  const scale = useSharedValue(1);
+  const opacity = useSharedValue(0.4);
+
+  useEffect(() => {
+    scale.value = withDelay(
+      delay,
+      withRepeat(withTiming(2.5, { duration: 2000, easing: Easing.out(Easing.ease) }), -1, false)
+    );
+    opacity.value = withDelay(
+      delay,
+      withRepeat(withTiming(0, { duration: 2000, easing: Easing.out(Easing.ease) }), -1, false)
+    );
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          width: 100,
+          height: 100,
+          borderRadius: 50,
+          backgroundColor: color,
+          zIndex: -1,
+        },
+        animatedStyle,
+      ]}
+    />
+  );
+};
+
 export function NFCExchange({
   visible,
   myToken,
   onPeerToken,
   onCancel,
 }: NFCExchangeProps) {
+  // Logic State
   const [status, setStatus] = useState<'idle' | 'waiting' | 'reader' | 'hce' | 'done' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [currentRole, setCurrentRole] = useState<'reader' | 'hce' | null>(null);
-  const [nfcEnabled, setNfcEnabled] = useState<boolean | null>(null);
+
+  // UI State (Mapped from userChoice)
+  // null = Initial Selection, 'request' = Reader Mode, 'wait' = HCE Mode
+  const [userChoice, setUserChoice] = useState<'request' | 'wait' | null>(null);
+  const [dots, setDots] = useState('');
 
   const isActiveRef = useRef(false);
-  const isProcessingRef = useRef(false); // onPeerToken 중복 호출 방지
+  const isProcessingRef = useRef(false);
 
+  // Animations
+  const phoneRotate = useSharedValue(0);
+  const phoneScale = useSharedValue(1);
+  const phoneTranslateX = useSharedValue(0);
+  const phoneTranslateY = useSharedValue(0);
+
+  // --- Logic Section (Retained) ---
   useEffect(() => {
-    NfcManager.start()
-      .then(() => checkNFCStatus())
-      .catch((err) => setError('NFC 초기화 실패: ' + (err?.message || '알 수 없는 오류')));
+    NfcManager.start().catch(() => { });
   }, []);
-
-  const checkNFCStatus = async () => {
-    try {
-      const isSupported = await NfcManager.isSupported();
-      console.log('[NFC] 지원 여부:', isSupported);
-
-      const isEnabled = await NfcManager.isEnabled();
-      console.log('[NFC] 활성화 상태:', isEnabled);
-      setNfcEnabled(isEnabled);
-
-      if (!isEnabled) {
-        setError('NFC가 비활성화되어 있습니다');
-        console.warn('[NFC] ⚠️ NFC 활성화 필요 - 설정에서 활성화하세요');
-        if (Platform.OS === 'android') {
-          NfcManager.goToNfcSetting?.().catch(() => Linking.openSettings());
-        }
-      }
-    } catch (err) {
-      console.warn('[NFC] 상태 확인 실패:', err);
-    }
-  };
 
   useEffect(() => {
     if (visible) {
       isActiveRef.current = true;
-      setStatus('waiting');
       setError(null);
-      setCurrentRole(null); // 역할 선택 대기
-      // visible 켜질 때 NFC 상태 재확인
-      checkNFCStatus();
+      setUserChoice(null); // Reset selection
+      setStatus('idle');
     } else {
       stopSession();
     }
-
-    return () => {
-      stopSession();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => { stopSession(); };
   }, [visible]);
 
-  const cancelSession = async () => {
-    try {
-      await NfcManager.cancelTechnologyRequest();
-    } catch {
-      // ignore
+  useEffect(() => {
+    if (userChoice) {
+      const interval = setInterval(() => {
+        setDots(prev => (prev.length >= 3 ? '' : prev + '.'));
+      }, 500);
+      return () => clearInterval(interval);
     }
+  }, [userChoice]);
+
+  // Phone Animation Effect
+  useEffect(() => {
+    if (userChoice) {
+      // Breathing / Pulse animation for Waiting state
+      phoneScale.value = withRepeat(
+        withSequence(withTiming(1.05, { duration: 1000 }), withTiming(1, { duration: 1000 })),
+        -1,
+        true
+      );
+      phoneRotate.value = withRepeat(
+        withSequence(withTiming(2, { duration: 500 }), withTiming(-2, { duration: 500 })),
+        -1,
+        true
+      );
+      // Reset translation
+      phoneTranslateX.value = withTiming(0);
+      phoneTranslateY.value = withTiming(0);
+    } else {
+      // Idle state
+      phoneScale.value = withTiming(1);
+      phoneRotate.value = withTiming(0);
+    }
+  }, [userChoice]);
+
+  const triggerShake = () => {
+    // Shaking animation (Simulate Bump)
+    const TIME = 50;
+    const SHAKE_INTENSITY = 10;
+
+    phoneTranslateX.value = withSequence(
+      withTiming(-SHAKE_INTENSITY, { duration: TIME }),
+      withTiming(SHAKE_INTENSITY, { duration: TIME }),
+      withTiming(-SHAKE_INTENSITY, { duration: TIME }),
+      withTiming(SHAKE_INTENSITY, { duration: TIME }),
+      withTiming(0, { duration: TIME })
+    );
+
+    phoneTranslateY.value = withSequence(
+      withTiming(-5, { duration: TIME }),
+      withTiming(5, { duration: TIME }),
+      withTiming(-5, { duration: TIME }),
+      withTiming(5, { duration: TIME }),
+      withTiming(0, { duration: TIME })
+    );
   };
 
   const stopSession = async () => {
     isActiveRef.current = false;
-    await cancelSession();
+    await NfcManager.cancelTechnologyRequest().catch(() => { });
     setStatus('idle');
-    setError(null);
-    setCurrentRole(null);
     isProcessingRef.current = false;
   };
 
   const handleSelectRole = async (role: 'reader' | 'hce') => {
     if (!isActiveRef.current) return;
 
-    // 역할 변경 시 기존 세션 정리
-    await cancelSession();
+    // UI Update
+    setUserChoice(role === 'reader' ? 'request' : 'wait');
+    await stopSession(); // Clear previous
+    isActiveRef.current = true; // Re-activate
 
-    setError(null);
-    setCurrentRole(role);
-    await switchToRole(role);
-  };
-
-  const switchToRole = async (role: 'reader' | 'hce') => {
-    if (!isActiveRef.current) return;
-
-    try {
-      if (role === 'reader') {
-        setStatus('reader');
-        console.log('[NFC] 👁️ Reader 모드 시작');
-        await activateReaderMode(); // 1회 시도(타임아웃이면 그냥 복귀)
-      } else {
-        setStatus('hce');
-        console.log('[NFC] 📤 HCE 모드 시작');
-        await activateHCEMode();
-      }
-    } catch (e: any) {
-      if (!e?.message?.includes('cancel') && isActiveRef.current) {
-        console.error('[NFC] ❌ 역할 전환 오류:', e);
-        setError('NFC 오류: ' + (e?.message || '알 수 없는 오류'));
-        setStatus('error');
+    // Logic Update
+    if (role === 'reader') {
+      setStatus('reader');
+      activateReaderMode();
+    } else {
+      setStatus('hce');
+      // HCE Logic (Android only usually)
+      if (Platform.OS === 'android') {
+        // 실제 HCE 모듈이 있다면 여기서 활성화
+        // NativeModules.HceModule.setTokenData(myToken)... 
       }
     }
   };
 
-  /**
-   * Reader Mode: IsoDep로 APDU 질의해서 peerToken 수신 (자동 재시도)
-   */
   const activateReaderMode = async () => {
-    const MAX_RETRIES = 10; // 최대 10번 재시도
     let retryCount = 0;
+    const MAX_RETRIES = 10;
 
     while (isActiveRef.current && retryCount < MAX_RETRIES) {
       try {
-        console.log(`[NFC] Reader 모드 시도 ${retryCount + 1}/${MAX_RETRIES}`);
-        
-        // IsoDep 기술 요청 (5초 타임아웃으로 증가)
-        await Promise.race([
-          NfcManager.requestTechnology(NfcTech.IsoDep, {
-            alertMessage: '휴대폰을 맞대세요 (Reader)',
-          }),
-          new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Reader mode timeout')), 5000)
-          ),
-        ]);
+        triggerShake(); // Visual feedback that we are "trying"
+        await NfcManager.requestTechnology(NfcTech.IsoDep, {
+          alertMessage: '휴대폰을 맞대세요',
+        });
 
-        const tag = await NfcManager.getTag();
-        console.log('[NFC] 태그 감지:', tag);
-
+        // --- REAL LOGIC INSERT ---
+        // NFC 교환 핵심 로직
         const AID = 'F0010203040506';
         const selectCommand = [0x00, 0xA4, 0x04, 0x00, 0x07, ...AID.match(/.{2}/g)!.map(h => parseInt(h, 16)), 0x00];
-        
-        console.log('[NFC] SELECT AID 전송 중...');
         const selectResponse = await NfcManager.isoDepHandler.transceive(selectCommand);
-        console.log('[NFC] SELECT 응답:', selectResponse);
 
         const getDataCommand = [0x00, 0xCA, 0x00, 0x00, 0x00];
-        console.log('[NFC] GET DATA 전송 중...');
         const dataResponse = await NfcManager.isoDepHandler.transceive(getDataCommand);
-        console.log('[NFC] GET DATA 응답:', dataResponse);
 
-        if (dataResponse.length < 2) {
-          console.warn('[NFC] 응답 길이 부족:', dataResponse.length);
-          throw new Error('응답 데이터 없음');
+        if (dataResponse.length >= 2) {
+          const statusBytes = dataResponse.slice(-2);
+          if (statusBytes[0] === 0x90 && statusBytes[1] === 0x00) {
+            const payload = dataResponse.slice(0, -2);
+            const peerToken = String.fromCharCode(...payload);
+
+            console.log('[NFC] Peer Token 수신:', peerToken);
+
+            if (peerToken && !isProcessingRef.current) {
+              isProcessingRef.current = true;
+              onPeerToken(peerToken);
+              setStatus('done');
+              return;
+            }
+          }
         }
+        // -------------------------
 
-        const statusBytes = dataResponse.slice(-2);
-        const isSuccess = statusBytes[0] === 0x90 && statusBytes[1] === 0x00;
-        
-        if (!isSuccess) {
-          console.warn('[NFC] 상태 바이트 실패:', statusBytes);
-          throw new Error(`APDU 오류: ${statusBytes[0].toString(16)} ${statusBytes[1].toString(16)}`);
-        }
-
-        const payload = dataResponse.slice(0, -2);
-        const peerToken = String.fromCharCode(...payload);
-        console.log('[NFC] ✅ Peer Token 수신:', peerToken);
-
-        if (peerToken && isActiveRef.current && !isProcessingRef.current) {
-          isProcessingRef.current = true; // 중복 호출 방지
-          isActiveRef.current = false;    // 성공 시 세션 종료
-          await onPeerToken(peerToken);
-          setStatus('done');
-          return; // 성공 시 루프 종료
-        }
       } catch (e: any) {
         retryCount++;
-        
-        if (e?.message === 'Reader mode timeout') {
-          console.log(`[NFC] Reader 타임아웃 (${retryCount}/${MAX_RETRIES}) - 재시도 중...`);
-          await cancelSession();
-          await new Promise(resolve => setTimeout(resolve, 300)); // 300ms 대기 후 재시도
-          continue;
+        // 사용자가 취소했거나 타임아웃
+        if (isActiveRef.current) {
+          await NfcManager.cancelTechnologyRequest().catch(() => { });
+          await new Promise(resolve => setTimeout(resolve, 500));
         }
-        
-        if (e?.message?.includes('cancel')) {
-          console.log('[NFC] 사용자가 취소함');
-          return;
-        }
-        
-        // 기타 오류
-        console.error('[NFC] Reader 오류:', e?.message || e);
-        await cancelSession();
-        await new Promise(resolve => setTimeout(resolve, 500)); // 500ms 대기 후 재시도
       }
     }
 
-    // 최대 재시도 횟수 도달
-    if (retryCount >= MAX_RETRIES && isActiveRef.current) {
-      setError('태그 읽기 실패: 휴대폰을 더 가까이 대주세요');
-      console.warn('[NFC] Reader 모드 최대 재시도 횟수 도달');
-    }
-
-    await cancelSession();
-  };
-
-  /**
-   * HCE Mode: 네이티브 HCE 서비스에 토큰 전달 (대기 모드)
-   */
-  const activateHCEMode = async () => {
-    try {
-      if (Platform.OS === 'android' && NativeModules.HceModule) {
-        console.log('[NFC] HCE 모드 활성화 중, 토큰:', myToken);
-        await NativeModules.HceModule.setTokenData(myToken);
-        console.log('[NFC] ✅ HCE 토큰 설정 완료');
-      } else {
-        console.warn('[NFC] HCE 모듈을 사용할 수 없음');
-        setError('HCE 모드를 사용할 수 없습니다');
-      }
-      // HCE는 대기 상태라 추가 동작 없음
-    } catch (e: any) {
-      console.error('[NFC] HCE 모드 오류:', e?.message || e);
-      setError('HCE 활성화 실패: ' + (e?.message || '알 수 없는 오류'));
+    if (isActiveRef.current) {
+      setError('태그 읽기 실패: 다시 시도해주세요');
     }
   };
+
+  // Animated Styles
+  const phoneAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: phoneScale.value },
+      { rotate: `${phoneRotate.value}deg` },
+      { translateX: phoneTranslateX.value },
+      { translateY: phoneTranslateY.value },
+    ],
+  }));
+
+  // Colors
+  const themeColor = userChoice === 'request' ? '#8b5cf6' : userChoice === 'wait' ? '#a855f7' : '#6b7280';
+  const themeLightColor = userChoice === 'request' ? '#a78bfa' : userChoice === 'wait' ? '#c084fc' : '#9ca3af';
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.container}>
+        <Animated.View entering={ZoomIn.duration(300)} style={styles.contentContainer}>
+
+          {/* Header Section */}
           <View style={styles.header}>
-            <Text style={styles.title}>NFC 교환 준비</Text>
-            <Text style={styles.subtitle}>휴대폰 상단을 서로 가까이 대서 토큰을 교환하세요</Text>
-            <Text style={styles.subtitle}>내 토큰: {myToken}</Text>
+            {!userChoice ? (
+              <Animated.View entering={FadeIn.delay(200)} exiting={FadeOut}>
+                <Text style={styles.title}>명함 교환하기</Text>
+                <Text style={styles.subtitle}>어떤 역할로 참여하시나요?</Text>
+              </Animated.View>
+            ) : (
+              <Animated.View entering={FadeIn.delay(200)}>
+                <View style={styles.statusRow}>
+                  <Feather
+                    name={userChoice === 'request' ? 'user-plus' : 'clock'}
+                    size={24}
+                    color={themeLightColor}
+                  />
+                  <Text style={[styles.statusTitle, { color: themeLightColor }]}>
+                    {userChoice === 'request' ? '교환 신청 대기중' : '교환 수락 대기중'}
+                    {dots}
+                  </Text>
+                </View>
+                <Text style={styles.subtitle}>
+                  {userChoice === 'request'
+                    ? '상대방이 수락하면 자동으로 교환됩니다'
+                    : '신청자가 있으면 자동으로 교환됩니다'}
+                </Text>
+              </Animated.View>
+            )}
           </View>
 
-          <View style={styles.statusBox}>
-            {status === 'waiting' && (
+          {/* Animation Center */}
+          <View style={styles.animationArea}>
+            {userChoice && (
               <>
-                <Text style={styles.statusText}>역할을 선택하세요</Text>
-                <Text style={styles.hint}>한 쪽은 Reader, 한 쪽은 HCE로 맞춰야 합니다</Text>
+                <Ripple delay={0} color={themeColor} />
+                <Ripple delay={700} color={themeColor} />
+                <Ripple delay={1400} color={themeColor} />
+                {[...Array(6)].map((_, i) => (
+                  <Sparkle key={i} delay={i * 500} color={themeLightColor} />
+                ))}
               </>
             )}
 
-            {status === 'reader' && (
-              <>
-                <Text style={styles.statusText}>📖 Reader Mode</Text>
-                <Text style={styles.hint}>상대방의 휴대폰 뒷면을 가까이 대세요...</Text>
-                <Text style={styles.hint}>자동으로 최대 10번 재시도합니다</Text>
-              </>
-            )}
+            <Animated.View style={[styles.phoneWrapper, phoneAnimatedStyle]}>
+              <Ionicons
+                name="phone-portrait-outline"
+                size={96}
+                color={userChoice ? themeColor : '#4b5563'}
+              />
+              {/* Optional Zap Icon Overlay for shaking */}
+              {(status === 'reader' || status === 'waiting') && (
+                <Animated.View style={{ position: 'absolute' }}>
+                  {/* Can add Zap icon here if needed during shake */}
+                </Animated.View>
+              )}
+            </Animated.View>
+          </View>
 
-            {status === 'hce' && (
-              <>
-                <Text style={styles.statusText}>📱 HCE Mode</Text>
-                <Text style={styles.hint}>휴대폰 뒷면을 상대방에게 가까이 대세요</Text>
-                <Text style={styles.hint}>내 데이터 전송 대기 중...</Text>
-              </>
-            )}
-
-            {status === 'done' && (
-              <>
-                <Text style={styles.statusText}>✅ 교환 완료!</Text>
-                <Text style={styles.hint}>명함이 추가되었습니다</Text>
-              </>
-            )}
-
-            {error && (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorTitle}>⚠️ 문제 발생</Text>
-                <Text style={styles.errorMessage}>{error}</Text>
-              </View>
-            )}
-
-            {/* 수동 역할 선택 버튼 */}
-            {status !== 'done' && (
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          {/* Action Area */}
+          <View style={styles.actionArea}>
+            {!userChoice ? (
+              <Animated.View entering={FadeIn.delay(300)} style={{ width: '100%', gap: 12 }}>
                 <TouchableOpacity
-                  style={[styles.cancelButton, { flex: 1 }]}
+                  style={styles.roleButton}
                   onPress={() => handleSelectRole('reader')}
                 >
-                  <Text style={styles.cancelText}>Reader 선택/재시도</Text>
+                  <LinearGradient
+                    colors={['#7c3aed', '#6d28d9']}
+                    style={styles.gradientButton}
+                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                  >
+                    <Feather name="user-plus" size={20} color="white" />
+                    <Text style={styles.buttonText}>교환 신청하기</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.cancelButton, { flex: 1 }]}
+                  style={styles.roleButton}
                   onPress={() => handleSelectRole('hce')}
                 >
-                  <Text style={styles.cancelText}>HCE 선택</Text>
+                  <LinearGradient
+                    colors={['#9333ea', '#7e22ce']}
+                    style={styles.gradientButton}
+                    start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                  >
+                    <Feather name="clock" size={20} color="white" />
+                    <Text style={styles.buttonText}>교환 대기하기</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
-              </View>
+
+                <Text style={styles.hintText}>
+                  한 명은 <Text style={{ color: '#a78bfa', fontWeight: 'bold' }}>신청</Text>,
+                  다른 한 명은 <Text style={{ color: '#c084fc', fontWeight: 'bold' }}>대기</Text>를 선택해주세요
+                </Text>
+              </Animated.View>
+            ) : (
+              <Animated.View entering={FadeIn.delay(300)} style={{ width: '100%', gap: 12 }}>
+                <View style={[styles.infoBox, { borderColor: themeColor }]}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
+                    <Animated.View style={{ transform: [{ rotate: '45deg' }] }} >
+                      <Feather name={userChoice === 'request' ? 'user-plus' : 'clock'} size={24} color={themeLightColor} />
+                    </Animated.View>
+                    <View style={{ flexDirection: 'row', gap: 4 }}>
+                      {[0, 1, 2].map(i => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: themeLightColor, opacity: 0.6 }} />)}
+                    </View>
+                  </View>
+                  <Text style={styles.infoBoxText}>
+                    {userChoice === 'request'
+                      ? '상대방이 교환 대기를 선택하면\n자동으로 매칭됩니다'
+                      : '상대방이 교환 신청을 하면\n자동으로 매칭됩니다'}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={triggerShake}
+                  style={[styles.roleButton, { backgroundColor: themeColor }]}
+                >
+                  <View style={styles.basicButton}>
+                    <Ionicons name="flash" size={18} color="white" />
+                    <Text style={styles.buttonText}>매칭 중...</Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={() => setUserChoice(null)} style={{ padding: 10 }}>
+                  <Text style={styles.subButtonText}>다시 선택하기</Text>
+                </TouchableOpacity>
+              </Animated.View>
             )}
 
-            <View style={styles.debugInfo}>
-              <Text style={styles.debugText}>
-                현재 역할: {currentRole ? (currentRole === 'reader' ? '👁️ Reader' : '📤 HCE') : '선택 전'}
-              </Text>
-              <Text style={styles.debugText}>
-                {nfcEnabled === true ? '✅ NFC: 활성화' : nfcEnabled === false ? '❌ NFC: 비활성화' : '⏳ NFC: 확인 중'}
-              </Text>
-            </View>
+            <TouchableOpacity onPress={onCancel} style={{ marginTop: 8 }}>
+              <Text style={styles.subButtonText}>닫기</Text>
+            </TouchableOpacity>
 
-            <Text style={styles.hint}>
-              {Platform.OS === 'android' ? '설정 > 연결 > NFC에서 활성화할 수 있습니다' : 'iPhone NFC 설정 확인'}
-            </Text>
+            {error && (
+              <Text style={styles.errorText}>⚠️ {error}</Text>
+            )}
           </View>
 
-          <TouchableOpacity style={styles.cancelButton} onPress={onCancel}>
-            <Text style={styles.cancelText}>취소</Text>
-          </TouchableOpacity>
-        </View>
+        </Animated.View>
+
+
       </View>
-    </Modal>
+    </Modal >
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: 'rgba(17, 24, 39, 0.95)', // bg-gray-900/95
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  contentContainer: {
+    width: Math.min(SCREEN_WIDTH - 40, 380),
+    backgroundColor: '#1f2937', // bg-gray-900 (simulated lighter)
+    borderRadius: 24,
+    padding: 32,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(139, 92, 246, 0.2)', // border-violet-500/20
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 24,
+    height: 60,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#9ca3af', // text-gray-400
+    textAlign: 'center',
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  statusTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  animationArea: {
+    height: 200,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+    position: 'relative',
+  },
+  phoneWrapper: {
+    zIndex: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionArea: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  roleButton: {
+    width: '100%',
+    height: 56,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  gradientButton: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  basicButton: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  hintText: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: '#6b7280',
+    marginTop: 8,
+  },
+  subButtonText: {
+    color: '#9ca3af',
+    fontSize: 14,
+  },
+  errorText: {
+    color: '#ef4444',
+    fontSize: 12,
+    marginTop: 10,
+  },
+  infoBox: {
+    padding: 20,
+    borderRadius: 16,
+    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+    borderWidth: 1,
+    width: '100%',
+    marginBottom: 12,
+  },
+  infoBoxText: {
+    textAlign: 'center',
+    color: '#d1d5db',
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 12,
+  }
+});

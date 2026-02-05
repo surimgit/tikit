@@ -69,19 +69,27 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
     
     // 다크 모드 스타일 강제 적용
     const style = document.createElement('style');
-    style.innerHTML = 'body { background-color: #222; } #map { filter: invert(100%) hue-rotate(180deg) brightness(0.8) contrast(1.2); }'; 
+    style.innerHTML = 'body { background-color: #fff; }'; 
     document.head.appendChild(style);
     true;
   `;
 
   // 명함 아이콘 SVG 문자열 (HTML 템플릿 내 백틱 중첩 문제 방지를 위해 외부 선언)
   const markerSvgContent = `
-    <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-      <rect x="2" y="8" width="36" height="24" rx="4" fill="#3B3547" stroke="#7C3AED" stroke-width="2"/>
-      <rect x="6" y="14" width="12" height="12" rx="6" fill="#7C3AED"/>
-      <rect x="20" y="14" width="14" height="4" rx="2" fill="#FFFFFF"/>
-      <rect x="20" y="22" width="10" height="4" rx="2" fill="#9CA3AF"/>
-      <path d="M20 40 L14 32 L26 32 Z" fill="#7C3AED"/>
+    <svg width="64" height="74" viewBox="0 0 64 74" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.5"/>
+        </filter>
+      </defs>
+      <g filter="url(#shadow)">
+        <path d="M32 74 L22 58 L42 58 Z" fill="#0EA5E9"/>
+        <rect x="2" y="2" width="60" height="56" rx="16" fill="#0EA5E9" stroke="#FFFFFF" stroke-width="3"/>
+        <circle cx="20" cy="22" r="10" fill="#FFFFFF"/>
+        <rect x="36" y="16" width="20" height="6" rx="3" fill="#FFFFFF"/>
+        <rect x="36" y="28" width="14" height="6" rx="3" fill="#E0F2FE"/>
+        <rect x="10" y="42" width="44" height="6" rx="3" fill="#E0F2FE"/>
+      </g>
     </svg>
   `;
 
@@ -92,10 +100,8 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <style>
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #222; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #fff; }
     #map { width: 100%; height: 100%; }
-    /* 다크 모드 필터: 지도 타일 반전 */
-    #map { filter: invert(100%) hue-rotate(180deg) brightness(0.8) contrast(1.2); }
     .error-message {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       background: #333; color: white; padding: 20px; border-radius: 8px;
@@ -165,8 +171,8 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
         // 명함 아이콘 마커 이미지 (SVG Data URI)
         const markerSvg = ${JSON.stringify(markerSvgContent)};
         const markerImageSrc = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markerSvg);
-        const markerImageSize = new kakao.maps.Size(40, 48); 
-        const markerImageOption = { offset: new kakao.maps.Point(20, 48) }; 
+        const markerImageSize = new kakao.maps.Size(64, 74); 
+        const markerImageOption = { offset: new kakao.maps.Point(32, 74) }; 
 
         markersData.forEach(function(markerData) {
           const position = new kakao.maps.LatLng(markerData.lat, markerData.lng);
