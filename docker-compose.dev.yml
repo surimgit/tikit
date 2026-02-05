@@ -155,9 +155,7 @@ services:
       - tikit-network-dev
     restart: always
 
-# [네트워크 분리]
-# 배포용 네트워크(tikit-network)와 섞이지 않도록 별도 생성
 networks:
-  tikit-network-dev:
+  tikit-network-dev:  # <-- 이름 주의
+    external: true
     name: tikit-network-dev
-    driver: bridge
