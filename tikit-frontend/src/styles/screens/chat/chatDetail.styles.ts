@@ -146,6 +146,26 @@ export const chatDetailStyles = StyleSheet.create({
     backgroundColor: '#374151',
     opacity: 0.5,
   },
+  imageMessage: {
+    width: 200,
+    height: 200,
+    borderRadius: 12,
+    marginTop: 4,
+    backgroundColor: '#1f2937', 
+  },
+  dateSeparatorContainer: {
+    alignItems: 'center',
+    marginVertical: 16,
+  },
+  dateSeparatorText: {
+    fontSize: 12,
+    color: '#9ca3af',
+    backgroundColor: 'rgba(31, 41, 55, 0.5)', // Semi-transparent dark gray
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
 });
 
 
