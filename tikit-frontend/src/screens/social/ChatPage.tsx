@@ -173,8 +173,35 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
 
     const handleCreateChat = async (selectedIds: number[], names: string[]) => {
         if (!myCardId) return;
-        setModalVisible(false); // 모달 닫기
-        // ... (생략) ...
+
+        try {
+            const roomName = names.join(', ');
+
+            console.log(`[ChatPage] 1. 방 생성 시도: ${roomName}`);
+
+            const newRoom = await chatApi.createRoom(roomName, myCardId);
+            
+            if (!newRoom || !newRoom.roomId) {
+                throw new Error('방 생성 후 ID를 받지 못했습니다.');
+            }
+            
+            console.log(`[ChatPage] 2. 방 생성 완료 (ID: ${newRoom.roomId}), 초대 시작...`);
+
+            if (selectedIds.length > 0) {
+                await chatApi.inviteUsers(newRoom.roomId, myCardId, selectedIds);
+                console.log('[ChatPage] 3. 유저 초대 완료');
+            }
+
+            // 마무리
+            setModalVisible(false);
+            fetchRooms(); // 목록 갱신
+            
+            onSelectRoom(newRoom.roomId, newRoom.name);
+
+        } catch (error) {
+            console.error('[ChatPage] 방 생성/초대 실패:', error);
+            Alert.alert('오류', '채팅방 생성 중 문제가 발생했습니다.');
+        }
     };
     
     // 시간 포맷함수 (ChatList용)
