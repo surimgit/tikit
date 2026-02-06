@@ -357,8 +357,10 @@ export function MyCardDetail({
             style={[
               styles.flipCard,
               styles.flipCardFront,
-              frontAnimatedStyle
+              frontAnimatedStyle,
             ]}
+
+            pointerEvents={isFlipped ? 'none' : 'auto'}
           >
             <LinearGradient
               colors={gradientColors}
@@ -414,8 +416,10 @@ export function MyCardDetail({
             style={[
               styles.flipCard,
               styles.flipCardBack,
-              backAnimatedStyle
+              backAnimatedStyle,
             ]}
+
+            pointerEvents={isFlipped ? 'auto' : 'none'}
           >
              <LinearGradient
               colors={gradientColors}
