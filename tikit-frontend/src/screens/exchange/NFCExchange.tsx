@@ -445,6 +445,21 @@ export function NFCExchange({
                 <TouchableOpacity onPress={() => setUserChoice(null)} style={{ padding: 10 }}>
                   <Text style={styles.subButtonText}>다시 선택하기</Text>
                 </TouchableOpacity>
+
+                {/* DEV ONLY: Simulation Button */}
+                <TouchableOpacity
+                  onPress={() => {
+                    if (!isProcessingRef.current) {
+                      isProcessingRef.current = true;
+                      // Valid Format: "userId:cardId" (Mocking DIFFERENT User 999, Card 100)
+                      onPeerToken('999:100');
+                      setStatus('done');
+                    }
+                  }}
+                  style={{ marginTop: 10, backgroundColor: '#374151', padding: 8, borderRadius: 8 }}
+                >
+                  <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: 'bold' }}>🧪 테스팅: 태그 시뮬레이션</Text>
+                </TouchableOpacity>
               </Animated.View>
             )}
 
