@@ -11,3 +11,11 @@ export interface ExchangeHistoryItem {
 export interface WalletExchangeHistoryResponse {
   history: ExchangeHistoryItem[];
 }
+
+export interface CardHistoryResponse {
+  historyId: number;
+  fieldName: string;
+  oldValue: string | null;
+  newValue: string | null;
+  createdAt: string;
+}
