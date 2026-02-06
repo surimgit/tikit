@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Image, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import * as ImagePicker from 'expo-image-picker';
 import { chatDetailStyles as styles } from '@/styles/screens/chat/chatDetail.styles';
 import { chatApi } from '@/api/chatApi';
 import { getAccessToken } from '@/auth/tokenStorage';
@@ -14,6 +15,7 @@ interface Message {
     isMe: boolean;
     senderName: string;
     createdAt: string;
+    type?: 'TEXT' | 'IMAGE' | 'SYSTEM';
 }
 
 interface ChatDetailProps {
@@ -42,6 +44,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                       isMe: m.isMe ?? m.isMine ?? (m.senderId === myCardId),
                       senderName: m.senderName || m.sender || '',
                       createdAt: m.createdAt || m.sentAt || '',
+                      type: m.type || 'TEXT',
                   }))
                 : [];
             setMessages(mapped);
@@ -97,6 +100,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                                 isMe: body.senderId === myCardId,
                                 senderName: body.senderName || `User ${body.senderId}`,
                                 createdAt: rawTime,
+                                type: body.type || 'TEXT',
                             };
 
                             setMessages(prev => [...prev, newMsg]);
@@ -139,6 +143,50 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
         setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     }, [messages]);
 
+    // 이미지 선택 및 전송 핸들러
+    const handlePickImage = async () => {
+        try {
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                allowsEditing: true,
+                quality: 0.8,
+            });
+
+            if (!result.canceled && result.assets && result.assets.length > 0) {
+                const asset = result.assets[0];
+                
+                // 1. 서버 업로드
+                console.log('이미지 업로드 시작:', asset.uri);
+                const response = await chatApi.uploadImage(asset);
+                const imageUrl = response.url; 
+
+                if (!imageUrl) {
+                    Alert.alert('업로드 실패', '이미지 주소를 받아오지 못했습니다.');
+                    return;
+                }
+
+                // 2. 소켓 전송
+                if (stompClient.current && isConnected) {
+                    const msg = {
+                        type: 'IMAGE',
+                        roomId: Number(roomId),
+                        senderId: myCardId,
+                        message: imageUrl, 
+                    };
+                    stompClient.current.publish({
+                        destination: '/pub/chat/message',
+                        body: JSON.stringify(msg),
+                    });
+                } else {
+                    Alert.alert('연결 끊김', '채팅 서버와 연결되어 있지 않습니다.');
+                }
+            }
+        } catch (e) {
+            console.error('이미지 전송 에러:', e);
+            Alert.alert('오류', '이미지를 전송할 수 없습니다.');
+        }
+    };
+
     const handleSend = () => {
         // 연결 상태 확인 추가
         if (!message.trim() || !stompClient.current || !isConnected) return;
@@ -161,8 +209,35 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
         }
     };
 
-    // ChatDetail.tsx 내부 formatTime 함수 수정 (문자열 직접 파싱)
-    // ChatDetail.tsx 내부 formatTime 함수 (KST 강제 고정)
+    // 날짜 비교를 위한 헬퍼 함수
+    const getDateString = (dateStr: string) => {
+        if (!dateStr) return '';
+        try {
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return '';
+            return date.toLocaleDateString('ko-KR'); // "2024. 2. 7." 형태 (로캘에 따라 다름)
+        } catch {
+            return '';
+        }
+    };
+
+    // 구분선 표시용 포맷 함수
+    const formatDateSeparator = (dateStr: string) => {
+        if (!dateStr) return '';
+        try {
+            const date = new Date(dateStr);
+            if (isNaN(date.getTime())) return '';
+            return new Intl.DateTimeFormat('ko-KR', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long', 
+            }).format(date); // 예: "2024년 2월 7일 수요일"
+        } catch {
+            return '';
+        }
+    };
+
     const formatTime = (dateStr: string) => {
         if (!dateStr) return '';
         try {
@@ -225,16 +300,29 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                     const isSameSender = index > 0 
                         && messages[index - 1].senderName === msg.senderName 
                         && messages[index - 1].isMe === msg.isMe;
+
+                    // 날짜 구분선 로직
+                    const currentDate = getDateString(msg.createdAt);
+                    const prevDate = index > 0 ? getDateString(messages[index - 1].createdAt) : '';
+                    const showDateSeparator = index === 0 || currentDate !== prevDate;
                     
                     return (
-                        <View
-                            key={`${msg.messageId}_${index}`}
-                            style={[
-                                styles.messageRow,
-                                { alignItems: 'flex-start' }, // 아바타 상단 정렬
-                                msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
-                            ]}
-                        >
+                        <View key={`${msg.messageId}_${index}`}>
+                            {showDateSeparator && (
+                                <View style={styles.dateSeparatorContainer}>
+                                    <Text style={styles.dateSeparatorText}>
+                                        {formatDateSeparator(msg.createdAt)}
+                                    </Text>
+                                </View>
+                            )}
+
+                            <View
+                                style={[
+                                    styles.messageRow,
+                                    { alignItems: 'flex-start' }, // 아바타 상단 정렬
+                                    msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
+                                ]}
+                            >
                             {/* 상대방일 때만 프로필 이미지 표시 */}
                             {!msg.isMe && (
                                 <View style={[styles.avatar, { opacity: isSameSender ? 0 : 1 }]}>
@@ -259,11 +347,20 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
 
                                     <View style={[
                                         styles.messageBubble,
-                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble
+                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble,
+                                        msg.type === 'IMAGE' && { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0 } // 이미지는 배경 없음
                                     ]}>
-                                        <Text style={styles.messageText}>
-                                            {msg.content}
-                                        </Text>
+                                        {msg.type === 'IMAGE' ? (
+                                            <Image 
+                                                source={{ uri: msg.content }} 
+                                                style={styles.imageMessage} 
+                                                resizeMode="cover"
+                                            />
+                                        ) : (
+                                            <Text style={styles.messageText}>
+                                                {msg.content}
+                                            </Text>
+                                        )}
                                     </View>
 
                                     {/* 상대 메시지일 경우 시간이 오른쪽에 옴 */}
@@ -273,6 +370,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
                                         </Text>
                                     )}
                                 </View>
+                            </View>
                             </View>
                         </View>
                     );
@@ -284,7 +382,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack }: Ch
 
             {/* 입력창 */}
             <View style={styles.inputContainer}>
-                <TouchableOpacity style={styles.attachButton}>
+                <TouchableOpacity style={styles.attachButton} onPress={handlePickImage}>
                     <Feather name="plus" size={24} color="#9ca3af" />
                 </TouchableOpacity>
                 <TextInput
