@@ -139,6 +139,31 @@ export default function ExchangeFlow({
 
   const handlePeerToken = async (peerToken: string): Promise<void> => {
     console.log('[Exchange] Peer token received:', peerToken);
+
+    // --- DEV ONLY: Simulation Bypass ---
+    if (peerToken === '999:100') {
+      console.log('[Exchange] 🧪 시뮬레이션 토큰 감지! 백엔드 통신 생략하고 성공 처리합니다.');
+
+      // 약간의 딜레이로 리얼함 추가
+      await wait(1000);
+
+      setExchangeSession({
+        status: 'success',
+        matchedUser: {
+          cardId: 99999, // Dummy ID
+          userId: 999,
+          nickname: '테스트 계정',
+          organization: 'SSAFY',
+          position: '교육생',
+          cardEmail: 'simulation@ssafy.com',
+          cardType: 'blue',
+          introduction: '이것은 시뮬레이션된 명함입니다. 실제 데이터가 아닙니다.'
+        } as any
+      });
+      return;
+    }
+    // -----------------------------------
+
     try {
       // peerToken 파싱: "userId:cardId" 형식
       const [peerId, peerCardId] = peerToken.split(':');

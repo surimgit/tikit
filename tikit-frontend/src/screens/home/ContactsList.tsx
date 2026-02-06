@@ -178,13 +178,16 @@ export function ContactsList({
             </View>
           )}
 
-          <ScrollView style={styles.list}>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={{ paddingBottom: 120 }}
+            showsVerticalScrollIndicator={false}
+          >
             {filteredCards.map((card, index) => {
-              const isLast = index === filteredCards.length - 1;
               return (
                 <TouchableOpacity
                   key={card.cardId ?? `${card.nickname}-${card.organization}-${index}`}
-                  style={isLast ? [styles.card, { minHeight: 140 }] : styles.card}
+                  style={styles.card}
                   onPress={() => onSelectCard(card)}
                 >
                   <View style={styles.avatar}>
