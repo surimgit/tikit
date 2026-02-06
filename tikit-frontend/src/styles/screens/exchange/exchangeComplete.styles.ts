@@ -23,27 +23,29 @@ export const exchangeCompleteStyles = StyleSheet.create({
     flex: 1,
     width: '100%',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 60,
+    justifyContent: 'center',
+    paddingTop: 20,
+    paddingBottom: 20,
     paddingHorizontal: 24,
   },
   header: {
     alignItems: 'center',
-    marginTop: 40,
+    marginTop: 0,
+    marginBottom: 20,
   },
   title: {
-    fontSize: 30,
+    fontSize: 26, // Reduced from 30
     fontWeight: '800',
     color: 'white',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: 14, // Reduced from 15
     color: '#9ca3af',
   },
   cardWrapper: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 280, // Reduced from 290
     aspectRatio: 2 / 3.2,
     shadowColor: "#8b5cf6",
     shadowOffset: {
@@ -132,13 +134,14 @@ export const exchangeCompleteStyles = StyleSheet.create({
   },
   actions: {
     width: '100%',
-    gap: 12,
-    marginBottom: 20,
+    gap: 10,
+    marginTop: 20,
+    marginBottom: 10,
   },
   primaryButton: {
     width: '100%',
-    height: 56,
-    borderRadius: 16,
+    height: 50, // Reduced from 56
+    borderRadius: 14,
     overflow: 'hidden',
   },
   gradientButton: {
@@ -150,13 +153,13 @@ export const exchangeCompleteStyles = StyleSheet.create({
   },
   primaryButtonText: {
     color: 'white',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
   },
   secondaryButton: {
     width: '100%',
-    height: 56,
-    borderRadius: 16,
+    height: 50, // Reduced from 56
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#374151', // gray-700
     backgroundColor: 'rgba(31, 41, 55, 0.5)', // gray-800/50
