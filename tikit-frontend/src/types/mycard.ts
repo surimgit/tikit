@@ -7,9 +7,9 @@ import type { CardDesignType } from '@/utils/cardDesign';
 
 // 내 명함 요약
 export interface MyCardSummary {
-  cardId: number; // int64
-  cardType?: CardDesignType;
-  designTemplate?: number; // Backend integer mapping
+	cardId: number; // int64
+	cardType?: CardDesignType;
+	designTemplate?: number; // Backend integer mapping
 	nickname?: string;
 	cardEmail?: string;
 	personPhone?: string;
@@ -21,7 +21,7 @@ export interface MyCardSummary {
 	isMainCard?: boolean;
 	isPublic?: boolean;
 	tags?: string;
-  address?: string;
+	address?: string;
 }
 
 
@@ -80,7 +80,7 @@ export interface MyCardPatchResponse {
 // 내 명함 생성 요청
 export type cardTypes = CardDesignType;
 export interface MyCardCreateRequest extends MyCardPatchRequest {
-  cardType?: CardDesignType;
+	cardType?: CardDesignType;
 }
 
 
@@ -89,4 +89,13 @@ export interface MyCardCreateRequest extends MyCardPatchRequest {
 export interface MyCardCreateResponse {
 	mainCardId: number; // int64
 	occurredAt: string;
+}
+
+// 명함 수정 내역 응답
+export interface CardHistoryResponse {
+	historyId: number;
+	fieldName: string;
+	oldValue: string;
+	newValue: string;
+	createdAt: string;
 }

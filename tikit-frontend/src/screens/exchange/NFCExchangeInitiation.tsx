@@ -13,6 +13,7 @@ import * as Location from 'expo-location';
 import { ExchangeSession } from '@/app/state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { createExchangeSession, confirmGroupExchange } from '@/services/exchange';
+import { fetchWalletCardDetail } from '@/services/wallet';
 import { nfcExchangeInitiationStyles as styles } from '@/styles/screens/exchange/nfcExchangeInitiation.styles';
 
 interface NFCExchangeInitiationProps {
@@ -91,21 +92,21 @@ export function NFCExchangeInitiation({
           const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
           locationData.lat = location.coords.latitude;
           locationData.lng = location.coords.longitude;
-          
+
           // (선택) 역지오코딩으로 주소 가져오기
           const reverseGeocode = await Location.reverseGeocodeAsync({
             latitude: locationData.lat,
             longitude: locationData.lng
           });
-          
+
           if (reverseGeocode && reverseGeocode.length > 0) {
             const addrInfo = reverseGeocode[0];
             // 주소 조합 (대한민국 포맷 기준)
             const addressParts = [
-              addrInfo.region, 
-              addrInfo.city, 
-              addrInfo.district, 
-              addrInfo.street, 
+              addrInfo.region,
+              addrInfo.city,
+              addrInfo.district,
+              addrInfo.street,
               addrInfo.name
             ].filter(part => part); // null/undefined 제거
             locationData.addr = addressParts.join(' ');
@@ -125,7 +126,7 @@ export function NFCExchangeInitiation({
         lng: locationData.lng,
         placeAddr: locationData.addr
       };
-      
+
       console.log('initializeSession request payload', payload);
       const newSessionResult = await createExchangeSession(
         accessToken,
@@ -176,8 +177,25 @@ export function NFCExchangeInitiation({
       });
 
       if (result.success && result.data) {
-        setPartnerCard(result.data as unknown as Partial<MyCardSummary>);
-        setStep('confirmed');
+        // [FIX] 서버가 hostCardId만 돌려주므로, 상세 정보를 다시 조회해야 함
+        const { hostCardId } = result.data;
+        console.log('[GroupExchange] Confirmed, fetching host card:', hostCardId);
+
+        const cardResult = await fetchWalletCardDetail(accessToken, hostCardId);
+        if (cardResult.success && cardResult.data) {
+          // [FIX] 서버 데이터에 교환 정보가 없을 수 있으므로 클라이언트 시간을 주입
+          const finalCard = {
+            ...cardResult.data,
+            meetAt: cardResult.data.meetAt || new Date().toISOString(),
+            meetPlaceName: cardResult.data.meetPlaceName || '그룹 교환',
+            meetPlaceAddr: cardResult.data.meetPlaceAddr || '',
+          };
+          setPartnerCard(finalCard as unknown as Partial<MyCardSummary>);
+          setStep('confirmed');
+        } else {
+          throw new Error('상대방 명함 정보를 불러오지 못했습니다.');
+        }
+
       } else {
         throw new Error('교환 확정에 실패했습니다');
       }
