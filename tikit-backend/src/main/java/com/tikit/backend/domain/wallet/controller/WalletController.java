@@ -474,4 +474,33 @@ public class WalletController {
         long ownerId = parseUserId(jwt);
         return ApiResponse.ok(walletService.restoreWalletCard(ownerId, cardId));
     }
+
+    @Operation(
+            summary = "타인 명함 히스토리 조회",
+            description = "지갑에 있는 타인의 명함 히스토리를 조회한다. (공개 여부 체크 포함)",
+            operationId = "WALL-HISTORY-02",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation = com.tikit.backend.domain.card.dto.CardHistoryResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "403", description = "비공개 명함",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @GetMapping("/cards/{cardId}/history")
+    public ApiResponse<java.util.List<com.tikit.backend.domain.card.dto.CardHistoryResponse>> getWalletCardHistory(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId
+    ) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getWalletCardHistory(userId, cardId));
+    }
 }
