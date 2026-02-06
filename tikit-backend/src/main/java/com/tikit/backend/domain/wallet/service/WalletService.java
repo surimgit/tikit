@@ -324,7 +324,6 @@ public class WalletService {
         boolean isPublic = Boolean.TRUE.equals(card.getIsPublic());
 
         if (!isOwner && !isPublic) {
-            // 🔥 여기서 403을 뱉어주면 프론트가 알아서 "비공개입니다" 처리하기 좋습니다.
             throw new ApiException(ErrorCode.ERR_FORBIDDEN);
         }
 
