@@ -4,8 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 import { MyCardSummary } from '@/types/mycard';
+import { fetchCardHistory } from '@/api/card';
 import { fetchExchangeHistory } from '@/api/wallet';
-import { ExchangeHistoryItem } from '@/types/history';
+import { ExchangeHistoryItem, CardHistoryResponse } from '@/types/history';
 import { getAccessToken } from '@/auth/tokenStorage'; // tokenStorage에서 직접 가져오기
 import { myCardDetailStyles as styles } from '@/styles/shared/myCardDetail.styles';
 import { getCardDesign } from '@/utils/cardDesign';
@@ -45,11 +46,54 @@ export function MyCardDetail({
   // 카드가 뒤집혔는지 여부
   const [isFlipped, setIsFlipped] = useState(false);
 
-  // 임시 타임라인 데이터
-  const timelineHistory = [
-      { date: '2024.02.04', desc: "'직책' 정보가 'Team Lead'에서 'Director'로 변경되었습니다." },
-      { date: '2023.12.20', desc: "'소속' 정보가 업데이트되었습니다." }
-  ];
+  // 타임라인 데이터
+  const [timelineHistory, setTimelineHistory] = useState<CardHistoryResponse[]>([]);
+
+  const getFieldNameKR = (field: string) => {
+    const map: Record<string, string> = {
+      nickname: '이름',
+      cardEmail: '이메일',
+      personPhone: '휴대폰 번호',
+      companyPhone: '회사 전화',
+      faxNum: '팩스',
+      position: '직책',
+      organization: '소속',
+      address: '주소',
+      webUrl: '웹사이트',
+      introduction: '자기소개',
+      profileImageUrl: '프로필 이미지',
+      designTemplate: '디자인',
+      isPublic: '공개 여부'
+    };
+    return map[field] || field;
+  };
+
+  // 🛠️ [추가] 날짜 포맷팅 (YYYY.MM.DD)
+  const formatDate = (isoString: string) => {
+    const date = new Date(isoString);
+    return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+  };
+
+  // 🛠️ [추가] 변경 내용 설명 생성기
+  const getDescription = (item: CardHistoryResponse) => {
+    const field = getFieldNameKR(item.fieldName);
+    
+    if (item.fieldName === 'isPublic') {
+      const toStatus = item.newValue === 'true' ? '공개' : '비공개';
+      return `'${field}'가 '${toStatus}'로 변경되었습니다.`;
+    }
+
+    if (!item.oldValue && item.newValue) {
+      return `'${field}' 정보가 등록되었습니다.`;
+    } else if (item.oldValue && !item.newValue) {
+      return `'${field}' 정보가 삭제되었습니다.`;
+    } else {
+       // 내용이 너무 길면 줄임표 처리 등은 여기서 로직 추가 가능
+       //return `'${field}' 정보가 변경되었습니다.`;
+       // 상세하게 보여주고 싶다면 아래 코드 사용:
+       return `'${field}' 정보가 '${item.oldValue}'에서 '${item.newValue}'(으)로 변경되었습니다.`;
+    }
+  };
 
   useEffect(() => {
     const loadHistory = async () => {
@@ -71,14 +115,19 @@ export function MyCardDetail({
             }
 
             // Alert.alert('Debug', `Fetching history for ID: ${targetCardId}`);
-            const data = await fetchExchangeHistory(token, targetCardId);
-            console.log(`[MyCardDetail] History fetched for card ${targetCardId}:`, data);
+            const [exchangeData, historyData] = await Promise.all([
+                fetchExchangeHistory(token, targetCardId).catch(() => []), // 실패해도 죽지 않게 예외처리
+                fetchCardHistory(token, targetCardId).catch(() => [])      // 실패해도 죽지 않게 예외처리
+            ]);
+            console.log(`[MyCardDetail] History fetched for card ${targetCardId}:`, exchangeData);
             
             // 최신순 정렬 (내림차순)
-            const sortedData = data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const sortedData = exchangeData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
             
             // Alert.alert('Debug', `History Count: ${data.length}`);
-            setHistory(sortedData);
+          setHistory(sortedData);
+          
+          setTimelineHistory(historyData);
         } catch (err: any) {
             console.error('History fetch failed', err);
             Alert.alert('Error', '교환 내역을 불러오는데 실패했습니다: ' + err.message);
@@ -427,34 +476,51 @@ export function MyCardDetail({
                         ))
                     ) : (
                         // 변경 이력 리스트 (타임라인 스타일)
-                        timelineHistory.map((item, index) => (
-                            <View key={index} style={{
-                                flexDirection: 'row',
-                                marginBottom: 20,
-                            }}>
-                                <View style={{ alignItems: 'center', marginRight: 16 }}>
-                                    <View style={{ 
-                                        width: 12, height: 12, borderRadius: 6, 
-                                        backgroundColor: index === 0 ? '#fff' : 'rgba(255,255,255,0.3)',
-                                        borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)'
-                                    }} />
-                                    {index < timelineHistory.length - 1 && (
+                        timelineHistory.length > 0 ? (
+                            timelineHistory.map((item, index) => (
+                                <View key={item.historyId} style={{ // index 대신 historyId 사용 추천
+                                    flexDirection: 'row',
+                                    marginBottom: 20,
+                                }}>
+                                    <View style={{ alignItems: 'center', marginRight: 16 }}>
+                                        {/* 타임라인 점 */}
                                         <View style={{ 
-                                            width: 2, flex: 1, backgroundColor: 'rgba(255,255,255,0.2)',
-                                            marginVertical: 4
+                                            width: 12, height: 12, borderRadius: 6, 
+                                            backgroundColor: index === 0 ? '#fff' : 'rgba(255,255,255,0.3)',
+                                            borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)'
                                         }} />
-                                    )}
+                                        {/* 타임라인 선 */}
+                                        {index < timelineHistory.length - 1 && (
+                                            <View style={{ 
+                                                width: 2, flex: 1, backgroundColor: 'rgba(255,255,255,0.2)',
+                                                marginVertical: 4
+                                            }} />
+                                        )}
+                                    </View>
+                                    <View style={{ flex: 1, paddingBottom: 10 }}>
+                                        {/* 날짜 */}
+                                        <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 4 }}>
+                                            {formatDate(item.createdAt)}
+                                        </Text>
+                                        {/* 설명 (헬퍼 함수 사용) */}
+                                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>
+                                            {getDescription(item)}
+                                        </Text>
+                                        
+                                        {/* (옵션) 상세 변경값 보여주기 - 필요하면 주석 해제 */}
+                                        {/* <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, marginTop: 4 }}>
+                                            {item.oldValue} → {item.newValue}
+                                        </Text> 
+                                        */}
+                                    </View>
                                 </View>
-                                <View style={{ flex: 1, paddingBottom: 10 }}>
-                                    <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 4 }}>
-                                        {item.date}
-                                    </Text>
-                                    <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>
-                                        {item.desc}
-                                    </Text>
-                                </View>
+                            ))
+                        ) : (
+                            // 데이터 없을 때 표시
+                            <View style={{ padding: 20, alignItems: 'center' }}>
+                                <Text style={{ color: 'rgba(255,255,255,0.5)' }}>변경 이력이 없습니다.</Text>
                             </View>
-                        ))
+                        )
                     )}
                   </ScrollView>
                 </View>
