@@ -42,5 +42,6 @@ public class CardHistory {
         this.fieldName = fieldName;
         this.oldValue = oldValue;
         this.newValue = newValue;
+        this.createdAt = LocalDateTime.now();
     }
 }
