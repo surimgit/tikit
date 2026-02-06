@@ -395,7 +395,11 @@ export default function ExchangeFlow({
       )}
 
       {exchangeSession.status === 'completed' && (
-        <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
+        <ExchangeComplete
+          card={exchangeSession.matchedUser || null}
+          onClose={handleExchangeComplete}
+          onContinueExchange={handleCancelExchange}
+        />
       )}
 
       {/* 출입 인증 태깅 모달 */}
