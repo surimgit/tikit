@@ -35,6 +35,7 @@ export const chatApi = {
 
     // 2. 채팅방 생성
     createRoom: async (name: string, myCardId: number) => {
+        const token = await getAccessToken();
         const response = await chatClient.post(`/chat/room`, null, {
             params: { name, myCardId },
         });
