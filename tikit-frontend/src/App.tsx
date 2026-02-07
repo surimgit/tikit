@@ -1,6 +1,6 @@
-// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
+﻿// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
 
-import React, { useReducer, useEffect, useState } from 'react';
+import React, { useReducer, useEffect, useRef, useState } from 'react';
 import { View, StatusBar } from 'react-native';
 // import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -49,12 +49,24 @@ export default function App() {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
   const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
+  const currentViewRef = useRef(state.screen.currentView);
+  const lastExchangeViewAtRef = useRef(0);
+  useEffect(() => {
+    currentViewRef.current = state.screen.currentView;
+    if (state.screen.currentView === 'exchange' || state.screen.currentView === 'nfc_exchange') {
+      lastExchangeViewAtRef.current = Date.now();
+    }
+  }, [state.screen.currentView]);
   
   const handleCardReceived = (card: any): void => {
     // [중요] 교환 화면(exchange)이나 NFC 교환 화면(nfc_exchange)에 있을 때는
     // ExchangeFlow 컴포넌트가 애니메이션 후 직접 이동 처리를 하므로,
     // 여기서 자동으로 이동시키지 않도록 예외 처리함.
-    if (state.screen.currentView === 'exchange' || state.screen.currentView === 'nfc_exchange') {
+    if (
+      currentViewRef.current === 'exchange' ||
+      currentViewRef.current === 'nfc_exchange' ||
+      Date.now() - lastExchangeViewAtRef.current < 3000
+    ) {
       console.log('[App] 교환 진행 중이므로 자동 이동 방지');
       return;
     }
