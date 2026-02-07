@@ -27,6 +27,7 @@ import MapView from '@/screens/map/MapView';
 // 아래는 검증 필요
 import { ChatPage } from '@/screens/social/ChatPage';
 import { ChatDetail } from '@/screens/social/ChatDetail';
+import { InviteUserScreen } from '@/screens/social/InviteUserScreen';
 // 아래는 incoming changes
 import { AccountPage } from '@/components/sidebar/AccountPage';
 import { NoticesPage } from '@/components/sidebar/NoticesPage';
@@ -259,6 +260,28 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     roomName={screen.payload?.roomName || '알 수 없는 사용자'}
                     myCardId={screen.payload?.myCardId || myCards[0]?.cardId || 0}
                     onBack={() => dispatch({ type: 'NAVIGATE', view: 'chat' })}
+                    onInvite={() =>
+                        dispatch({
+                            type: 'NAVIGATE',
+                            view: 'invite_user',
+                            payload: { ...screen.payload },
+                        })
+                    }
+                />
+            );
+
+        case 'invite_user':
+            return (
+                <InviteUserScreen
+                    roomId={screen.payload?.roomId}
+                    myCardId={screen.payload?.myCardId}
+                    onBack={() =>
+                        dispatch({
+                            type: 'NAVIGATE',
+                            view: 'chat_detail',
+                            payload: { ...screen.payload },
+                        })
+                    }
                 />
             );
 
