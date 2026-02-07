@@ -9,6 +9,7 @@ import { appReducer, initialState } from '@/app/state/app.reducer';
 import { useAppHandlers } from '@/app/useAppHandlers';
 import { useNotificationFlow } from '@/app/useNotificationFlow';
 
+
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
@@ -30,12 +31,16 @@ import { appStyles } from '@/styles/components/app.styles';
 // Initialize Kakao SDK
 initializeKakaoSDK('40e324718f1442e99f2637b1388645ae');
 
+// test
+import { NativeModules, Platform } from "react-native";
+
+
 const styles = appStyles;
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const [showSplash, setShowSplash] = useState(true);
-
+  
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useAuth();
   const { myCards, setMyCards, setMainCard, loadMyCards, isLoading: isLoadingMyCards } = useMyCards(isLoggedIn, accessToken);
@@ -44,7 +49,7 @@ export default function App() {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
   const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
-
+  
   const handleCardReceived = (card: any): void => {
     // [중요] 교환 화면(exchange)이나 NFC 교환 화면(nfc_exchange)에 있을 때는
     // ExchangeFlow 컴포넌트가 애니메이션 후 직접 이동 처리를 하므로,
@@ -58,7 +63,7 @@ export default function App() {
     dispatch({ type: 'NAVIGATE', view: 'contacts' });
     dispatch({ type: 'CLOSE_MODAL' });
   };
-
+  
   const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
     isLoggedIn,
     accessToken,
@@ -71,7 +76,7 @@ export default function App() {
       loadMyPasses(accessToken, userInfo.userId);
     },
   });
-
+  
   // Handlers
   const {
     handleScanComplete,
@@ -107,44 +112,48 @@ export default function App() {
     markAsRead,
     markAllAsRead,
   });
-
+  
   const handleCompleteNFCExchange = (): void => {
     dispatch({ type: 'CLOSE_MODAL' });
   };
-
+  
   // Sync login state
   useLoginHandler({ isLoggedIn, state, dispatch });
-
+  
   // Sync logout state
   useLogoutHandler({ isLoggedIn, state, dispatch });
-
+  
+  const Hce = NativeModules.HceModule;
   // App 시작 (로드 완료 시) - useLoginHandler에서 처리하므로 자동 시작 제거
   // useEffect(() => {
-  //     if (!state.screen.hasStarted) {
-  //         dispatch({ type: 'START_APP' });
-  //     }
-  // }, []);
+    //     if (!state.screen.hasStarted) {
+      //         dispatch({ type: 'START_APP' });
+      //     }
+      // }, []);
+      
+      // 로그인 시 출입증 목록 로드
+      useEffect(() => {
+        if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
+        loadMyPasses(accessToken, userInfo.userId);
+      }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
+      
 
-  // 로그인 시 출입증 목록 로드
-  useEffect(() => {
-    if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
-    loadMyPasses(accessToken, userInfo.userId);
-  }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
 
-  // 스플래시 화면 표시
-  if (showSplash) {
-    return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  }
 
-  // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
-  if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
-    return (
-      <View style={styles.container}>
+      // 스플래시 화면 표시
+      if (showSplash) {
+        return <SplashScreen onComplete={() => setShowSplash(false)} />;
+      }
+      
+      // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
+      if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
+        return (
+          <View style={styles.container}>
         <SplashScreen onComplete={() => { }} />
       </View>
     );
   }
-
+  
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
@@ -152,8 +161,8 @@ export default function App() {
       {/* 고정 헤더 */}
       {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && state.screen.currentView !== 'invite_user' && (
         <GlobalHeader
-          key={`header-${activeCardIndex}`} // Force re-render on card swipe
-          currentView={state.screen.currentView}
+        key={`header-${activeCardIndex}`} // Force re-render on card swipe
+        currentView={state.screen.currentView}
           onHamburgerPress={() => setIsHamburgerOpen(true)}
           onNotificationPress={() => {
             dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
@@ -167,7 +176,7 @@ export default function App() {
 
       {/* 메인 콘텐츠 영역 */}
       <View style={styles.mainContent}>
-        <AppScreen
+          <AppScreen
           state={state}
           dispatch={dispatch}
           isLoggedIn={isLoggedIn}
@@ -175,6 +184,7 @@ export default function App() {
           accessToken={accessToken}
           cards={walletCards}
           myCards={myCards}
+          myPasses={myPasses}
           notifications={notifications}
           handleLogin={handleLogin}
           handleNormalLogin={handleNormalLogin}

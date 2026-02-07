@@ -44,6 +44,7 @@ interface AppScreenProps {
     accessToken: string | null;
     cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
     myCards: Partial<MyCardSummary>[];
+    myPasses: any[];
     notifications: any[];
     // Handlers
     handleLogin: () => Promise<boolean>;
@@ -77,6 +78,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     accessToken,
     cards,
     myCards,
+    myPasses,
     notifications,
     handleLogin,
     handleNormalLogin,
@@ -173,6 +175,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return (
                 <ExchangeFlow
                     myCards={myCards}
+                    myPasses={myPasses}
                     onCreateCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
                     onOpenScanner={(myCardId: any) =>
                         dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })
