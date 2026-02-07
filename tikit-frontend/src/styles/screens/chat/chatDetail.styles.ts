@@ -166,6 +166,21 @@ export const chatDetailStyles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
   },
+  systemMessageContainer: {
+    alignItems: 'center',
+    marginVertical: 8,
+    paddingHorizontal: 20,
+  },
+  systemMessageText: {
+    fontSize: 12,
+    color: '#9ca3af',
+    textAlign: 'center',
+    backgroundColor: 'rgba(31, 41, 55, 0.3)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
 });
 
 
