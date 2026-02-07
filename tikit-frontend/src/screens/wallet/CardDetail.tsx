@@ -9,6 +9,7 @@ import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.st
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
 import { IssuePassModal } from '@/components/modals/IssuePassModal';
 import { UserInfo } from '@/hooks/legacy/useAuth';
+import PhoneCallButton from '@/components/PhoneCallButton';
 
 interface CardDetailProps {
   card: BusinessCard;
@@ -202,9 +203,14 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
                     </View>
                     ) : null}
                     {safeCard.phone ? (
-                    <View style={styles.infoRow}>
+                    <View style={[styles.infoRow, { alignItems: 'center' }]}>
                         <Feather name="phone" size={18} color="#FFFFFF" />
-                        <Text style={styles.infoText}>{safeCard.phone}</Text>
+                        {/* 전화번호 텍스트 (클릭 시 통화 연결) */}
+                        <PhoneCallButton 
+                            phoneNumber={safeCard.phone} 
+                            containerStyle={{ flex: 1 }}
+                            textStyle={styles.infoText}
+                        />
                     </View>
                     ) : null}
                     {safeCard.cardAddress ? (
