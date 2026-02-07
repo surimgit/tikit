@@ -151,7 +151,7 @@ export default function App() {
       <StatusBar barStyle="light-content" />
 
       {/* 고정 헤더 */}
-      {state.screen.hasStarted && (
+      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && state.screen.currentView !== 'invite_user' && (
         <GlobalHeader
         key={`header-${activeCardIndex}`} // Force re-render on card swipe
         currentView={state.screen.currentView}
@@ -208,7 +208,7 @@ export default function App() {
         />
       </View>
 
-      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && (
+      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && state.screen.currentView !== 'invite_user' && (
         <BottomNav currentView={state.screen.currentView} onViewChange={handleViewChange} />
       )}
 

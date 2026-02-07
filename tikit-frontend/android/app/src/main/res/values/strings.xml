@@ -3,4 +3,6 @@
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
   <string name="expo_splash_screen_status_bar_translucent" translatable="false">false</string>
   <string name="kakao_app_key">40e324718f1442e99f2637b1388645ae</string>
+  <string name="servicedesc">TIKIT HCE Service</string>
+  <string name="aiddescription">TIKIT Card Exchange</string>
 </resources>
