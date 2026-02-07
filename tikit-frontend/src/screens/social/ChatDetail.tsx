@@ -364,57 +364,63 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                                 </View>
                             )}
 
-                            <View
-                                style={[
-                                    styles.messageRow,
-                                    { alignItems: 'flex-start' },
-                                    msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
-                                ]}
-                            >
-                            {!msg.isMe && (
-                                <View style={[styles.avatar, { opacity: isSameSender ? 0 : 1 }]}>
-                                    <Text style={styles.avatarText}>{msg.senderName.slice(0,1)}</Text>
+                            {msg.type === 'SYSTEM' ? (
+                                <View style={styles.systemMessageContainer}>
+                                    <Text style={styles.systemMessageText}>{msg.content}</Text>
                                 </View>
-                            )}
-
-                            <View style={styles.messageContentContainer}>
-                                {!msg.isMe && !isSameSender && (
-                                    <Text style={styles.senderName}>{msg.senderName}</Text>
+                            ) : (
+                                <View
+                                    style={[
+                                        styles.messageRow,
+                                        { alignItems: 'flex-start' },
+                                        msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
+                                    ]}
+                                >
+                                {!msg.isMe && (
+                                    <View style={[styles.avatar, { opacity: isSameSender ? 0 : 1 }]}>
+                                        <Text style={styles.avatarText}>{msg.senderName.slice(0,1)}</Text>
+                                    </View>
                                 )}
 
-                                <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: msg.isMe ? 'flex-end' : 'flex-start' }}>
-                                    {msg.isMe && (
-                                        <Text style={styles.messageTime}>
-                                            {formatTime(msg.createdAt)}
-                                        </Text>
+                                <View style={styles.messageContentContainer}>
+                                    {!msg.isMe && !isSameSender && (
+                                        <Text style={styles.senderName}>{msg.senderName}</Text>
                                     )}
 
-                                    <View style={[
-                                        styles.messageBubble,
-                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble,
-                                        msg.type === 'IMAGE' && { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0 }
-                                    ]}>
-                                        {msg.type === 'IMAGE' ? (
-                                            <Image 
-                                                source={{ uri: msg.content }} 
-                                                style={styles.imageMessage} 
-                                                resizeMode="cover"
-                                            />
-                                        ) : (
-                                            <Text style={styles.messageText}>
-                                                {msg.content}
+                                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: msg.isMe ? 'flex-end' : 'flex-start' }}>
+                                        {msg.isMe && (
+                                            <Text style={styles.messageTime}>
+                                                {formatTime(msg.createdAt)}
+                                            </Text>
+                                        )}
+
+                                        <View style={[
+                                            styles.messageBubble,
+                                            msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble,
+                                            msg.type === 'IMAGE' && { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0 }
+                                        ]}>
+                                            {msg.type === 'IMAGE' ? (
+                                                <Image 
+                                                    source={{ uri: msg.content }} 
+                                                    style={styles.imageMessage} 
+                                                    resizeMode="cover"
+                                                />
+                                            ) : (
+                                                <Text style={styles.messageText}>
+                                                    {msg.content}
+                                                </Text>
+                                            )}
+                                        </View>
+
+                                        {!msg.isMe && (
+                                            <Text style={styles.messageTime}>
+                                                {formatTime(msg.createdAt)}
                                             </Text>
                                         )}
                                     </View>
-
-                                    {!msg.isMe && (
-                                        <Text style={styles.messageTime}>
-                                            {formatTime(msg.createdAt)}
-                                        </Text>
-                                    )}
                                 </View>
-                            </View>
-                            </View>
+                                </View>
+                            )}
                         </View>
                     );
                 })}
