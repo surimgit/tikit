@@ -37,6 +37,11 @@ public class HceModule extends ReactContextBaseJavaModule {
     public void setLang(String lang) {
         HceService.setLang(ctx(), lang);
     }
+    
+    @ReactMethod
+    public void setTokenData(String token) {
+        HceService.setTokenData(token);
+    }
 
     @ReactMethod
     public void clearAll() {

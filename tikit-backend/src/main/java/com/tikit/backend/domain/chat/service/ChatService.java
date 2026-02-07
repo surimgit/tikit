@@ -375,6 +375,7 @@ public class ChatService {
                 .filter(friendCard -> !currentMemberIds.contains(friendCard.getCardId())) // 이미 방에 있는 사람 제외
                 .map(card -> InviteCandidateDto.builder()
                         .cardId(card.getCardId())
+                        .nickname(card.getNickname())
                         .profileImage(card.getProfileImageUrl())
                         .organization(card.getOrganization())
                         .position(card.getPosition())
@@ -395,5 +396,24 @@ public class ChatService {
     @Transactional
     public List<ChatRoom> findAllRooms(){
         return chatRoomRepository.findAll();
+    }
+
+    /**
+     * 현재 채팅방 참여자 목록 조회
+     */
+    @Transactional(readOnly = true)
+    public List<ChatParticipantDto> getRoomParticipants(Long roomId) {
+        return chatParticipantRepository.findByChatRoomId(roomId).stream()
+                .map(participant -> {
+                    Card card = participant.getCard();
+                    return ChatParticipantDto.builder()
+                            .cardId(card.getCardId())
+                            .nickname(card.getNickname()) // 닉네임 필수!
+                            .profileImage(card.getProfileImageUrl())
+                            .organization(card.getOrganization())
+                            .position(card.getPosition())
+                            .build();
+                })
+                .collect(Collectors.toList());
     }
 }
