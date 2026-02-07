@@ -5,6 +5,5 @@
     <aid-group android:description="@string/aiddescription" android:category="other">
         <aid-filter android:name="F001020304050601"/>
         <aid-filter android:name="F001020304050602"/>
-        <aid-filter android:name="F0010203040506"/>
     </aid-group>
 </host-apdu-service>
