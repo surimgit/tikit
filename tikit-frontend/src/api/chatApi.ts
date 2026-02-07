@@ -109,17 +109,18 @@ export const chatApi = {
         return response.data.data;
     },
 
-    // 7. 유저 초대
+    // 7. 현재 참여자 목록 조회
+    getParticipants: async (roomId: number) => {
+        const response = await chatClient.get(`chat/room/${roomId}/participants`);
+        return response.data.data;
+    },
+
+    // 8. 유저 초대
     inviteUsers: async (roomId: number, myCardId: number, targetCardIds: number[]) => {
         const response = await chatClient.post(`chat/room/${roomId}/invite`, {
             myCardId,
             targetCardIds,
         });
         return response.data;
-    },
-
-    getParticipants: async (roomId: number) => {
-        const response = await chatClient.get(`chat/room/${roomId}/participants`);
-        return response.data.data;
     },
 };
