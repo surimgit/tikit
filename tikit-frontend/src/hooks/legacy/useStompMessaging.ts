@@ -113,7 +113,7 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
                         }
 
                         // 타입별 처리: CARD_UPDATED 또는 CARD_EXCHANGE 시 wallet sync
-                        if (notificationData.type === 'CARD_UPDATED' || notificationData.type === 'CARD_EXCHANGE') {
+                        if (notificationData.type === 'CARD_UPDATED' || notificationData.type === 'CARD_EXCHANGED') {
                             const cardId = notificationData.cardId ? Number(notificationData.cardId) : undefined;
 
                             // 중복 확인
