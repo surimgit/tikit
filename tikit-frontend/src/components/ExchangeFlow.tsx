@@ -18,6 +18,7 @@ import { AccessApproved } from '@/components/BusinessCard/AccessApproved'; // �
 import { AccessPassTagging } from '@/components/BusinessCard/AccessPassTagging'; // 태깅 화면 임포트
 
 import { createExchangeSession } from '@/services/exchange';
+import { getPassDetail } from '@/services/pass';
 import { fetchWalletCardDetail } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
@@ -27,6 +28,7 @@ import { useBiometric } from '@/hooks/legacy/useBiometric'; // 생체 인증 훅
 
 // 수정중 (NFC 교환 관련 타입)
 import { MyCardSummary } from '@/types/mycard'
+import { PassDetailResponse } from '@/types/pass';
 import { UserMeResponse } from '@/types/user'
 
 export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'account' | 'notifications' | 'notices' | 'guide' | 'settings';
@@ -40,6 +42,7 @@ type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'user
 
 interface Props {
   myCards: Partial<MyCardSummary>[];
+  myPasses: Partial<PassDetailResponse>[];
   onCreateCard?: () => void;
   onOpenScanner: (myCardId: number) => void;
   onNavigateNFCExchange: (myCardId: number) => void;
@@ -60,6 +63,7 @@ const styles = appStyles;
 
 export default function ExchangeFlow({
   myCards,
+  myPasses,
   onCreateCard,
   onOpenScanner,
   onNavigateNFCExchange,
@@ -79,6 +83,7 @@ export default function ExchangeFlow({
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(initialActiveIndex);
+  const [activePassIndex, setActivePassIndex] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
@@ -344,6 +349,25 @@ export default function ExchangeFlow({
   const primaryColor = getPrimaryColor(myCards[activeMyCardIndex]?.cardType);
 
   const myToken = deriveMyToken(myCards[activeMyCardIndex]);
+  const getActivePass = () => {
+    if (!myPasses || myPasses.length === 0) return null;
+    return myPasses[activePassIndex] ?? myPasses[0];
+  };
+  const preparePassToken = async (): Promise<string | null> => {
+    if (!accessToken) return null;
+    const pass = getActivePass();
+    if (!pass) return null;
+    const passId = (pass as any).passId ?? (pass as any).id;
+    if (!passId) {
+      return pass.nfcUuid ?? null;
+    }
+    const detail = await getPassDetail(accessToken, Number(passId));
+    if (!isSuccess(detail)) {
+      console.error('[ExchangeFlow] getPassDetail failed:', detail.message, detail);
+      return null;
+    }
+    return detail.data?.nfcUuid ?? null;
+  };
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
@@ -376,6 +400,7 @@ export default function ExchangeFlow({
         ) : (
           <AccessPassCard
             cards={myCards}
+            passes={myPasses}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 요청');
               const success = await authenticate();
@@ -385,6 +410,7 @@ export default function ExchangeFlow({
             }}
             isReady={false}
             onCardClick={(index) => onSelectMyCard(index)}
+            onCardChange={(index) => setActivePassIndex(index)}
           />
         )}
       </View>
@@ -466,6 +492,7 @@ export default function ExchangeFlow({
             setShowAccessSuccess(true);
           }, 300);
         }}
+        preparePassToken={preparePassToken}
       />
 
       {/* 출입 인증 성공 화면 오버레이 */}

@@ -12,6 +12,7 @@
 
 // [출입증] 출입증 상세 조회 응답 (GET /api/v1/pass/{passId})
 export interface PassDetailResponse {
+  passId?: number;         // 출입증 ID
   nfcUuid?: string;        // NFC 태그 UUID
   status?: string;         // 출입증 상태 (예: "ACTIVE", "REVOKED", "EXPIRED")
   startAt?: string;      // 출입증 시작 시간 (ISO 8601 형식)
