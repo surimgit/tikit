@@ -210,7 +210,9 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const formatListTime = (dateStr: string | null) => {
         if (!dateStr) return '';
         try {
-            const inputDate = new Date(dateStr);
+            const targetDateStr = dateStr.endsWith('Z') ? dateStr : dateStr + 'Z';
+
+            const inputDate = new Date(targetDateStr);
             if (isNaN(inputDate.getTime())) return '';
 
             const now = new Date();
@@ -219,12 +221,14 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                             inputDate.getDate() === now.getDate();
 
             if (isToday) {
+                // ChatDetail.tsx와 동일한 옵션 사용
                 return new Intl.DateTimeFormat('ko-KR', {
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: true,
                 }).format(inputDate);
             } else {
+                // 날짜 포맷 (MM월 DD일)
                 return `${inputDate.getMonth() + 1}월 ${inputDate.getDate()}일`;
             }
         } catch (e) {
