@@ -61,9 +61,7 @@ export function InviteUserScreen({ roomId, myCardId, onBack }: InviteUserScreenP
 
         try {
             await chatApi.inviteUsers(roomId, myCardId, Array.from(selectedIds));
-            Alert.alert('성공', '초대가 완료되었습니다.', [
-                { text: '확인', onPress: onBack }
-            ]);
+            onBack();
         } catch (error) {
             console.error('초대 실패:', error);
             Alert.alert('실패', '사용자를 초대하지 못했습니다.');
