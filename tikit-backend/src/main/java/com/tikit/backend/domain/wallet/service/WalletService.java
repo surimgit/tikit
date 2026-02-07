@@ -4,9 +4,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ErrorCode;
+import com.tikit.backend.domain.card.dto.CardHistoryResponse;
 import com.tikit.backend.domain.card.entity.Card;
 import com.tikit.backend.domain.card.repository.CardRepository;
 import com.tikit.backend.domain.card.repository.RelationRepository;
+import com.tikit.backend.domain.card.repository.CardHistoryRepository;
 import com.tikit.backend.domain.wallet.dto.*;
 import com.tikit.backend.domain.wallet.entity.Relation;
 import com.tikit.backend.domain.wallet.entity.RelationStatus;
@@ -40,6 +42,7 @@ public class WalletService {
     private final WalletSyncStateRepository walletSyncStateRepository;
     private final CardRepository cardRepository;
     private final ObjectMapper objectMapper;
+    private final CardHistoryRepository cardHistoryRepository;
 
     /**
      * 최초 전체 동기화
@@ -303,6 +306,32 @@ public class WalletService {
                 .toList();
 
         return new WalletExchangeHistoryResponse(history);
+    }
+
+    /**
+     * 타인 명함 히스토리 조회
+     * - 공개된 명함이면 조회 가능
+     * - 비공개 명함이면 "비공개입니다." 메시지 출력
+     */
+    @Transactional(readOnly = true)
+    public List<CardHistoryResponse> getWalletCardHistory(long userId, long targetCardId) {
+        // 1. 명함 조회
+        Card card = cardRepository.findById(targetCardId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        // 2. 권한 검사 (주인이 아니고 && 비공개라면)
+        boolean isOwner = card.getOwner().getUserId().equals(userId);
+        boolean isPublic = Boolean.TRUE.equals(card.getIsPublic());
+
+        if (!isOwner && !isPublic) {
+            throw new ApiException(ErrorCode.ERR_FORBIDDEN);
+        }
+
+        // 3. 통과되면 히스토리 리턴
+        return cardHistoryRepository.findByCard_CardIdOrderByCreatedAtDesc(targetCardId)
+                .stream()
+                .map(CardHistoryResponse::from)
+                .toList();
     }
 
     private String nowUtc() {

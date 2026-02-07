@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Animated } from 'react-native';
+import { fetchWalletCardHistory } from '@/api/card';
+import { CardHistoryResponse } from '@/types/history';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
 import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.styles';
@@ -7,6 +9,7 @@ import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.st
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
 import { IssuePassModal } from '@/components/modals/IssuePassModal';
 import { UserInfo } from '@/hooks/legacy/useAuth';
+import PhoneCallButton from '@/components/PhoneCallButton';
 
 interface CardDetailProps {
   card: BusinessCard;
@@ -30,6 +33,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
     // 위치 정보 분리: 명함 주소 vs 교환 장소
     cardAddress: rawCard.address || '', // 명함에 기재된 회사/개인 주소
     meetAddress: rawCard.meetPlaceAddr || rawCard.location?.address || '', // 만난 장소
+    isPublic: rawCard.isPublic,
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
@@ -39,17 +43,114 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
   // Admin Pass Modal State
   const [showPassModal, setShowPassModal] = useState(false);
 
-  // 이니셜 가져오기
+  // Flip & History State
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [timelineHistory, setTimelineHistory] = useState<CardHistoryResponse[]>([]);
+  
+  // Animation Values
+  const flipAnim = React.useRef(new Animated.Value(0)).current;
+  const currentVal = React.useRef(0);
+
+  // Load History
+  React.useEffect(() => {
+    const loadHistory = async () => {
+        if (!card.cardId || !accessToken) return;
+
+        if (safeCard.isPublic === false) {
+            return;
+      }
+      
+        try {
+            const historyData = await fetchWalletCardHistory(accessToken, card.cardId);
+            setTimelineHistory(historyData);
+        } catch (err) {
+            console.error('Failed to load card history:', err);
+        }
+    };
+    loadHistory();
+  }, [card.cardId, accessToken]);
+
+  const flipTo = (nextVal: number) => {
+    Animated.spring(flipAnim, {
+      toValue: nextVal,
+      friction: 8,
+      tension: 10,
+      useNativeDriver: true,
+    }).start();
+    currentVal.current = nextVal;
+    
+    // 180도의 홀수 배수일 때 뒤집힌 상태
+    const isBackVisible = (nextVal / 180) % 2 === 1;
+    setIsFlipped(isBackVisible);
+  };
+
+  const frontInterpolate = flipAnim.interpolate({
+    inputRange: [0, 180],
+    outputRange: ['0deg', '180deg'],
+  });
+
+  const backInterpolate = flipAnim.interpolate({
+    inputRange: [0, 180],
+    outputRange: ['180deg', '360deg'],
+  });
+
+  const frontAnimatedStyle = {
+    transform: [{ rotateY: frontInterpolate }],
+  };
+
+  const backAnimatedStyle = {
+    transform: [{ rotateY: backInterpolate }],
+  };
+
+  // Helper Functions
   const getInitials = (name?: string) => {
     if (!name) return '?';
     return name.charAt(0).toUpperCase();
   };
 
-  // 교환 일시 포맷팅
   const formatExchangeDate = (date?: string | Date) => {
     if (!date) return '정보 없음';
     const d = date instanceof Date ? date : new Date(date);
     return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 오후 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+
+  const formatDate = (isoString: string) => {
+    const date = new Date(isoString);
+    return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+  };
+
+  const getFieldNameKR = (field: string) => {
+    const map: Record<string, string> = {
+      nickname: '이름',
+      cardEmail: '이메일',
+      personPhone: '휴대폰 번호',
+      companyPhone: '회사 전화',
+      faxNum: '팩스',
+      position: '직책',
+      organization: '소속',
+      address: '주소',
+      webUrl: '웹사이트',
+      introduction: '자기소개',
+      profileImageUrl: '프로필 이미지',
+      designTemplate: '디자인',
+      isPublic: '공개 여부'
+    };
+    return map[field] || field;
+  };
+
+  const getDescription = (item: CardHistoryResponse) => {
+    const field = getFieldNameKR(item.fieldName);
+    if (item.fieldName === 'isPublic') {
+      const toStatus = item.newValue === 'true' ? '공개' : '비공개';
+      return `'${field}'가 '${toStatus}'로 변경되었습니다.`;
+    }
+    if (!item.oldValue && item.newValue) {
+      return `'${field}' 정보가 등록되었습니다.`;
+    } else if (item.oldValue && !item.newValue) {
+      return `'${field}' 정보가 삭제되었습니다.`;
+    } else {
+       return `'${field}' 정보가 변경되었습니다.`;
+    }
   };
 
   return (
@@ -82,37 +183,107 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
       </View>
 
       <ScrollView style={styles.content}>
-        {/* 메인 카드 */}
-        <View style={styles.mainCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(safeCard.name)}</Text>
-          </View>
-          <Text style={styles.name}>{safeCard.name}</Text>
-          <Text style={styles.position}>{safeCard.position}</Text>
-          <Text style={styles.company}>{safeCard.company}</Text>
+        {/* Flip Container */}
+        <View>
+            {/* Front Side */}
+            <Animated.View style={[styles.mainCard, { backfaceVisibility: 'hidden' }, frontAnimatedStyle]} pointerEvents={isFlipped ? 'none' : 'auto'}>
+                <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{getInitials(safeCard.name)}</Text>
+                </View>
+                <Text style={styles.name}>{safeCard.name}</Text>
+                <Text style={styles.position}>{safeCard.position}</Text>
+                <Text style={styles.company}>{safeCard.company}</Text>
 
-          {/* 연락처 정보 */}
-          <View style={styles.contactInfo}>
-            {safeCard.email ? (
-              <View style={styles.infoRow}>
-                <Feather name="mail" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{safeCard.email}</Text>
-              </View>
-            ) : null}
-            {safeCard.phone ? (
-              <View style={styles.infoRow}>
-                <Feather name="phone" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{safeCard.phone}</Text>
-              </View>
-            ) : null}
-            {safeCard.cardAddress ? (
-              <View style={styles.infoRow}>
-                <Feather name="map-pin" size={18} color="#FFFFFF" />
-                <Text style={styles.infoText}>{safeCard.cardAddress}</Text>
-              </View>
-            ) : null}
-          </View>
+                {/* 연락처 정보 */}
+                <View style={styles.contactInfo}>
+                    {safeCard.email ? (
+                    <View style={styles.infoRow}>
+                        <Feather name="mail" size={18} color="#FFFFFF" />
+                        <Text style={styles.infoText}>{safeCard.email}</Text>
+                    </View>
+                    ) : null}
+                    {safeCard.phone ? (
+                    <View style={[styles.infoRow, { alignItems: 'center' }]}>
+                        <Feather name="phone" size={18} color="#FFFFFF" />
+                        {/* 전화번호 텍스트 (클릭 시 통화 연결) */}
+                        <PhoneCallButton 
+                            phoneNumber={safeCard.phone} 
+                            containerStyle={{ flex: 1 }}
+                            textStyle={styles.infoText}
+                        />
+                    </View>
+                    ) : null}
+                    {safeCard.cardAddress ? (
+                    <View style={styles.infoRow}>
+                        <Feather name="map-pin" size={18} color="#FFFFFF" />
+                        <Text style={styles.infoText}>{safeCard.cardAddress}</Text>
+                    </View>
+                    ) : null}
+                </View>
+            </Animated.View>
+
+            {/* Back Side (History) */}
+            <Animated.View style={[
+                styles.mainCard, 
+                { 
+                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                    backfaceVisibility: 'hidden', 
+                    paddingVertical: 16,
+                    paddingHorizontal: 20,
+                    alignItems: 'stretch' // 기존 center에서 변경
+                }, 
+                backAnimatedStyle
+            ]} pointerEvents={isFlipped ? 'auto' : 'none'}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>변경 이력</Text>
+                    <TouchableOpacity onPress={() => flipTo(currentVal.current + 180)}>
+                        <Feather name="rotate-ccw" size={20} color="#fff" />
+                    </TouchableOpacity>
+                </View>
+
+                 {safeCard.isPublic === false ? (
+                    // 🔒 비공개 화면
+                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 20 }}>
+                        <Feather name="lock" size={40} color="rgba(255,255,255,0.3)" style={{ marginBottom: 12 }} />
+                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, fontWeight: '600' }}>
+                            비공개 정보입니다.
+                        </Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 4 }}>
+                            상대방이 이력을 공개하지 않았습니다.
+                        </Text>
+                    </View>
+                 ) : (
+                    // 📜 공개 화면 (기존 리스트)
+                    <ScrollView style={{ flex: 1 }} nestedScrollEnabled={true}>
+                        {timelineHistory.length > 0 ? (
+                            timelineHistory.map((item, index) => (
+                                <View key={item.historyId} style={{ flexDirection: 'row', marginBottom: 16 }}>
+                                    <View style={{ alignItems: 'center', marginRight: 12 }}>
+                                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: index === 0 ? '#fff' : 'rgba(255,255,255,0.3)' }} />
+                                        {index < timelineHistory.length - 1 && <View style={{ width: 1, flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 4 }} />}
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', marginBottom: 2 }}>{formatDate(item.createdAt)}</Text>
+                                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, lineHeight: 18 }}>{getDescription(item)}</Text>
+                                    </View>
+                                </View>
+                            ))
+                        ) : (
+                            <Text style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginTop: 20 }}>변경 이력이 없습니다.</Text>
+                        )}
+                    </ScrollView>
+                 )}
+            </Animated.View>
         </View>
+
+        {/* Action Button to Flip */}
+        <TouchableOpacity 
+            style={[styles.section, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 }]} 
+            onPress={() => flipTo(currentVal.current + 180)}
+        >
+            <Feather name="clock" size={18} color="#A78BFA" style={{ marginRight: 8 }} />
+            <Text style={{ color: '#A78BFA', fontWeight: '600' }}>변경 이력 보기</Text>
+        </TouchableOpacity>
 
         {/* 교환 정보 */}
         <View style={styles.section}>

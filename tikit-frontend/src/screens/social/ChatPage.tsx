@@ -173,8 +173,35 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
 
     const handleCreateChat = async (selectedIds: number[], names: string[]) => {
         if (!myCardId) return;
-        setModalVisible(false); // 모달 닫기
-        // ... (생략) ...
+
+        try {
+            const roomName = names.join(', ');
+
+            console.log(`[ChatPage] 1. 방 생성 시도: ${roomName}`);
+
+            const newRoom = await chatApi.createRoom(roomName, myCardId);
+            
+            if (!newRoom || !newRoom.roomId) {
+                throw new Error('방 생성 후 ID를 받지 못했습니다.');
+            }
+            
+            console.log(`[ChatPage] 2. 방 생성 완료 (ID: ${newRoom.roomId}), 초대 시작...`);
+
+            if (selectedIds.length > 0) {
+                await chatApi.inviteUsers(newRoom.roomId, myCardId, selectedIds);
+                console.log('[ChatPage] 3. 유저 초대 완료');
+            }
+
+            // 마무리
+            setModalVisible(false);
+            fetchRooms(); // 목록 갱신
+            
+            onSelectRoom(newRoom.roomId, newRoom.name);
+
+        } catch (error) {
+            console.error('[ChatPage] 방 생성/초대 실패:', error);
+            Alert.alert('오류', '채팅방 생성 중 문제가 발생했습니다.');
+        }
     };
     
     // 시간 포맷함수 (ChatList용)
@@ -183,7 +210,9 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const formatListTime = (dateStr: string | null) => {
         if (!dateStr) return '';
         try {
-            const inputDate = new Date(dateStr);
+            const targetDateStr = dateStr.endsWith('Z') ? dateStr : dateStr + 'Z';
+
+            const inputDate = new Date(targetDateStr);
             if (isNaN(inputDate.getTime())) return '';
 
             const now = new Date();
@@ -192,12 +221,14 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                             inputDate.getDate() === now.getDate();
 
             if (isToday) {
+                // ChatDetail.tsx와 동일한 옵션 사용
                 return new Intl.DateTimeFormat('ko-KR', {
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: true,
                 }).format(inputDate);
             } else {
+                // 날짜 포맷 (MM월 DD일)
                 return `${inputDate.getMonth() + 1}월 ${inputDate.getDate()}일`;
             }
         } catch (e) {
