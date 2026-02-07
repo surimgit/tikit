@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, SafeAreaView, NativeModules } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
@@ -242,8 +242,17 @@ export function NFCExchange({
       setStatus('hce');
       // HCE Logic (Android only usually)
       if (Platform.OS === 'android') {
-        // 실제 HCE 모듈이 있다면 여기서 활성화
-        // NativeModules.HceModule.setTokenData(myToken)... 
+        try {
+          // 실제 HCE 모듈 활성화 (토큰 설정)
+          if (NativeModules.HceModule) {
+            NativeModules.HceModule.setTokenData(myToken);
+            console.log('[NFCExchange] HCE Token Set:', myToken);
+          } else {
+            console.warn('[NFCExchange] HceModule not found in NativeModules');
+          }
+        } catch (e) {
+          console.error('[NFCExchange] Failed to set HCE token:', e);
+        }
       }
     }
   };
