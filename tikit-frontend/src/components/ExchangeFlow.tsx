@@ -96,12 +96,51 @@ export default function ExchangeFlow({
   const { authenticate } = useBiometric();
 
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-  // STOMP 연결 상태 모니터링
+  // STOMP 연결 상태 모니터링 및 실시간 알림 수신
   const { isConnected: isStompConnected } = useStompMessaging(
-    () => { }, // setCards 더미 함수
+    () => { }, // setCards 더미 함수 (여기선 전체 목록 갱신 불필요)
     {
       isLoggedIn: !!accessToken,
       accessToken: accessToken,
+      onNotificationReceived: async (notification) => {
+        // [중요] 대기자(HCE) 모드일 때, 교환 성공 알림을 받으면 성공 처리
+        if (exchangeSession.status === 'ready' &&
+           (notification.type === 'CARD_EXCHANGED' || notification.type === 'CARD_UPDATED')) {
+          
+          console.log('[ExchangeFlow] 📩 교환 성공 알림 수신:', notification);
+          
+          // relatedUrl에서 cardId 추출 (예: "EXCHANGE:123")
+          // 또는 데이터 필드가 있다면 거기서 추출 (현재 구조상 notification 객체에 데이터가 포함될 수 있음)
+          let targetCardId: number | null = null;
+          
+          if (notification.relatedUrl) {
+            const match = notification.relatedUrl.match(/EXCHANGE:(\d+)/);
+            if (match && match[1]) {
+              targetCardId = parseInt(match[1], 10);
+            }
+          }
+
+          if (targetCardId) {
+            console.log(`[ExchangeFlow] 🆔 교환된 카드 ID 추출 성공: ${targetCardId}`);
+            try {
+              const cardDetailResponse = await fetchWalletCardDetail(accessToken!, targetCardId);
+              if (isSuccess(cardDetailResponse)) {
+                console.log('[ExchangeFlow] 🎉 명함 상세 정보 조회 성공 -> 애니메이션 시작');
+                setExchangeSession({
+                  status: 'success',
+                  matchedUser: cardDetailResponse.data as any
+                });
+              } else {
+                 console.warn('[ExchangeFlow] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
+              }
+            } catch (error) {
+              console.error('[ExchangeFlow] ❌ 명함 상세 조회 중 오류:', error);
+            }
+          } else {
+            console.warn('[ExchangeFlow] ⚠️ 알림에서 카드 ID를 추출할 수 없습니다:', notification);
+          }
+        }
+      }
     }
   );
 
