@@ -9,6 +9,8 @@ import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.st
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
 import { IssuePassModal } from '@/components/modals/IssuePassModal';
 import { UserInfo } from '@/hooks/legacy/useAuth';
+import { LinearGradient } from 'expo-linear-gradient';
+import { getCardDesign } from '@/utils/cardDesign';
 import PhoneCallButton from '@/components/PhoneCallButton';
 
 interface CardDetailProps {
@@ -31,12 +33,15 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
     phone: rawCard.phone || rawCard.personPhone || '',
     notes: rawCard.notes || rawCard.memo || '',
     // 위치 정보 분리: 명함 주소 vs 교환 장소
-    cardAddress: rawCard.address || '', // 명함에 기재된 회사/개인 주소
-    meetAddress: rawCard.meetPlaceAddr || rawCard.location?.address || '', // 만난 장소
+    cardAddress: rawCard.address || '', 
+    meetAddress: rawCard.meetPlaceAddr || rawCard.location?.address || '', 
     isPublic: rawCard.isPublic,
+    designTemplate: rawCard.designTemplate || rawCard.design || 'work', // 디자인 템플릿 추가
+    cardType: rawCard.cardType || 'work'
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
+  const [isEditingMemo, setIsEditingMemo] = useState(false);
   const [showPlaceModal, setShowPlaceModal] = useState(false);
   const [placeData, setPlaceData] = useState<{ name: string; address: string; lat: number; lng: number } | null>(null);
 
@@ -153,126 +158,120 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
     }
   };
 
+  // 디자인 적용
+  const design = getCardDesign(safeCard.designTemplate || safeCard.cardType);
+  const gradientColors = design.gradient || [design.bg, design.bg];
+
   return (
     <View style={styles.container}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Feather name="arrow-left" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.title}></Text>
-        <TouchableOpacity
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          onPress={() => {
-            if (onUpdate) {
-              onUpdate({
-                ...card,
-                notes: memo,
-                // @ts-ignore: 타입 호환성 문제 임시 해결
-                meetLat: placeData?.lat,
-                meetLng: placeData?.lng,
-                meetPlaceAddr: placeData?.address,
-                location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : (card as any).location
-              });
-              Alert.alert('저장 완료', '명함 정보가 성공적으로 저장되었습니다.');
-            }
-          }}
-        >
-          <Feather name="check" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView style={styles.content}>
+      <ScrollView 
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 24, paddingBottom: 100 }}
+      >
         {/* Flip Container */}
-        <View>
+        <View style={styles.flipCardContainer}>
             {/* Front Side */}
-            <Animated.View style={[styles.mainCard, { backfaceVisibility: 'hidden' }, frontAnimatedStyle]} pointerEvents={isFlipped ? 'none' : 'auto'}>
-                <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{getInitials(safeCard.name)}</Text>
-                </View>
-                <Text style={styles.name}>{safeCard.name}</Text>
-                <Text style={styles.position}>{safeCard.position}</Text>
-                <Text style={styles.company}>{safeCard.company}</Text>
+            <Animated.View style={[styles.flipCard, styles.flipCardFront, frontAnimatedStyle]} pointerEvents={isFlipped ? 'none' : 'auto'}>
+                <LinearGradient
+                  colors={gradientColors}
+                  style={styles.card}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                    {/* 상단 로고 */}
+                    <View style={{ position: 'absolute', top: 24, right: 24, alignItems: 'flex-end', opacity: 0.9 }}>
+                        <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: 1.5 }}>TIKIT</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '500', letterSpacing: 0.5 }}>Smart Card</Text>
+                    </View>
 
-                {/* 연락처 정보 */}
-                <View style={styles.contactInfo}>
-                    {safeCard.email ? (
-                    <View style={styles.infoRow}>
-                        <Feather name="mail" size={18} color="#FFFFFF" />
-                        <Text style={styles.infoText}>{safeCard.email}</Text>
+                    {/* 명함 정보 */}
+                    <View style={styles.cardInfo}>
+                        <Text style={styles.cardName}>{safeCard.name}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                            <Text style={[styles.cardPosition, { marginBottom: 0, marginRight: 8 }]}>{safeCard.position}</Text>
+                            <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.4)', marginRight: 8 }} />
+                            <Text style={[styles.cardCompany, { marginBottom: 0 }]}>{safeCard.company}</Text>
+                        </View>
+
+                        {/* 상세 정보 (카드 내부) */}
+                        <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' }}>
+                            {safeCard.phone ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                    <Feather name="smartphone" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                    {/* PhoneCallButton style needs adaptation or replace with Text + Touchable */}
+                                    <PhoneCallButton 
+                                        phoneNumber={safeCard.phone} 
+                                        containerStyle={{}}
+                                        textStyle={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}
+                                    />
+                                </View>
+                            ) : null}
+                            
+                            {safeCard.cardAddress ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                    <Feather name="map-pin" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                    <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{safeCard.cardAddress}</Text>
+                                </View>
+                            ) : null}
+
+                            {safeCard.email ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Feather name="mail" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                    <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{safeCard.email}</Text>
+                                </View>
+                            ) : null}
+                        </View>
                     </View>
-                    ) : null}
-                    {safeCard.phone ? (
-                    <View style={[styles.infoRow, { alignItems: 'center' }]}>
-                        <Feather name="phone" size={18} color="#FFFFFF" />
-                        {/* 전화번호 텍스트 (클릭 시 통화 연결) */}
-                        <PhoneCallButton 
-                            phoneNumber={safeCard.phone} 
-                            containerStyle={{ flex: 1 }}
-                            textStyle={styles.infoText}
-                        />
-                    </View>
-                    ) : null}
-                    {safeCard.cardAddress ? (
-                    <View style={styles.infoRow}>
-                        <Feather name="map-pin" size={18} color="#FFFFFF" />
-                        <Text style={styles.infoText}>{safeCard.cardAddress}</Text>
-                    </View>
-                    ) : null}
-                </View>
+                </LinearGradient>
             </Animated.View>
 
             {/* Back Side (History) */}
             <Animated.View style={[
-                styles.mainCard, 
-                { 
-                    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                    backfaceVisibility: 'hidden', 
-                    paddingVertical: 16,
-                    paddingHorizontal: 20,
-                    alignItems: 'stretch' // 기존 center에서 변경
-                }, 
+                styles.flipCard, 
+                styles.flipCardBack,
                 backAnimatedStyle
             ]} pointerEvents={isFlipped ? 'auto' : 'none'}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                    <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>변경 이력</Text>
-                    <TouchableOpacity onPress={() => flipTo(currentVal.current + 180)}>
-                        <Feather name="rotate-ccw" size={20} color="#fff" />
-                    </TouchableOpacity>
-                </View>
+                 <LinearGradient
+                  colors={gradientColors}
+                  style={[styles.card, { padding: 0 }]} 
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.1)' }}>
+                        <View style={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>변경 이력</Text>
+                            <TouchableOpacity onPress={() => flipTo(currentVal.current + 180)}>
+                                <Feather name="rotate-ccw" size={20} color="#fff" />
+                            </TouchableOpacity>
+                        </View>
 
-                 {safeCard.isPublic === false ? (
-                    // 🔒 비공개 화면
-                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 20 }}>
-                        <Feather name="lock" size={40} color="rgba(255,255,255,0.3)" style={{ marginBottom: 12 }} />
-                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, fontWeight: '600' }}>
-                            비공개 정보입니다.
-                        </Text>
-                        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, marginTop: 4 }}>
-                            상대방이 이력을 공개하지 않았습니다.
-                        </Text>
-                    </View>
-                 ) : (
-                    // 📜 공개 화면 (기존 리스트)
-                    <ScrollView style={{ flex: 1 }} nestedScrollEnabled={true}>
-                        {timelineHistory.length > 0 ? (
-                            timelineHistory.map((item, index) => (
-                                <View key={item.historyId} style={{ flexDirection: 'row', marginBottom: 16 }}>
-                                    <View style={{ alignItems: 'center', marginRight: 12 }}>
-                                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: index === 0 ? '#fff' : 'rgba(255,255,255,0.3)' }} />
-                                        {index < timelineHistory.length - 1 && <View style={{ width: 1, flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 4 }} />}
-                                    </View>
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700', marginBottom: 2 }}>{formatDate(item.createdAt)}</Text>
-                                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, lineHeight: 18 }}>{getDescription(item)}</Text>
-                                    </View>
-                                </View>
-                            ))
+                        {safeCard.isPublic === false ? (
+                             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 20 }}>
+                                 <Feather name="lock" size={40} color="rgba(255,255,255,0.3)" style={{ marginBottom: 12 }} />
+                                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, fontWeight: '600' }}>비공개 정보입니다.</Text>
+                             </View>
                         ) : (
-                            <Text style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginTop: 20 }}>변경 이력이 없습니다.</Text>
+                             <ScrollView style={{ flex: 1, paddingHorizontal: 24 }} nestedScrollEnabled={true}>
+                                 {timelineHistory.length > 0 ? (
+                                     timelineHistory.map((item, index) => (
+                                         <View key={item.historyId} style={{ flexDirection: 'row', marginBottom: 20 }}>
+                                             <View style={{ alignItems: 'center', marginRight: 16 }}>
+                                                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: index === 0 ? '#fff' : 'rgba(255,255,255,0.3)', borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' }} />
+                                                 {index < timelineHistory.length - 1 && <View style={{ width: 2, flex: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 4 }} />}
+                                             </View>
+                                             <View style={{ flex: 1, paddingBottom: 10 }}>
+                                                 <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 4 }}>{formatDate(item.createdAt)}</Text>
+                                                 <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14, lineHeight: 20 }}>{getDescription(item)}</Text>
+                                             </View>
+                                         </View>
+                                     ))
+                                 ) : (
+                                     <Text style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center', marginTop: 20 }}>변경 이력이 없습니다.</Text>
+                                 )}
+                             </ScrollView>
                         )}
-                    </ScrollView>
-                 )}
+                    </View>
+                 </LinearGradient>
             </Animated.View>
         </View>
 
@@ -312,20 +311,65 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
           <View style={styles.sectionHeader}>
             <Feather name="message-square" size={18} color="#FFFFFF" />
             <Text style={styles.sectionTitle}>메모</Text>
+            {!isEditingMemo && (
+                <TouchableOpacity onPress={() => setIsEditingMemo(true)} style={{ padding: 4 }}>
+                    <Feather name="edit-2" size={16} color="#A78BFA" />
+                </TouchableOpacity>
+            )}
           </View>
-          <TextInput
-            style={styles.memoInput}
-            placeholder="메모를 추가하세요"
-            placeholderTextColor="#6B7280"
-            value={memo}
-            onChangeText={setMemo}
-            multiline
-          />
+          
+          {isEditingMemo ? (
+              <View>
+                  <TextInput
+                    style={styles.memoInput}
+                    placeholder="메모를 추가하세요"
+                    placeholderTextColor="#6B7280"
+                    value={memo}
+                    onChangeText={setMemo}
+                    multiline
+                  />
+                  <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 12, gap: 12 }}>
+                      <TouchableOpacity 
+                        onPress={() => {
+                            setMemo(safeCard.notes || ''); // 취소 시 원래 값 복구
+                            setIsEditingMemo(false);
+                        }}
+                        style={{ paddingVertical: 8, paddingHorizontal: 12 }}
+                      >
+                          <Text style={{ color: '#9CA3AF', fontSize: 14 }}>취소</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        onPress={() => {
+                            if (onUpdate) {
+                                onUpdate({
+                                    ...card, // spread original card
+                                    notes: memo,
+                                    // Handle location updates if any placeData exists
+                                    meetLat: placeData?.lat ?? (card as any).meetLat,
+                                    meetLng: placeData?.lng ?? (card as any).meetLng,
+                                    meetPlaceAddr: placeData?.address ?? (card as any).meetPlaceAddr,
+                                    location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : (card as any).location
+                                });
+                                Alert.alert('알림', '메모가 저장되었습니다.');
+                                setIsEditingMemo(false);
+                            }
+                        }}
+                        style={{ backgroundColor: '#7C3AED', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 8 }}
+                      >
+                          <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 14 }}>저장</Text>
+                      </TouchableOpacity>
+                  </View>
+              </View>
+          ) : (
+              <TouchableOpacity onPress={() => setIsEditingMemo(true)} style={{ minHeight: 40, justifyContent: 'center' }}>
+                  <Text style={{ color: memo ? '#FFFFFF' : '#6B7280', fontSize: 14, lineHeight: 20 }}>
+                      {memo || '메모가 없습니다. 탭하여 작성하세요.'}
+                  </Text>
+              </TouchableOpacity>
+          )}
         </View>
 
-        {/* 명함 정보 수정하기 버튼 제거됨 */}
         <View style={styles.buttonContainer}>
-          {/* [Demo Mode] 항상 노출 - 임시 출입증 발급 (Full Width) */}
           {accessToken && (
             <TouchableOpacity
               style={[
@@ -356,7 +400,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
           visible={showPassModal}
           onClose={() => setShowPassModal(false)}
           targetUserName={safeCard.name}
-          targetUserId={undefined} // Backend does not support userId yet, will rely on manual input in modal
+          targetUserId={undefined} 
           targetCardId={card.cardId}
           accessToken={accessToken}
         />

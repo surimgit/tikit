@@ -245,6 +245,7 @@ export default function ExchangeFlow({
       console.log('[Exchange] ✅ 명함 조회 완료:', cardDetailResponse.data);
 
       // 성공 애니메이션 표시
+      console.log('[Exchange] 🎉 교환 성공! 애니메이션 시작 (status -> success)');
       setExchangeSession({
         status: 'success',
         matchedUser: cardDetailResponse.data as any // WalletCardDetailResponse → MyCardSummary 호환
