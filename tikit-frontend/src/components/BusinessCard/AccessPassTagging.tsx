@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Modal, Dimensions } from 'react-native';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { View, Text, TouchableOpacity, Modal, Dimensions, NativeModules, Platform } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import Animated, {
     useSharedValue,
@@ -13,6 +13,7 @@ import Animated, {
     FadeIn,
 } from 'react-native-reanimated';
 import { accessPassTaggingStyles as styles } from '@/styles/components/BusinessCard/accessPassTagging.styles';
+import { getPassDetail } from '@/services/pass';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -21,7 +22,12 @@ interface AccessPassTaggingProps {
     onCancel: () => void;
     onSuccess: () => void;
     themeColor?: string;
+    passToken?: string | null;
+    preparePassToken?: () => Promise<string | null | undefined>;
+    clearPassToken?: () => Promise<void> | void;
 }
+
+
 
 // Sparkle Component (Cloned from NFCExchange)
 const Sparkle = ({ delay, color }: { delay: number; color: string }) => {
@@ -103,13 +109,25 @@ const Ripple = ({ delay, color }: { delay: number; color: string }) => {
     return <Animated.View style={[styles.ring, animatedStyle]} />;
 };
 
-export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '#10b981' }: AccessPassTaggingProps) {
+export function AccessPassTagging({
+    visible,
+    onCancel,
+    onSuccess,
+    themeColor = '#10b981',
+    passToken,
+    preparePassToken,
+    clearPassToken,
+}: AccessPassTaggingProps) {
     const [dots, setDots] = useState('');
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [prepError, setPrepError] = useState<string | null>(null);
+    const [hasSetToken, setHasSetToken] = useState(false);
 
     // Animation values
     const phoneRotate = useSharedValue(0);
     const phoneScale = useSharedValue(1);
 
+    
     useEffect(() => {
         if (visible) {
             const interval = setInterval(() => {
@@ -132,12 +150,84 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
         }
     }, [visible]);
 
+    useEffect(() => {
+        let isActive = true;
+        const prepare = async () => {
+            if (!visible) return;
+            setIsPreparing(true);
+            setPrepError(null);
+            try {
+                let token: string | null | undefined = passToken ?? undefined;
+                
+                if (!token && preparePassToken) {
+                    token = await preparePassToken();
+                }
+                if (token && Platform.OS === 'android') {
+                    const hce = NativeModules.HceModule;
+                    if (hce?.setPassToken) {
+                        await hce.setPassToken(token);
+                        if (isActive) {
+                            setHasSetToken(true);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('[AccessPassTagging] prepare pass token failed', e);
+                if (isActive) {
+                    setPrepError('Failed to prepare access pass. Please try again.');
+                }
+            } finally {
+                if (isActive) {
+                    setIsPreparing(false);
+                }
+            }
+        };
+        prepare();
+        return () => {
+            isActive = false;
+        };
+    }, [visible, passToken, preparePassToken]);
+
+    const clearToken = useCallback(async () => {
+        if (clearPassToken) {
+            await clearPassToken();
+            return;
+        }
+        if (hasSetToken && Platform.OS === 'android') {
+            const hce = NativeModules.HceModule;
+            if (hce?.setPassToken) {
+                await hce.setPassToken('');
+            }
+        }
+    }, [clearPassToken, hasSetToken]);
+
+    const handleSuccess = useCallback(async () => {
+            await clearToken();
+            onSuccess();
+        }, [clearToken, onSuccess]);
+
+        const handleCancel = useCallback(async () => {
+    await clearToken();
+    onCancel();
+    }, [clearToken, onCancel]);
+
+    useEffect(() => {
+    if (!visible) {
+        // 모달이 내려간 순간에도 안전하게 한번 더 클리어
+        clearToken();
+        setHasSetToken(false);
+    }
+    }, [visible, clearToken]);
+
+
     const phoneAnimatedStyle = useAnimatedStyle(() => ({
         transform: [
             { scale: phoneScale.value },
             { rotate: `${phoneRotate.value}deg` },
         ],
     }));
+
+
 
     if (!visible) return null;
 
@@ -161,11 +251,14 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
                                     color={themeLightColor}
                                 />
                                 <Text style={[styles.statusTitle, { color: themeLightColor }]}>
-                                    단말기 태깅 중{dots}
+                                    {isPreparing ? 'Preparing access pass' : 'Tagging in progress'}
+                                    {dots}
                                 </Text>
                             </View>
                             <Text style={styles.subtitle}>
-                                휴대폰 뒷면을 단말기에 가까이 대주세요
+                                {isPreparing
+                                    ? 'Please wait while we prepare your pass.'
+                                    : 'Hold your device near the reader.'}
                             </Text>
                         </Animated.View>
                     </View>
@@ -208,12 +301,18 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
 
                             {/* Simulation Button (Styled like "Matching...") */}
                             <TouchableOpacity
-                                onPress={onSuccess}
-                                style={[styles.roleButton, { backgroundColor: themeColor }]}
+                                onPress={handleSuccess}
+                                disabled={isPreparing || !!prepError}
+                                style={[
+                                    styles.roleButton,
+                                    { backgroundColor: themeColor, opacity: isPreparing || !!prepError ? 0.6 : 1 }
+                                ]}
                             >
                                 <View style={styles.basicButton}>
                                     <Ionicons name="flash" size={18} color="white" />
-                                    <Text style={styles.buttonText}>태깅 시뮬레이션</Text>
+                                    <Text style={styles.buttonText}>
+                                        {isPreparing ? 'Preparing...' : 'Simulate Tagging'}
+                                    </Text>
                                 </View>
                             </TouchableOpacity>
 
@@ -221,6 +320,10 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
                             <TouchableOpacity onPress={onCancel} style={{ marginTop: 8 }}>
                                 <Text style={styles.subButtonText}>닫기</Text>
                             </TouchableOpacity>
+
+                            {prepError && (
+                                <Text style={[styles.subButtonText, { color: '#EF4444' }]}>{prepError}</Text>
+                            )}
                         </Animated.View>
                     </View>
 
