@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, Modal } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -110,38 +110,40 @@ export function SuccessAnimation({ onComplete }: SuccessAnimationProps) {
   })), []);
 
   return (
-    <Animated.View exiting={FadeOut} style={styles.container}>
-      {/* Background Particles layer */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {particles.map(p => <Particle key={p.key} delay={p.delay} />)}
-      </View>
+    <Modal transparent visible animationType="fade">
+        <Animated.View exiting={FadeOut} style={styles.container}>
+        {/* Background Particles layer */}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {particles.map(p => <Particle key={p.key} delay={p.delay} />)}
+        </View>
 
-      <View style={styles.content}>
-        {/* Icon Wrapper */}
-        <Animated.View style={[styles.iconWrapper, iconStyle]}>
-          {/* Glow Effect */}
-          <Animated.View style={[styles.glow, glowStyle]} />
+        <View style={styles.content}>
+            {/* Icon Wrapper */}
+            <Animated.View style={[styles.iconWrapper, iconStyle]}>
+            {/* Glow Effect */}
+            <Animated.View style={[styles.glow, glowStyle]} />
 
-          {/* Circle & Icon */}
-          <View style={styles.circle}>
-            <Feather name="check" size={64} color="white" />
-          </View>
+            {/* Circle & Icon */}
+            <View style={styles.circle}>
+                <Feather name="check" size={64} color="white" />
+            </View>
+            </Animated.View>
+
+            {/* Text Content */}
+            <Animated.View style={textStyle}>
+            <Text style={[styles.title, { letterSpacing: 0 }]}>Exchange Completed</Text>
+            <Text style={styles.subtitle}>명함 교환이 완료되었습니다</Text>
+            </Animated.View>
+        </View>
+
+        {/* Bottom Dots Indicator */}
+        <View style={styles.indicatorContainer}>
+            {[0, 1, 2].map((i) => (
+            <LoadingDot key={i} index={i} />
+            ))}
+        </View>
         </Animated.View>
-
-        {/* Text Content */}
-        <Animated.View style={textStyle}>
-          <Text style={[styles.title, { letterSpacing: 0 }]}>Exchange Completed</Text>
-          <Text style={styles.subtitle}>명함 교환이 완료되었습니다</Text>
-        </Animated.View>
-      </View>
-
-      {/* Bottom Dots Indicator */}
-      <View style={styles.indicatorContainer}>
-        {[0, 1, 2].map((i) => (
-          <LoadingDot key={i} index={i} />
-        ))}
-      </View>
-    </Animated.View>
+    </Modal>
   );
 }
 

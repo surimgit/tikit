@@ -42,7 +42,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
     
     // 사이드 메뉴 상태 및 애니메이션 값
     const [isSideMenuVisible, setIsSideMenuVisible] = useState(false);
-    const [participants, setParticipants] = useState<{name: string, id?: number}[]>([]);
+    const [participants, setParticipants] = useState<{name: string, id?: number, profileImage?: string, organization?: string, position?: string}[]>([]);
     
     // 애니메이션 값 (슬라이드: 화면 너비만큼 오른쪽에서 시작, 페이드: 0에서 시작)
     const slideAnim = useRef(new Animated.Value(width)).current;
@@ -117,22 +117,34 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
         loadMessages();
     }, [loadMessages]);
 
-    // 참여자 목록 추출 (메시지 기반)
-    // * 추후 chatApi.getParticipants(roomId) 같은 API가 있다면 그걸로 대체하세요.
-    useEffect(() => {
-        if (messages.length > 0) {
-            const uniqueUsers = new Map();
-            // 나 자신 추가 (필요 시)
-            // uniqueUsers.set(myCardId, { name: '나', id: myCardId });
-
-            messages.forEach(msg => {
-                if (msg.senderName && !msg.type?.includes('SYSTEM')) {
-                    uniqueUsers.set(msg.senderName, { name: msg.senderName, id: msg.senderId });
-                }
-            });
-            setParticipants(Array.from(uniqueUsers.values()));
+    // 참여자 목록 추출
+    const loadParticipants = async () => {
+        try {
+            const data = await chatApi.getParticipants(roomId);
+            // 데이터 매핑 (백엔드 DTO -> 프론트 State)
+            const mapped = data.map((p: any) => ({
+                id: p.cardId,
+                name: p.nickname || '이름 없음', 
+                profileImage: p.profileImage,
+                organization: p.organization,
+                position: p.position
+            }));
+            setParticipants(mapped);
+        } catch (error) {
+            console.error('참여자 조회 실패:', error);
         }
-    }, [messages]);
+    };
+
+    // 화면 켜질 때 & 사이드 메뉴 열 때 갱신 (API 사용)
+    useEffect(() => {
+        if (isSideMenuVisible) {
+            loadParticipants();
+        }
+    }, [isSideMenuVisible]);
+
+    useEffect(() => {
+        loadParticipants();
+    }, [roomId]);
 
     // 소켓 연결
     useEffect(() => {
@@ -478,9 +490,16 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                             {participants.map((p, idx) => (
                                 <View key={idx} style={localStyles.participantItem}>
                                     <View style={localStyles.participantAvatar}>
-                                        <Text style={localStyles.participantAvatarText}>{p.name.slice(0, 1)}</Text>
+                                        <Text style={localStyles.participantAvatarText}>{p.name?.charAt(0)}</Text>
                                     </View>
-                                    <Text style={localStyles.participantName}>{p.name}</Text>
+                                    <View>
+                                        <Text style={localStyles.participantName}>{p.name}</Text>
+                                        {(p.organization || p.position) && (
+                                            <Text style={localStyles.participantSubInfo}>
+                                                {p.organization} {p.position && `| ${p.position}`}
+                                            </Text>
+                                        )}
+                                    </View>
                                 </View>
                             ))}
                             {participants.length === 0 && (
@@ -565,6 +584,11 @@ const localStyles = StyleSheet.create({
     participantName: {
         fontSize: 16,
         color: '#ffffff', // White text
+    },
+    participantSubInfo: {
+        fontSize: 12,
+        color: '#9ca3af',
+        marginTop: 2,
     },
     emptyText: {
         color: '#9ca3af', // Gray text

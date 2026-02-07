@@ -5,16 +5,41 @@ import { StyleSheet } from 'react-native';
 export const cardDetailStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: '#000000', // 새까만 검은색
+  },
+  flipCardContainer: {
+    height: 440,
+    marginBottom: 16,
+  },
+  flipCard: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    backfaceVisibility: 'hidden',
+  },
+  flipCardFront: {
+    zIndex: 2,
+  },
+  flipCardBack: {
+    zIndex: 1,
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 5, // Reduced from 10
-    paddingBottom: 8, // Reduced from 12
+    paddingVertical: 12,
+    paddingTop: 20,
     backgroundColor: '#000000',
+    zIndex: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontSize: 18,
@@ -24,99 +49,62 @@ export const cardDetailStyles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 0, // Reduced from 10 to 0
+    paddingTop: 16,
+    paddingBottom: 16,
   },
   card: {
+    borderRadius: 20,
+    padding: 22,
+    height: 440,
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  cardInfo: {
+    gap: 8,
+  },
+  // Mapping old key 'name' to new style if needed, or just use new keys in TSX
+  cardName: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 8,
+    letterSpacing: -0.5,
+  },
+  cardPosition: {
+    fontSize: 17,
+    fontWeight: '500',
+    color: 'rgba(255,255,255,0.95)',
+    marginBottom: 4,
+  },
+  cardCompany: {
+    fontSize: 15,
+    fontWeight: '400',
+    color: 'rgba(255,255,255,0.85)',
+  },
+  // Section Styles
+  section: {
+    backgroundColor: '#161618',
     borderRadius: 16,
     padding: 20,
-    gap: 10,
-  },
-  mainCard: {
-    backgroundColor: '#7C3AED',
-    borderRadius: 16,
-    paddingVertical: 24, // Reduced from 40 to 24 to pull content up
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    marginBottom: 16, // Reduced from 20
-  },
-  avatar: {
-    width: 44, // Reduced from 48
-    height: 44, // Reduced from 48
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF20',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8, // Reduced from 12
-  },
-  avatarText: {
-    fontSize: 18, // Reduced from 20
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  name: {
-    fontSize: 18, // Reduced from 20
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 2, // Reduced from 4
-  },
-  position: {
-    fontSize: 14, // Reduced from 16
-    color: '#FFFFFFCC',
-    marginBottom: 2, // Reduced from 4
-  },
-  company: {
-    fontSize: 13, // Reduced from 14
-    color: '#FFFFFF99',
-    marginBottom: 16, // Reduced from 20
-  },
-  contactInfo: {
-    width: '100%',
-    gap: 8, // Reduced from 12
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10, // Reduced from 12
-  },
-  infoText: {
-    fontSize: 13, // Reduced from 14
-    color: '#FFFFFF',
-    flex: 1,
-  },
-  section: {
-    backgroundColor: '#2D2833',
-    borderRadius: 12,
-    padding: 12, // Reduced from 14
-    marginBottom: 8, // Reduced from 10
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8, // Reduced from 10
+    marginBottom: 12,
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 15, // Reduced from 16
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#FFFFFF',
     flex: 1,
-  },
-  infoGrid: {
-    gap: 8, // Reduced from 12
-  },
-  infoIcon: {
-    fontSize: 18, // Reduced from 20
-  },
-  infoItem: {
-    gap: 2, // Reduced from 4
-  },
-  infoLabel: {
-    fontSize: 11, // Reduced from 12
-    color: '#9CA3AF',
-  },
-  infoValue: {
-    fontSize: 13, // Reduced from 14
-    color: '#FFFFFF',
   },
   infoRowSpaceBetween: {
     flexDirection: 'row',
@@ -126,78 +114,65 @@ export const cardDetailStyles = StyleSheet.create({
   },
   rowLabel: {
     fontSize: 14,
-    color: '#D1D5DB',
+    color: 'rgba(255,255,255,0.6)',
   },
   rowValue: {
     fontSize: 14,
     color: '#FFFFFF',
-    fontWeight: '500', 
-  },
-  label: {
-    color: '#9CA3AF',
-    fontSize: 13, // Reduced from 14
-    fontWeight: '600',
-    marginTop: 12, // Reduced from 16
-    marginBottom: 6, // Reduced from 8
-  },
-  input: {
-    backgroundColor: '#1F1B24',
-    color: '#FFFFFF',
-    padding: 10, // Reduced from 12
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#374151',
-    fontSize: 14, // Reduced from 16
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6, // Reduced from 8
-  },
-  tag: {
-    paddingVertical: 4, // Reduced from 6
-    paddingHorizontal: 10, // Reduced from 12
-    backgroundColor: '#3B3547',
-    borderRadius: 16,
-  },
-  tagText: {
-    fontSize: 11, // Reduced from 12
     fontWeight: '500',
-    color: '#A78BFA',
-  },
-  voiceButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 6, // Reduced from 8
-  },
-  voiceButtonText: {
-    fontSize: 11, // Reduced from 12
-    color: '#A78BFA',
   },
   memoInput: {
-    minHeight: 48, // Reduced from 60
-    backgroundColor: '#1F1B24',
-    borderRadius: 10, // Reduced from 12
-    padding: 8, // Reduced from 10
-    fontSize: 13, // Reduced from 14
+    minHeight: 60,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 14,
     color: '#FFFFFF',
     textAlignVertical: 'top',
   },
   buttonContainer: {
-    paddingVertical: 10, // Reduced from 12
-    paddingBottom: 16, // Reduced from 20
+    paddingVertical: 10,
+    paddingBottom: 16,
   },
   editButton: {
-    borderRadius: 12,
-    paddingVertical: 12, // Reduced from 14
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#7C3AED',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    gap: 6,
   },
   editButtonText: {
-    fontSize: 14, // Reduced from 15
+    fontSize: 15,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  // Avatar for legacy support or new design? MyCard doesn't show avatar?
+  // MyCardDetail uses text name. If we want avatar, we can keep it.
+  // But usually MyCardDetail just shows Name/Position/Company.
+  // If we want to keep Avatar:
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  avatarText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  // Timeline Styles
+  timelineContainer: {
+    backgroundColor: '#161618',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
   },
 });
