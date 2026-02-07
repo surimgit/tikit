@@ -9,9 +9,11 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { accessPassCardStyles as styles, CARD_WIDTH } from '@/styles/components/BusinessCard/accessPassCard.styles';
+import { PassDetailResponse } from '@/types/pass';
 
 interface AccessPassCardProps {
   cards: any[];
+  passes?: Partial<PassDetailResponse>[];
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
@@ -22,7 +24,14 @@ const clamp = (value: number, min: number, max: number) => {
   return Math.min(Math.max(value, min), max);
 };
 
-export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardChange }: AccessPassCardProps) {
+export function AccessPassCard({
+  cards,
+  passes,
+  onSwipeUp,
+  isReady,
+  onCardClick,
+  onCardChange
+}: AccessPassCardProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const position = useRef(new Animated.ValueXY()).current;
@@ -98,12 +107,19 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
   // ... (previous imports and setup)
 
   const currentCard = cards[currentIndex] || {};
+  const currentPass = passes?.[currentIndex];
   const displayData = {
     name: currentCard.nickname || currentCard.name || '명함을 만들어주세요',
     company: currentCard.organization || currentCard.company || '회사명',
     position: currentCard.position || '직책',
     email: currentCard.cardEmail || currentCard.email || '',
     phone: currentCard.personPhone || currentCard.phone || '',
+    passId: (currentPass as any)?.passId ?? (currentPass as any)?.id,
+    status: currentPass?.status,
+    startAt: currentPass?.startAt,
+    endAt: currentPass?.endAt,
+    groupId: currentPass?.groupId,
+    cardId: currentPass?.cardId,
   };
 
   // ExchangeCard와 동일한 PanResponder
@@ -276,6 +292,23 @@ export function AccessPassCard({ cards, onSwipeUp, isReady, onCardClick, onCardC
                 {displayData.company}
               </Text>
             </View>
+
+            {currentPass && (
+              <View style={{ marginBottom: 8 }}>
+                <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.85)', fontWeight: '600' }}>
+                  PASS {displayData.passId ?? '-'}
+                </Text>
+                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
+                  Status: {displayData.status ?? '-'}
+                </Text>
+                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
+                  Valid: {displayData.startAt ?? '-'} ~ {displayData.endAt ?? '-'}
+                </Text>
+                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
+                  Group: {displayData.groupId ?? '-'} · Card: {displayData.cardId ?? '-'}
+                </Text>
+              </View>
+            )}
 
             <View style={{
               marginTop: 24,
