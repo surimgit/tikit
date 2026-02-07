@@ -1,6 +1,6 @@
-// 기본 React 및 React Native 컴포넌트/훅 임포트
+﻿// 기본 React 및 React Native 컴포넌트/훅 임포트
 import * as Location from 'expo-location';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -82,6 +82,11 @@ export default function ExchangeFlow({
 
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
+  const exchangeSessionRef = useRef<ExchangeSession>(exchangeSession);
+  useEffect(() => {
+    exchangeSessionRef.current = exchangeSession;
+  }, [exchangeSession]);
+  const [walletCards, setWalletCards] = useState<any[]>([]);
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(initialActiveIndex);
   const [activePassIndex, setActivePassIndex] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -104,7 +109,8 @@ export default function ExchangeFlow({
       accessToken: accessToken,
       onNotificationReceived: async (notification) => {
         // [중요] 대기자(HCE) 모드일 때, 교환 성공 알림을 받으면 성공 처리
-        if (exchangeSession.status === 'ready' &&
+        
+        if (exchangeSessionRef.current.status === 'ready' &&
            (notification.type === 'CARD_EXCHANGED' || notification.type === 'CARD_UPDATED')) {
           
           console.log('[ExchangeFlow] 📩 교환 성공 알림 수신:', notification);
@@ -112,9 +118,19 @@ export default function ExchangeFlow({
           // relatedUrl에서 cardId 추출 (예: "EXCHANGE:123")
           // 또는 데이터 필드가 있다면 거기서 추출 (현재 구조상 notification 객체에 데이터가 포함될 수 있음)
           let targetCardId: number | null = null;
-          
+
+          if (notification.cardId) {
+            const direct = Number(notification.cardId);
+            if (!Number.isNaN(direct)) targetCardId = direct;
+          }
+
+          if (!targetCardId && notification.targetId) {
+            const direct = Number(notification.targetId);
+            if (!Number.isNaN(direct)) targetCardId = direct;
+          }
+
           if (notification.relatedUrl) {
-            const match = notification.relatedUrl.match(/EXCHANGE:(\d+)/);
+            const match = notification.relatedUrl.match(/EXCHANGE:(\d+)/i);
             if (match && match[1]) {
               targetCardId = parseInt(match[1], 10);
             }
@@ -143,6 +159,20 @@ export default function ExchangeFlow({
       }
     }
   );
+
+  // FCM fallback (HCE notification loss)
+  useFCMMessaging(walletCards, setWalletCards, {
+    isLoggedIn: !!accessToken,
+    accessToken: accessToken,
+    onCardReceived: (card: any) => {
+      if (exchangeSessionRef.current.status !== 'ready') return;
+      console.log('[ExchangeFlow] FCM exchange message received -> start animation');
+      setExchangeSession({
+        status: 'success',
+        matchedUser: card as any,
+      });
+    },
+  });
 
   // [BugFix] myCards가 비어있을 때 무한 재조회를 유발하는 코드를 제거함.
   // 데이터 로딩은 useMyCards 훅에서 담당해야 함.
