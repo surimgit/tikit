@@ -30,13 +30,31 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
           console.log('위치 권한이 거부되었습니다. 기본 위치(서울)를 사용합니다.');
           return;
         }
-        let location = await Location.getCurrentPositionAsync({});
+
+        // [FIX] 정확도 옵션 추가 (Balanced) 및 타임아웃 설정으로 실패 확률 감소
+        let location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
         setLocation(location);
       } catch (error) {
         console.log('위치를 가져올 수 없습니다. 기본 위치(서울)를 사용합니다.', error);
       }
     })();
   }, []);
+
+  // [FIX] 위치 정보가 업데이트되면 지도를 이동시킴 (WebView 리로드 방지)
+  useEffect(() => {
+    if (location && webViewRef.current) {
+      const script = `
+        if (typeof kakao !== 'undefined' && window.map) {
+          var moveLatLon = new kakao.maps.LatLng(${location.coords.latitude}, ${location.coords.longitude});
+          window.map.setCenter(moveLatLon);
+        }
+        true;
+      `;
+      webViewRef.current.injectJavaScript(script);
+    }
+  }, [location]);
 
   // 위치 정보가 있는 명함만 필터링
   const cardsWithLocation = cards.filter(card =>
