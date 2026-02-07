@@ -117,4 +117,9 @@ export const chatApi = {
         });
         return response.data;
     },
+
+    getParticipants: async (roomId: number) => {
+        const response = await chatClient.get(`chat/room/${roomId}/participants`);
+        return response.data.data;
+    },
 };

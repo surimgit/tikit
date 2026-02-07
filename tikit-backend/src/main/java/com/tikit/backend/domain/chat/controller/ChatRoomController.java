@@ -2,10 +2,7 @@ package com.tikit.backend.domain.chat.controller;
 
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.chat.dto.ChatMessageResponseDto;
-import com.tikit.backend.domain.chat.dto.ChatRoomListDto;
-import com.tikit.backend.domain.chat.dto.ChatRoomResponseDto;
-import com.tikit.backend.domain.chat.dto.InviteCandidateDto;
+import com.tikit.backend.domain.chat.dto.*;
 import com.tikit.backend.domain.chat.service.ChatService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -165,6 +162,19 @@ public class ChatRoomController {
 
         chatService.updateRoomName(roomId, request.getName());
         return ApiResponse.ok("이름 변경 성공");
+    }
+
+    @Operation(summary = "현재 참여자 조회", description = "채팅방에 현재 참여 중인 멤버 목록을 조회한다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(array = @ArraySchema(schema = @Schema(implementation = ChatParticipantDto.class))))
+    })
+    @GetMapping("/room/{roomId}/participants")
+    public ApiResponse<List<ChatParticipantDto>> getRoomParticipants(
+            @Parameter(description = "채팅방 ID", example = "1") @PathVariable Long roomId) {
+
+        return ApiResponse.ok(chatService.getRoomParticipants(roomId));
     }
 
     @Getter
