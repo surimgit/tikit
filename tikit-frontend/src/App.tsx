@@ -51,6 +51,14 @@ export default function App() {
   const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
   
   const handleCardReceived = (card: any): void => {
+    // [중요] 교환 화면(exchange)이나 NFC 교환 화면(nfc_exchange)에 있을 때는
+    // ExchangeFlow 컴포넌트가 애니메이션 후 직접 이동 처리를 하므로,
+    // 여기서 자동으로 이동시키지 않도록 예외 처리함.
+    if (state.screen.currentView === 'exchange' || state.screen.currentView === 'nfc_exchange') {
+      console.log('[App] 교환 진행 중이므로 자동 이동 방지');
+      return;
+    }
+
     dispatch({ type: 'SELECT_CARD', card });
     dispatch({ type: 'NAVIGATE', view: 'contacts' });
     dispatch({ type: 'CLOSE_MODAL' });
