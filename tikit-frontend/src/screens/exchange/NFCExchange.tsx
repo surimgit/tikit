@@ -446,8 +446,8 @@ export function NFCExchange({
                   <Text style={styles.subButtonText}>다시 선택하기</Text>
                 </TouchableOpacity>
 
-                {/* DEV ONLY: Simulation Button */}
-                <TouchableOpacity
+                {/* DEV ONLY: Simulation Button (Commented out for production, uncomment if NFC fails) */}
+                {/* <TouchableOpacity
                   onPress={() => {
                     if (!isProcessingRef.current) {
                       isProcessingRef.current = true;
@@ -459,7 +459,7 @@ export function NFCExchange({
                   style={{ marginTop: 10, backgroundColor: '#374151', padding: 8, borderRadius: 8 }}
                 >
                   <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: 'bold' }}>🧪 테스팅: 태그 시뮬레이션</Text>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
               </Animated.View>
             )}
 

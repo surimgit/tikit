@@ -206,8 +206,8 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
                                 </Text>
                             </View>
 
-                            {/* Simulation Button (Styled like "Matching...") */}
-                            <TouchableOpacity
+                            {/* Simulation Button (Styled like "Matching...") - Commented out for production */}
+                            {/* <TouchableOpacity
                                 onPress={onSuccess}
                                 style={[styles.roleButton, { backgroundColor: themeColor }]}
                             >
@@ -215,7 +215,7 @@ export function AccessPassTagging({ visible, onCancel, onSuccess, themeColor = '
                                     <Ionicons name="flash" size={18} color="white" />
                                     <Text style={styles.buttonText}>태깅 시뮬레이션</Text>
                                 </View>
-                            </TouchableOpacity>
+                            </TouchableOpacity> */}
 
                             {/* Cancel Button */}
                             <TouchableOpacity onPress={onCancel} style={{ marginTop: 8 }}>
