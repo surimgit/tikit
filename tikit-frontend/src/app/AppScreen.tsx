@@ -313,7 +313,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onCancel={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
                     onSuccess={(card) => {
                         onNewCardExchanged(card);
-                        dispatch({ type: 'NAVIGATE', view: 'contacts' });
+                        // [FIX] 성공 후 바로 목록으로 이동하지 않고, 교환 화면으로 복귀하여 애니메이션/완료 상태 표시
+                        dispatch({ type: 'NAVIGATE', view: 'exchange' });
                     }}
                     accessToken={accessToken}
                 />

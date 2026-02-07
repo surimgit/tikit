@@ -109,8 +109,6 @@ export default function ExchangeFlow({
           
           console.log('[ExchangeFlow] 📩 교환 성공 알림 수신:', notification);
           
-          // relatedUrl에서 cardId 추출 (예: "EXCHANGE:123")
-          // 또는 데이터 필드가 있다면 거기서 추출 (현재 구조상 notification 객체에 데이터가 포함될 수 있음)
           let targetCardId: number | null = null;
           
           if (notification.relatedUrl) {
@@ -121,21 +119,35 @@ export default function ExchangeFlow({
           }
 
           if (targetCardId) {
-            console.log(`[ExchangeFlow] 🆔 교환된 카드 ID 추출 성공: ${targetCardId}`);
-            try {
-              const cardDetailResponse = await fetchWalletCardDetail(accessToken!, targetCardId);
-              if (isSuccess(cardDetailResponse)) {
-                console.log('[ExchangeFlow] 🎉 명함 상세 정보 조회 성공 -> 애니메이션 시작');
-                setExchangeSession({
-                  status: 'success',
-                  matchedUser: cardDetailResponse.data as any
-                });
-              } else {
-                 console.warn('[ExchangeFlow] ⚠️ 명함 상세 조회 실패:', cardDetailResponse.message);
-              }
-            } catch (error) {
-              console.error('[ExchangeFlow] ❌ 명함 상세 조회 중 오류:', error);
+            console.log(`[ExchangeFlow] 🆔 교환된 카드 ID 추출 성공: ${targetCardId} -상세 조회 시도`);
+            
+            // [FIX] DB 트랜잭션 딜레이 고려하여 재시도 로직 추가
+            let retryCount = 0;
+            const maxRetries = 3;
+            
+            while (retryCount < maxRetries) {
+                try {
+                    const cardDetailResponse = await fetchWalletCardDetail(accessToken!, targetCardId);
+                    if (isSuccess(cardDetailResponse)) {
+                        console.log('[ExchangeFlow] 🎉 명함 상세 정보 조회 성공 -> 애니메이션 시작');
+                        setExchangeSession({
+                        status: 'success',
+                        matchedUser: cardDetailResponse.data as any
+                        });
+                        return; // 성공 시 종료
+                    } else {
+                        console.warn(`[ExchangeFlow] ⚠️ 명함 상세 조회 실패 (${retryCount + 1}/${maxRetries}):`, cardDetailResponse.message);
+                    }
+                } catch (error) {
+                    console.error(`[ExchangeFlow] ❌ 명함 상세 조회 중 오류 (${retryCount + 1}/${maxRetries}):`, error);
+                }
+                
+                retryCount++;
+                if (retryCount < maxRetries) {
+                    await wait(800); // 800ms 대기 후 재시도
+                }
             }
+            console.error('[ExchangeFlow] ❌ 최대 재시도 횟수 초과. 조회 실패.');
           } else {
             console.warn('[ExchangeFlow] ⚠️ 알림에서 카드 ID를 추출할 수 없습니다:', notification);
           }
