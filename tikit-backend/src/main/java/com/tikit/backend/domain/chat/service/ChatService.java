@@ -375,6 +375,7 @@ public class ChatService {
                 .filter(friendCard -> !currentMemberIds.contains(friendCard.getCardId())) // 이미 방에 있는 사람 제외
                 .map(card -> InviteCandidateDto.builder()
                         .cardId(card.getCardId())
+                        .nickname(card.getNickname())
                         .profileImage(card.getProfileImageUrl())
                         .organization(card.getOrganization())
                         .position(card.getPosition())

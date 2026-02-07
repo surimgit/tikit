@@ -12,7 +12,8 @@ export type ViewType =
     | 'account'
     | 'notices'
     | 'guide'
-    | 'settings';
+    | 'settings'
+    | 'invite_user';
 
 import { WalletCardSummary } from './wallet';
 export type BusinessCard = WalletCardSummary;
