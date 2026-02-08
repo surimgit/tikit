@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { findId } from '@/auth/findId';
 import { getStyles } from '@/styles/screens/auth/findIdScreen.styles';
+import Toast from 'react-native-toast-message';
 
 interface FindIdScreenProps {
   onBack: () => void;
@@ -16,12 +17,18 @@ export function FindIdScreen({ onBack }: FindIdScreenProps) {
 
   const handleFindId = async () => {
     if (!name || !phoneNumber) {
-      Alert.alert('입력 확인', '이름과 휴대폰 번호를 모두 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '이름과 휴대폰 번호를 모두 입력해주세요.',
+      });
       return;
     }
 
     if (phoneNumber.length < 10 || phoneNumber.length > 11) {
-      Alert.alert('휴대폰 번호 확인', '올바른 휴대폰 번호를 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '올바른 휴대폰 번호를 입력해주세요.',
+      });
       return;
     }
 
@@ -29,10 +36,19 @@ export function FindIdScreen({ onBack }: FindIdScreenProps) {
       setIsLoading(true);
       const response = await findId({ name, phoneNumber });
       const masked = response.maskedEmail || response.email || '이메일을 찾을 수 없습니다.';
-      Alert.alert('아이디 찾기 결과', masked, [{ text: '확인', onPress: onBack }]);
+      Toast.show({
+        type: 'success',
+        text1: '아이디 찾기 결과',
+        text2: masked,
+        onHide: onBack,
+      });
     } catch (error: any) {
       console.error('아이디 찾기 실패:', error);
-      Alert.alert('아이디 찾기 실패', error.message || '아이디 찾기 중 오류가 발생했습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '아이디 찾기 실패',
+        text2: error.message || '아이디 찾기 중 오류가 발생했습니다.',
+      });
     } finally {
       setIsLoading(false);
     }

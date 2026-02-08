@@ -36,7 +36,6 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
       address: address.trim(),
       cardEmail: email.trim(),
       personPhone: phone.trim(),
-      // 윤성 - cardType <=> designType 호환성 확인하기
       cardType: designType,
     };
     

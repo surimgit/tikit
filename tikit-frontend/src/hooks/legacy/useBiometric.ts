@@ -1,7 +1,8 @@
 // src/hooks/legacy/useBiometric.ts
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 export const useBiometric = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false); // 생체 인증 완료 여부
@@ -12,7 +13,11 @@ export const useBiometric = () => {
       const hasHardware = await LocalAuthentication.hasHardwareAsync();
       if (!hasHardware) {
         console.warn('오류: 이 기기에서는 생체 인증을 사용할 수 없습니다. (하드웨어 미지원)');
-        Alert.alert('오류', '이 기기는 생체 인증을 지원하지 않습니다.');
+        Toast.show({
+          type: 'error',
+          text1: '오류',
+          text2: '이 기기는 생체 인증을 지원하지 않습니다.',
+        });
         return false;
       }
 
@@ -20,7 +25,11 @@ export const useBiometric = () => {
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
       if (!isEnrolled) {
         console.warn('오류: 기기에 등록된 생체 정보가 없습니다.');
-        Alert.alert('알림', '기기 설정에서 지문이나 얼굴 인식을 먼저 등록해주세요.');
+        Toast.show({
+          type: 'error',
+          text1: '알림',
+          text2: '기기 설정에서 지문이나 얼굴 인식을 먼저 등록해주세요.',
+        });
         return false;
       }
 
@@ -42,7 +51,11 @@ export const useBiometric = () => {
       }
     } catch (error) {
       console.error('생체 인증 오류:', error);
-      Alert.alert('오류', '생체 인증 중 알 수 없는 오류가 발생했습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '생체 인증 중 알 수 없는 오류가 발생했습니다.',
+      });
       return false;
     }
   };

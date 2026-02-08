@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, Image, SafeAreaView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Image, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mainLandingStyles } from '@/styles/screens/other/mainLanding.styles';
+import Toast from 'react-native-toast-message';
 
 // LinearGradient fallback
 let LinearGradient: any = View;
@@ -29,13 +30,21 @@ export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, 
 
   const handlePrimaryLogin = async () => {
     if (!email || !password) {
-      Alert.alert('로그인이 필요해요', '아이디와 비밀번호를 모두 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '로그인이 필요해요',
+        text2: '아이디와 비밀번호를 모두 입력해주세요.',
+      }); 
       return;
     }
     try {
       await onNormalLogin(email.trim(), password);
     } catch (error) {
-      Alert.alert('로그인 실패', '로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '로그인 실패',
+        text2: '로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.',
+      });
     }
   };
 

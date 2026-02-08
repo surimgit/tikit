@@ -37,8 +37,8 @@ export function SidebarMenu({
   onGuideClick,
   onSettingsClick,
   onLogout,
-  userName = '홍길동',
-  userEmail = 'user@email.com',
+  userName = '사용자',
+  userEmail = '',
 }: SidebarMenuProps) {
   const slideAnim = useRef(new Animated.Value(-SIDEBAR_WIDTH)).current; // 시작 위치 (화면 왼쪽 밖)
   const fadeAnim = useRef(new Animated.Value(0)).current; // 배경 어두워짐 효과

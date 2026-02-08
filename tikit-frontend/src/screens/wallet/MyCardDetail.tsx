@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal, Alert, TouchableWithoutFeedback, StyleSheet, Animated, PanResponder, LayoutAnimation, Platform, UIManager, ImageBackground } from 'react-native';
+import { Alert, View, Text, ScrollView, TouchableOpacity, Dimensions, Modal, TouchableWithoutFeedback, StyleSheet, Animated, PanResponder, LayoutAnimation, Platform, UIManager, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
@@ -10,6 +10,7 @@ import { ExchangeHistoryItem, CardHistoryResponse } from '@/types/history';
 import { getAccessToken } from '@/auth/tokenStorage'; // tokenStorage에서 직접 가져오기
 import { myCardDetailStyles as styles } from '@/styles/shared/myCardDetail.styles';
 import { getCardDesign } from '@/utils/cardDesign';
+import Toast from 'react-native-toast-message';
 
 if (Platform.OS === 'android') {
   if (UIManager.setLayoutAnimationEnabledExperimental) {
@@ -110,11 +111,13 @@ export function MyCardDetail({
             const token = await getAccessToken();
             if (!token) {
                 console.log('No Token found in storage');
-                // Alert.alert('Error', '로그인 정보가 없습니다.'); // 조용히 실패 처리
+                Toast.show({
+                    type: 'error',
+                    text1: '로그인 정보가 없습니다.',
+                });
                 return;
             }
 
-            // Alert.alert('Debug', `Fetching history for ID: ${targetCardId}`);
             const [exchangeData, historyData] = await Promise.all([
                 fetchExchangeHistory(token, targetCardId).catch(() => []), // 실패해도 죽지 않게 예외처리
                 fetchCardHistory(token, targetCardId).catch(() => [])      // 실패해도 죽지 않게 예외처리
@@ -124,13 +127,15 @@ export function MyCardDetail({
             // 최신순 정렬 (내림차순)
             const sortedData = exchangeData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
             
-            // Alert.alert('Debug', `History Count: ${data.length}`);
           setHistory(sortedData);
           
           setTimelineHistory(historyData);
         } catch (err: any) {
             console.error('History fetch failed', err);
-            Alert.alert('Error', '교환 내역을 불러오는데 실패했습니다: ' + err.message);
+            Toast.show({
+                type: 'error',
+                text1: '교환 내역을 불러오는데 실패했습니다: ' + err.message,
+            });
         }
     };
 
