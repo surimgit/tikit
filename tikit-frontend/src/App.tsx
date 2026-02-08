@@ -1,7 +1,7 @@
 ﻿// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
 
 import React, { useReducer, useEffect, useRef, useState } from 'react';
-import { View, StatusBar } from 'react-native';
+import { View, StatusBar, BackHandler } from 'react-native';
 // import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // State & Handlers
@@ -55,12 +55,55 @@ export default function App() {
   const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
   const currentViewRef = useRef(state.screen.currentView);
   const lastExchangeViewAtRef = useRef(0);
+  const viewHistoryRef = useRef([state.screen.currentView]);
   useEffect(() => {
     currentViewRef.current = state.screen.currentView;
+    const history = viewHistoryRef.current;
+    const last = history[history.length - 1];
+    if (last !== state.screen.currentView) {
+      history.push(state.screen.currentView);
+    }
     if (state.screen.currentView === 'exchange' || state.screen.currentView === 'nfc_exchange') {
       lastExchangeViewAtRef.current = Date.now();
     }
   }, [state.screen.currentView]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const onBackPress = () => {
+      // 1) Close any open modal first
+      if (state.modal.type && state.modal.type !== 'NONE') {
+        dispatch({ type: 'CLOSE_MODAL' });
+        return true;
+      }
+
+      // 2) Deselect selected cards if present
+      if (state.screen.selectedCard) {
+        dispatch({ type: 'SELECT_CARD', card: null });
+        return true;
+      }
+      if (state.screen.selectedMyCard) {
+        dispatch({ type: 'DESELECT_MY_CARD' });
+        return true;
+      }
+
+      // 3) Navigate back in view history if possible
+      const history = viewHistoryRef.current;
+      if (history.length > 1) {
+        history.pop();
+        const prev = history[history.length - 1];
+        dispatch({ type: 'NAVIGATE', view: prev });
+        return true;
+      }
+
+      // 4) Allow default behavior (exit app)
+      return false;
+    };
+
+    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => sub.remove();
+  }, [state.modal.type, state.screen.selectedCard, state.screen.selectedMyCard, state.screen.currentView, dispatch]);
   
   const handleCardReceived = (card: any): void => {
     // [중요] 교환 화면(exchange)이나 NFC 교환 화면(nfc_exchange)에 있을 때는
