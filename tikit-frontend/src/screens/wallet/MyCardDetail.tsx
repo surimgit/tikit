@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal, Alert, TouchableWithoutFeedback, StyleSheet, Animated, PanResponder, LayoutAnimation, Platform, UIManager } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Dimensions, Modal, Alert, TouchableWithoutFeedback, StyleSheet, Animated, PanResponder, LayoutAnimation, Platform, UIManager, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
@@ -244,12 +244,12 @@ export function MyCardDetail({
 
   // 표시 데이터 정리
   const displayData = {
-    name: card.nickname || card.name || '이름 없음',
-    company: card.organization || card.company || '소속 없음',
+    name: card.nickname || (card as any).name || '이름 없음',
+    company: card.organization || (card as any).company || '소속 없음',
     position: card.position || '직책 없음',
     address: card.address || '',
-    email: card.cardEmail || card.email || '',
-    phone: card.personPhone || card.phone || '',
+    email: card.cardEmail || (card as any).email || '',
+    phone: card.personPhone || (card as any).phone || '',
     category: card.cardType || 'game', // 기본값
   };
 
@@ -362,53 +362,106 @@ export function MyCardDetail({
 
             pointerEvents={isFlipped ? 'none' : 'auto'}
           >
-            <LinearGradient
-              colors={gradientColors}
-              style={styles.card}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              {/* 우측 상단: Tikit 로고 */}
-              <View style={{ position: 'absolute', top: 24, right: 24, alignItems: 'flex-end', opacity: 0.9 }}>
-                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: 1.5 }}>TIKIT</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '500', letterSpacing: 0.5 }}>Smart Card</Text>
-              </View>
+            {card.profileImageUrl ? (
+                <ImageBackground
+                    source={{ uri: card.profileImageUrl }}
+                    style={[styles.card, { overflow: 'hidden', padding: 0 }]}
+                    resizeMode="cover"
+                >
+                    {/* Full size overlay */}
+                    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                        <View style={{ flex: 1, padding: 22, justifyContent: 'center' }}>
+                            {/* 우측 상단: Tikit 로고 */}
+                            <View style={{ position: 'absolute', top: 24, right: 24, alignItems: 'flex-end', opacity: 0.9 }}>
+                                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: 1.5, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>TIKIT</Text>
+                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 10, fontWeight: '500', letterSpacing: 0.5, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>Smart Card</Text>
+                            </View>
 
-              {/* 명함 정보 */}
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardName}>{displayData.name}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                    <Text style={[styles.cardPosition, { marginBottom: 0, marginRight: 8 }]}>{displayData.position}</Text>
-                    <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.4)', marginRight: 8 }} />
-                    <Text style={[styles.cardCompany, { marginBottom: 0 }]}>{displayData.company}</Text>
+                            {/* 명함 정보 */}
+                            <View style={styles.cardInfo}>
+                                <Text style={[styles.cardName, { textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }]}>{displayData.name}</Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                                    <Text style={[styles.cardPosition, { marginBottom: 0, marginRight: 8, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }]}>{displayData.position}</Text>
+                                    <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.8)', marginRight: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.5, shadowRadius: 2 }} />
+                                    <Text style={[styles.cardCompany, { marginBottom: 0, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }]}>{displayData.company}</Text>
+                                </View>
+
+                                {/* 상세 정보 (카드 내부로 이동) */}
+                                <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.5)' }}>
+                                    {displayData.phone ? (
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                            <Feather name="smartphone" size={14} color="rgba(255,255,255,0.95)" style={{ marginRight: 8, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }} />
+                                            <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 13, fontWeight: '500', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>{displayData.phone}</Text>
+                                        </View>
+                                    ) : null}
+                                    
+                                    {displayData.address ? (
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                            <Feather name="globe" size={14} color="rgba(255,255,255,0.95)" style={{ marginRight: 8, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }} />
+                                            <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 13, fontWeight: '500', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>{displayData.address}</Text>
+                                        </View>
+                                    ) : null}
+
+                                    {displayData.email ? (
+                                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                            <Feather name="mail" size={14} color="rgba(255,255,255,0.95)" style={{ marginRight: 12, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 }} />
+                                            <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 13, fontWeight: '500', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>{displayData.email}</Text>
+                                        </View>
+                                    ) : null}
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                </ImageBackground>
+
+            ) : (
+                <LinearGradient
+                colors={gradientColors}
+                style={styles.card}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                >
+                {/* 우측 상단: Tikit 로고 */}
+                <View style={{ position: 'absolute', top: 24, right: 24, alignItems: 'flex-end', opacity: 0.9 }}>
+                    <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: 1.5 }}>TIKIT</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '500', letterSpacing: 0.5 }}>Smart Card</Text>
                 </View>
 
-                {/* 상세 정보 (카드 내부로 이동) */}
-                <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' }}>
-                    {displayData.phone ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                            <Feather name="smartphone" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
-                            <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.phone}</Text>
-                        </View>
-                    ) : null}
-                    
-                    {/* 주소 표시 (이메일 위, 전화번호 아래) */}
-                    {displayData.address ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                            <Feather name="globe" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
-                            <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.address}</Text>
-                        </View>
-                    ) : null}
+                {/* 명함 정보 */}
+                <View style={styles.cardInfo}>
+                    <Text style={styles.cardName}>{displayData.name}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                        <Text style={[styles.cardPosition, { marginBottom: 0, marginRight: 8 }]}>{displayData.position}</Text>
+                        <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.4)', marginRight: 8 }} />
+                        <Text style={[styles.cardCompany, { marginBottom: 0 }]}>{displayData.company}</Text>
+                    </View>
 
-                    {displayData.email ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <Feather name="mail" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
-                            <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.email}</Text>
-                        </View>
-                    ) : null}
+                    {/* 상세 정보 (카드 내부로 이동) */}
+                    <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' }}>
+                        {displayData.phone ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                <Feather name="smartphone" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.phone}</Text>
+                            </View>
+                        ) : null}
+                        
+                        {displayData.address ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                <Feather name="globe" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.address}</Text>
+                            </View>
+                        ) : null}
+
+                        {displayData.email ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                <Feather name="mail" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{displayData.email}</Text>
+                            </View>
+                        ) : null}
+                    </View>
                 </View>
-              </View>
-            </LinearGradient>
+                </LinearGradient>
+            )}
           </Animated.View>
 
           {/* 명함 뒷면 (교환 내역 / 변경 이력) */}

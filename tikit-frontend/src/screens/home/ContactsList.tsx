@@ -223,7 +223,7 @@ export function ContactsList({
                         <Text style={styles.cardLocation}>{card.meetPlaceAddr}</Text>
                       </View>
                     )}
-                    {card.tags && (
+                    {card.tags && typeof card.tags === 'string' ? (
                       <View style={styles.tags}>
                         {card.tags.split(',').map((tag, i) => (
                           <View key={i} style={styles.tag}>
@@ -231,7 +231,7 @@ export function ContactsList({
                           </View>
                         ))}
                       </View>
-                    )}
+                    ) : null}
                   </View>
 
                   {activeTab === 'trash' && (
