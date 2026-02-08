@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Animated, ImageBackground } from 'react-native';
 import { fetchWalletCardHistory } from '@/api/card';
+import { fetchWalletCardOwnerId } from '@/services/wallet';
+import { isSuccess } from '@/utils/http';
 import { CardHistoryResponse } from '@/types/history';
 import { Feather } from '@expo/vector-icons';
 import { BusinessCard } from '@/types';
@@ -51,6 +53,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
   // Admin Pass Modal State
   const [showPassModal, setShowPassModal] = useState(false);
   const [showRevokePassModal, setShowRevokePassModal] = useState(false);
+  const [ownerUserId, setOwnerUserId] = useState<number | null>(null);
 
   // Flip & History State
   const [isFlipped, setIsFlipped] = useState(false);
@@ -78,6 +81,23 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
     };
     loadHistory();
   }, [card.cardId, accessToken]);
+
+  React.useEffect(() => {
+    const loadOwnerId = async () => {
+      if (!showPassModal || !accessToken || !card.cardId) return;
+      try {
+        const result = await fetchWalletCardOwnerId(accessToken, card.cardId);
+        if (isSuccess(result)) {
+          setOwnerUserId(result.data.ownerUserId);
+        } else {
+          console.warn('[CardDetail] ownerUserId 조회 실패:', result.message);
+        }
+      } catch (e) {
+        console.warn('[CardDetail] ownerUserId 조회 오류:', e);
+      }
+    };
+    loadOwnerId();
+  }, [showPassModal, accessToken, card.cardId]);
 
   const flipTo = (nextVal: number) => {
     Animated.spring(flipAnim, {
@@ -474,7 +494,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
           visible={showPassModal}
           onClose={() => setShowPassModal(false)}
           targetUserName={safeCard.name}
-          targetUserId={undefined} 
+          targetUserId={ownerUserId ?? undefined} 
           targetCardId={card.cardId}
           accessToken={accessToken}
         />

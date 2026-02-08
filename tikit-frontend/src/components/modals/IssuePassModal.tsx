@@ -20,7 +20,6 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
     const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
 
     // Form States
-    const [manualUserId, setManualUserId] = useState(targetUserId ? String(targetUserId) : '');
     const [durationHours, setDurationHours] = useState<number>(4); // Default 4 hours
     const [reason, setReason] = useState('');
 
@@ -28,7 +27,7 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
     useEffect(() => {
         if (visible && accessToken) {
             loadDevices();
-            if (targetUserId) setManualUserId(String(targetUserId));
+            // targetUserId is provided by caller when available
         }
     }, [visible, accessToken, targetUserId]);
 
@@ -36,9 +35,16 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
         try {
             const response = await getMyDevices(accessToken);
             if (response.success && response.data) {
-                setDevices(response.data);
-                if (response.data.length > 0) {
-                    setSelectedDeviceId(response.data[0].deviceId);
+                const items = Array.isArray((response.data as any)) ? (response.data as any) : (response.data as any).items;
+                const list = Array.isArray(items) ? items : [];
+                const normalized = list.map((data: any) => ({
+                    deviceId: data.deviceId,
+                    name: data.name,
+                    locationName: data.locationName ?? '',
+                }));
+                setDevices(normalized);
+                if (normalized.length > 0) {
+                    setSelectedDeviceId(normalized[0].deviceId);
                 }
             }
         } catch (e) {
@@ -55,11 +61,11 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
             });
             return;
         }
-        if (!manualUserId) {
+        if (!targetUserId) {
             Toast.show({
                 type: 'error',
                 text1: 'ID 입력',
-                text2: '대상 사용자의 ID를 입력해주세요.',
+                text2: '대상 사용자 ID를 가져오지 못했습니다.',
             });
             return;
         }
@@ -71,7 +77,7 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
             const end = new Date(now.getTime() + durationHours * 60 * 60 * 1000);
 
             const payload = {
-                targetUserId: Number(manualUserId),
+                targetUserId,
                 targetCardId: targetCardId,
                 deviceId: selectedDeviceId,
                 startAt: now.toISOString(),
@@ -152,25 +158,19 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
                             </View>
                         </View>
 
-                        {/* Debug: Manual User ID */}
+                        {/* Target User ID */}
                         <View style={{ marginBottom: 20, padding: 12, backgroundColor: '#374151', borderRadius: 8 }}>
-                            {/* <Text style={{ color: '#F87171', marginBottom: 8, fontSize: 12, fontWeight: 'bold' }}>
-                                [DEBUG] Target User ID (Backend 미지원)
-                            </Text> */}
-                            <TextInput
-                                style={{
-                                    backgroundColor: '#111827',
-                                    color: '#fff',
-                                    padding: 12,
-                                    borderRadius: 8,
-                                    fontSize: 16
-                                }}
-                                keyboardType="numeric"
-                                placeholder="상대방 User ID 입력"
-                                placeholderTextColor="#6B7280"
-                                value={manualUserId}
-                                onChangeText={setManualUserId}
-                            />
+                            <Text style={{ color: '#9CA3AF', marginBottom: 8, fontSize: 12, fontWeight: 'bold' }}>
+                                Target User ID
+                            </Text>
+                            <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600' }}>
+                                {targetUserId ?? '없음'}
+                            </Text>
+                            {!targetUserId && (
+                                <Text style={{ color: '#FCA5A5', marginTop: 6, fontSize: 12 }}>
+                                    대상 사용자 ID를 가져오지 못해 발급할 수 없습니다.
+                                </Text>
+                            )}
                         </View>
 
                         {/* Device Selection */}

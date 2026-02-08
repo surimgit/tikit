@@ -6,7 +6,8 @@ import type {
     WalletCardListResponse,
     WalletSyncResponse,
     MetPlaceLocationResponse,
-    WalletRestoreResponse
+    WalletRestoreResponse,
+    WalletFindCardOwnerResponse
 } from '@/types/wallet';
 
 
@@ -80,3 +81,11 @@ export const fetchMetLocation = (accessToken: string, cardId: number) =>
 		method: 'GET',
 		accessToken,
 	});
+
+
+// 명함 주인 id 조회
+export const fetchWalletCardOwnerId = (accessToken: string, cardId: number) =>
+  apiFetch<WalletFindCardOwnerResponse>(`/api/v1/wallet/cards/${cardId}/owner-id`, {
+    method: 'GET',
+    accessToken,
+  });
