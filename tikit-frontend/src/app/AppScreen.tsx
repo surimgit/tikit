@@ -292,7 +292,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return <BiometricTest />;
 
         case 'account':
-            return <AccountPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+            return <AccountPage userInfo={userInfo} onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
 
         case 'notices':
             return <NoticesPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,17 +15,24 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { accountPageStyles as styles } from '@/styles/components/sidebar/accountPage.styles';
 import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/config/toastConfig';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 interface AccountPageProps {
   onBack: () => void;
+  userInfo?: UserInfo | null;
 }
 
-export function AccountPage({ onBack }: AccountPageProps) {
-  const [name, setName] = useState('홍길동');
+export function AccountPage({ onBack, userInfo }: AccountPageProps) {
+  const [name, setName] = useState(userInfo?.nickname || '홍길동');
   const [email] = useState('user@email.com');
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+
+  useEffect(() => {
+    setName(userInfo?.nickname || '홍길동');
+  }, [userInfo?.nickname]);
 
   const handleSaveProfile = () => {
     // TODO: Implement save functionality
@@ -268,6 +275,7 @@ export function AccountPage({ onBack }: AccountPageProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Toast config={toastConfig} />
     </SafeAreaView>
   );
 }

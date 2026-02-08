@@ -305,7 +305,7 @@ export function AppModals({
         presentationStyle="pageSheet"
         onRequestClose={() => dispatch({ type: 'CLOSE_MODAL' })}
       >
-        <AccountPage onBack={() => dispatch({ type: 'CLOSE_MODAL' })} />
+        <AccountPage userInfo={userInfo} onBack={() => dispatch({ type: 'CLOSE_MODAL' })} />
       </Modal>
 
       {/* 9. 공지사항 */}
