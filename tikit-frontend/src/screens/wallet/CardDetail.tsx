@@ -508,6 +508,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
           onClose={() => setShowRevokePassModal(false)}
           targetUserName={safeCard.name}
           accessToken={accessToken}
+          targetCardId={card.cardId}
         />
       )}
     </View>

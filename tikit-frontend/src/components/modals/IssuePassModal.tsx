@@ -5,6 +5,7 @@ import { getMyDevices } from '@/services/device';
 import { issueAdminPass } from '@/services/adminpass';
 import { isSuccess } from '@/utils/http';
 import Toast from 'react-native-toast-message';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 interface IssuePassModalProps {
     visible: boolean;
     onClose: () => void;
@@ -87,6 +88,10 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
 
             const response = await issueAdminPass(accessToken, payload);
             if (isSuccess(response)) {
+                const passId = response.data.passId;
+                if (passId && targetCardId) {
+                    await AsyncStorage.setItem(`PASS_ID_BY_CARD_${targetCardId}`, String(passId));
+                }
                 Toast.show({
                     type: 'success',
                     text1: '발급 성공',
