@@ -258,20 +258,11 @@ export function MyCardDetail({
     category: card.cardType || 'game', // 기본값
   };
 
+  const [isDeleteModalVisible, setDeleteModalVisible] = useState(false); // 삭제 모달 상태 추가
+
   const handleDeletePress = () => {
     setOptionsVisible(false);
-    Alert.alert(
-      "명함 삭제",
-      "정말로 이 명함을 삭제하시겠습니까?\n삭제된 명함은 복구할 수 없습니다.",
-      [
-        { text: "취소", style: "cancel" },
-        { 
-          text: "삭제", 
-          style: "destructive", 
-          onPress: onDelete 
-        }
-      ]
-    );
+    setDeleteModalVisible(true);
   };
 
   const toggleTimeline = () => {
@@ -627,6 +618,40 @@ export function MyCardDetail({
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        visible={isDeleteModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setDeleteModalVisible(false)}
+      >
+        <View style={localStyles.modalOverlay}>
+            <View style={localStyles.deleteModalContainer}>
+                <Text style={localStyles.deleteModalTitle}>명함 삭제</Text>
+                <Text style={localStyles.deleteModalMessage}>
+                    정말로 이 명함을 삭제하시겠습니까?{"\n"}삭제된 명함은 복구할 수 없습니다.
+                </Text>
+                <View style={localStyles.deleteModalButtons}>
+                    <TouchableOpacity 
+                        style={[localStyles.deleteModalButton, localStyles.cancelButton]} 
+                        onPress={() => setDeleteModalVisible(false)}
+                    >
+                        <Text style={localStyles.deleteModalButtonText}>취소</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity 
+                        style={[localStyles.deleteModalButton, localStyles.deleteButton]} 
+                        onPress={() => {
+                            setDeleteModalVisible(false);
+                            onDelete();
+                        }}
+                    >
+                        <Text style={[localStyles.deleteModalButtonText, { color: '#ffffff' }]}>삭제</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -634,7 +659,9 @@ export function MyCardDetail({
 const localStyles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'transparent', // 배경 딤 처리 제거
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   menuContainer: {
     position: 'absolute',
@@ -668,5 +695,53 @@ const localStyles = StyleSheet.create({
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
+  deleteModalContainer: {
+      width: '80%',
+      backgroundColor: '#252525',
+      borderRadius: 16,
+      padding: 24,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 5,
+  },
+  deleteModalTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: '#FFFFFF',
+      marginBottom: 12,
+  },
+  deleteModalMessage: {
+      fontSize: 14,
+      color: '#9CA3AF',
+      textAlign: 'center',
+      marginBottom: 24,
+      lineHeight: 20,
+  },
+  deleteModalButtons: {
+      flexDirection: 'row',
+      width: '100%',
+      gap: 12,
+  },
+  deleteModalButton: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+  },
+  cancelButton: {
+      backgroundColor: '#374151',
+  },
+  deleteButton: {
+      backgroundColor: '#EF4444',
+  },
+  deleteModalButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#FFFFFF',
+  }
 });
 
