@@ -8,6 +8,7 @@ import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.st
 
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
 import { IssuePassModal } from '@/components/modals/IssuePassModal';
+import { RevokePassModal } from '@/components/modals/RevokePassModal';
 import { UserInfo } from '@/hooks/legacy/useAuth';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getCardDesign } from '@/utils/cardDesign';
@@ -49,6 +50,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
 
   // Admin Pass Modal State
   const [showPassModal, setShowPassModal] = useState(false);
+  const [showRevokePassModal, setShowRevokePassModal] = useState(false);
 
   // Flip & History State
   const [isFlipped, setIsFlipped] = useState(false);
@@ -427,16 +429,28 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
 
         <View style={styles.buttonContainer}>
           {accessToken && (
-            <TouchableOpacity
-              style={[
-                styles.editButton,
-                { backgroundColor: '#10B981', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }
-              ]}
-              onPress={() => setShowPassModal(true)}
-            >
-              <Feather name="shield" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
-              <Text style={styles.editButtonText}>임시 출입증 발급</Text>
-            </TouchableOpacity>
+            <>
+              <TouchableOpacity
+                style={[
+                  styles.editButton,
+                  { backgroundColor: '#10B981', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }
+                ]}
+                onPress={() => setShowPassModal(true)}
+              >
+                <Feather name="shield" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+                <Text style={styles.editButtonText}>임시 출입증 발급</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.editButton,
+                  { backgroundColor: '#EF4444', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }
+                ]}
+                onPress={() => setShowRevokePassModal(true)}
+              >
+                <Feather name="slash" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+                <Text style={styles.editButtonText}>출입증 회수</Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
       </ScrollView>
@@ -462,6 +476,15 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
           targetUserName={safeCard.name}
           targetUserId={undefined} 
           targetCardId={card.cardId}
+          accessToken={accessToken}
+        />
+      )}
+
+      {showRevokePassModal && accessToken && (
+        <RevokePassModal
+          visible={showRevokePassModal}
+          onClose={() => setShowRevokePassModal(false)}
+          targetUserName={safeCard.name}
           accessToken={accessToken}
         />
       )}
