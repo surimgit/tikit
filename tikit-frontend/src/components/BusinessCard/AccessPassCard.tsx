@@ -5,6 +5,7 @@ import {
   PanResponder,
   Animated,
   Image,
+  TouchableOpacity,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
@@ -14,6 +15,7 @@ import { PassDetailResponse } from '@/types/pass';
 interface AccessPassCardProps {
   cards: any[];
   passes?: Partial<PassDetailResponse>[];
+  onCreateCard?: () => void;
   onSwipeUp: () => void;
   isReady: boolean;
   onCardClick?: (index: number) => void;
@@ -27,11 +29,15 @@ const clamp = (value: number, min: number, max: number) => {
 export function AccessPassCard({
   cards,
   passes,
+  onCreateCard,
   onSwipeUp,
   isReady,
   onCardClick,
   onCardChange
 }: AccessPassCardProps) {
+  const cardCount = Array.isArray(cards) ? cards.length : 0;
+  const passCount = Array.isArray(passes) ? passes.length : 0;
+  const totalCount = passCount > 0 ? passCount : cardCount;
   const [currentIndex, setCurrentIndex] = useState(0);
   const currentIndexRef = useRef(0);
   const position = useRef(new Animated.ValueXY()).current;
@@ -106,6 +112,46 @@ export function AccessPassCard({
 
   // ... (previous imports and setup)
 
+  if (!cards || cards.length === 0) {
+    return (
+      <View style={[styles.container, { flex: 1, justifyContent: 'center', marginTop: 0, paddingBottom: 60 }]}>
+        <View style={[styles.cardWrapper, { justifyContent: 'center', alignItems: 'center' }]}>
+          <LinearGradient
+            colors={['#2F343F', '#1F232B', '#15171D']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.card}
+          >
+            <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+              <TouchableOpacity
+                onPress={onCreateCard}
+                style={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: 30,
+                  backgroundColor: 'rgba(255,255,255,0.15)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 24,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.25)'
+                }}
+              >
+                <Feather name="plus" size={48} color="#fff" />
+              </TouchableOpacity>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', letterSpacing: -0.5 }}>
+                명함을 만들어주세요
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, marginTop: 8, fontWeight: '500' }}>
+                아이콘을 눌러 명함 생성
+              </Text>
+            </View>
+          </LinearGradient>
+        </View>
+      </View>
+    );
+  }
+
   const currentCard = cards[currentIndex] || {};
   const currentPass = passes?.[currentIndex];
   const displayData = {
@@ -148,7 +194,7 @@ export function AccessPassCard({
       onPanResponderRelease: (_, gesture) => {
         // 탭 감지
         if (Math.abs(gesture.dy) < 10 && Math.abs(gesture.dx) < 10) {
-          if (onCardClick) {
+          if (onCardClick && cardCount > 0) {
             onCardClick(currentIndexRef.current);
           }
           return;
@@ -157,15 +203,22 @@ export function AccessPassCard({
         const isHorizontalSwipe = Math.abs(gesture.dx) > Math.abs(gesture.dy);
 
         if (isHorizontalSwipe && Math.abs(gesture.dx) > 50) {
+          if (totalCount === 0) {
+            Animated.spring(position, {
+              toValue: { x: 0, y: 0 },
+              useNativeDriver: false,
+            }).start();
+            return;
+          }
           const currentIdx = currentIndexRef.current;
           const direction = gesture.dx > 0 ? 1 : -1;
           let targetIndex = direction > 0 ? currentIdx + 1 : currentIdx - 1;
 
           // 순환 로직
-          if (targetIndex >= cards.length) {
+          if (targetIndex >= totalCount) {
             targetIndex = 0;
           } else if (targetIndex < 0) {
-            targetIndex = cards.length - 1;
+            targetIndex = totalCount - 1;
           }
 
           animateCardTransition(targetIndex, direction);
