@@ -229,4 +229,24 @@ export const myCardDetailStyles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
   },
+  // Missing styles added
+  statBox: {
+    flex: 1,
+    backgroundColor: '#1E1E2E',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statLabel: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 4,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginTop: 2,
+  },
 });

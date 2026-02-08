@@ -7,6 +7,7 @@ import {
   Easing,
   Image,
   TouchableOpacity,
+  ImageBackground,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -51,6 +52,7 @@ export function ExchangeCard({
     company?: string;
     phone?: string;
     email?: string;
+    profileImageUrl?: string;
   };
 
   useEffect(() => {
@@ -328,6 +330,141 @@ export function ExchangeCard({
           },
         ]}
       >
+        {currentCard.profileImageUrl ? (
+            <ImageBackground
+                source={{ uri: currentCard.profileImageUrl }}
+                style={[styles.cardGradient, { overflow: 'hidden', borderRadius: 24, padding: 0 }]}
+                resizeMode="cover"
+            >
+                {/* Full-size gray overlay */}
+                <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                    {/* Content Container with original padding */}
+                    <View style={{ flex: 1, padding: 28, justifyContent: 'space-between' }}>
+                        {/* 좌측 상단: Tikit 이미지 로고 */}
+                        <View style={{ position: 'absolute', top: 52, right: 172, opacity: 0.6 }}>
+                        <Image 
+                            source={require('../../assets/tikit_logo_card1.png')}
+                            style={{ width: 200, height: 200, resizeMode: 'contain' }}
+                        />
+                        </View>
+
+                        {/* 우측 상단: Tikit 로고 */}
+                        <View style={{ position: 'absolute', top: 100, right: 32, alignItems: 'flex-end', opacity: 0.9 }}>
+                        <Text style={{ 
+                            color: '#fff', 
+                            fontSize: 32, 
+                            fontWeight: '900', 
+                            letterSpacing: 3,
+                            textShadowColor: 'rgba(0,0,0,0.5)',
+                            textShadowOffset: { width: 0, height: 2 },
+                            textShadowRadius: 4,
+                        }}>TIKIT</Text>
+                        <Text style={{ 
+                            color: 'rgba(255,255,255,0.85)', 
+                            fontSize: 13, 
+                            fontWeight: '500', 
+                            letterSpacing: 2, 
+                            marginTop: 2,
+                            fontStyle: 'italic',
+                            textShadowColor: 'rgba(0,0,0,0.5)',
+                            textShadowRadius: 3
+                        }}>Smart Card</Text>
+                        </View>
+
+                        {/* 명함 정보 (Big Font) */}
+                        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}> 
+                        <Text 
+                            adjustsFontSizeToFit
+                            numberOfLines={1}
+                            style={{ 
+                            color: '#fff', 
+                            fontSize: 52, 
+                            fontWeight: '800', 
+                            marginBottom: 16, 
+                            letterSpacing: -1.5,
+                            textShadowColor: 'rgba(0,0,0,0.5)',
+                            textShadowOffset: { width: 0, height: 1 },
+                            textShadowRadius: 5
+                        }}>
+                            {displayData.name}
+                        </Text>
+                        
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                            {displayData.position ? (
+                                <>
+                                    <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.95)', fontWeight: '600', marginRight: 10, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 }}>
+                                        {displayData.position}
+                                    </Text>
+                                    <View style={{ width: 1.5, height: 16, backgroundColor: 'rgba(255,255,255,0.5)', marginRight: 10 }} />
+                                </>
+                            ) : null}
+                            <Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', fontWeight: '600', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 }}>
+                                {displayData.company}
+                            </Text>
+                        </View>
+
+                        {/* 상세 정보 */}
+                        <View style={{ 
+                            marginTop: 24, 
+                            paddingTop: 24, 
+                            borderTopWidth: 1, 
+                            borderTopColor: 'rgba(255,255,255,0.3)' 
+                        }}>
+                            {displayData.phone ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+                                    <View style={{ 
+                                        width: 32, height: 32, borderRadius: 16, 
+                                        backgroundColor: 'rgba(255,255,255,0.2)', 
+                                        alignItems: 'center', justifyContent: 'center', 
+                                        marginRight: 12 
+                                    }}>
+                                        <Feather name="smartphone" size={16} color="#fff" />
+                                    </View>
+                                    <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 }}>{displayData.phone}</Text>
+                                </View>
+                            ) : null}
+                            
+                            {displayData.email ? (
+                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <View style={{ 
+                                        width: 32, height: 32, borderRadius: 16, 
+                                        backgroundColor: 'rgba(255,255,255,0.2)', 
+                                        alignItems: 'center', justifyContent: 'center', 
+                                        marginRight: 12 
+                                    }}>
+                                        <Feather name="mail" size={16} color="#fff" />
+                                    </View>
+                                    <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 }}>{displayData.email}</Text>
+                                </View>
+                            ) : null}
+                        </View>
+                        </View>
+
+                        {/* 반짝이 효과 (이미지 위에도 적용) - Overlay 내부에 포함 */}
+                        <Animated.View
+                            style={[
+                                styles.shine,
+                                { transform: [{ translateX: shineX }, { skewX: '-20deg' }] }
+                            ]}
+                        >
+                            <LinearGradient
+                                colors={[
+                                'transparent',
+                                'rgba(255,255,255,0.1)',
+                                'rgba(255,255,255,0.4)',
+                                'rgba(255,255,255,0.1)',
+                                'transparent',
+                                ]}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={{ flex: 1 }}
+                            />
+                        </Animated.View>
+                    </View>
+                </View>
+            </ImageBackground>
+
+        ) : (
         <LinearGradient
           colors={gradientColors}
             start={{ x: 0, y: 0 }}
@@ -364,7 +501,7 @@ export function ExchangeCard({
             </View>
 
             {/* 명함 정보 (Big Font) */}
-            <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24 }}>
+            <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 24, paddingHorizontal: 24 }}>
               <Text 
                 adjustsFontSizeToFit
                 numberOfLines={1}
@@ -408,7 +545,7 @@ export function ExchangeCard({
                               alignItems: 'center', justifyContent: 'center', 
                               marginRight: 12 
                           }}>
-                             <Feather name="smartphone" size={16} color="#fff" />
+                              <Feather name="smartphone" size={16} color="#fff" />
                           </View>
                           <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500' }}>{displayData.phone}</Text>
                       </View>
@@ -422,7 +559,7 @@ export function ExchangeCard({
                               alignItems: 'center', justifyContent: 'center', 
                               marginRight: 12 
                           }}>
-                             <Feather name="mail" size={16} color="#fff" />
+                              <Feather name="mail" size={16} color="#fff" />
                           </View>
                           <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: 17, fontWeight: '500' }}>{displayData.email}</Text>
                       </View>
@@ -451,6 +588,7 @@ export function ExchangeCard({
               />
             </Animated.View>
           </LinearGradient>
+        )}
       </Animated.View>
     </View>
   );

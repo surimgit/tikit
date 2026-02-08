@@ -129,13 +129,11 @@ export function ExchangeCard({ cards, onSwipeUp, isReady, onCardClick, onCardCha
               <View style={styles.body}>
                 <Text style={styles.nameText}>{currentCard.nickname || '이름 없음'}</Text>
                 <View style={styles.tagRow}>
-                  {currentCard.tags && (
-                    typeof currentCard.tags === 'string' 
-                      ? currentCard.tags.split(',') 
-                      : []
-                  ).map((tag, i) => (
-                    <Text key={i} style={styles.tagText}>#{tag.trim()}</Text>
-                  ))}
+                  {currentCard.tags && typeof currentCard.tags === 'string' ? (
+                    currentCard.tags.split(',').map((tag, i) => (
+                      <Text key={i} style={styles.tagText}>#{tag.trim()}</Text>
+                    ))
+                  ) : null}
                 </View>
               </View>
 
