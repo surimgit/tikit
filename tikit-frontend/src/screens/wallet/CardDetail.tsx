@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Animated } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Animated, ImageBackground } from 'react-native';
 import { fetchWalletCardHistory } from '@/api/card';
 import { CardHistoryResponse } from '@/types/history';
 import { Feather } from '@expo/vector-icons';
@@ -37,7 +37,8 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
     meetAddress: rawCard.meetPlaceAddr || rawCard.location?.address || '', 
     isPublic: rawCard.isPublic,
     designTemplate: rawCard.designTemplate || rawCard.design || 'work', // 디자인 템플릿 추가
-    cardType: rawCard.cardType || 'work'
+    cardType: rawCard.cardType || 'work',
+    profileImageUrl: rawCard.profileImageUrl, // 이미지 URL 추가
   };
 
   const [memo, setMemo] = useState(safeCard.notes || '');
@@ -172,6 +173,60 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
         <View style={styles.flipCardContainer}>
             {/* Front Side */}
             <Animated.View style={[styles.flipCard, styles.flipCardFront, frontAnimatedStyle]} pointerEvents={isFlipped ? 'none' : 'auto'}>
+            {safeCard.profileImageUrl ? (
+                <ImageBackground
+                    source={{ uri: safeCard.profileImageUrl }}
+                    style={[styles.card, { overflow: 'hidden' }]}
+                    resizeMode="cover"
+                >
+                    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', padding: 0 }}>
+                        {/* 상단 로고 */}
+                        <View style={{ position: 'absolute', top: 24, right: 24, alignItems: 'flex-end', opacity: 0.9 }}>
+                            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900', letterSpacing: 1.5 }}>TIKIT</Text>
+                            <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '500', letterSpacing: 0.5 }}>Smart Card</Text>
+                        </View>
+
+                        {/* 명함 정보 */}
+                        <View style={styles.cardInfo}>
+                            <Text style={styles.cardName}>{safeCard.name}</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                                <Text style={[styles.cardPosition, { marginBottom: 0, marginRight: 8 }]}>{safeCard.position}</Text>
+                                <View style={{ width: 1, height: 12, backgroundColor: 'rgba(255,255,255,0.4)', marginRight: 8 }} />
+                                <Text style={[styles.cardCompany, { marginBottom: 0 }]}>{safeCard.company}</Text>
+                            </View>
+
+                            {/* 상세 정보 (카드 내부) */}
+                            <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)' }}>
+                                {safeCard.phone ? (
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                        <Feather name="smartphone" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                        {/* PhoneCallButton style needs adaptation or replace with Text + Touchable */}
+                                        <PhoneCallButton 
+                                            phoneNumber={safeCard.phone} 
+                                            containerStyle={{}}
+                                            textStyle={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}
+                                        />
+                                    </View>
+                                ) : null}
+                                
+                                {safeCard.cardAddress ? (
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                                        <Feather name="map-pin" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{safeCard.cardAddress}</Text>
+                                    </View>
+                                ) : null}
+
+                                {safeCard.email ? (
+                                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                        <Feather name="mail" size={14} color="rgba(255,255,255,0.8)" style={{ marginRight: 8 }} />
+                                        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '500' }}>{safeCard.email}</Text>
+                                    </View>
+                                ) : null}
+                            </View>
+                        </View>
+                    </View>
+                </ImageBackground>
+            ) : (
                 <LinearGradient
                   colors={gradientColors}
                   style={styles.card}
@@ -223,6 +278,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
                         </View>
                     </View>
                 </LinearGradient>
+            )}
             </Animated.View>
 
             {/* Back Side (History) */}
@@ -350,7 +406,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
                                     meetPlaceAddr: placeData?.address ?? (card as any).meetPlaceAddr,
                                     location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : (card as any).location
                                 });
-                                Alert.alert('알림', '메모가 저장되었습니다.');
+                                // Alert removed per user request
                                 setIsEditingMemo(false);
                             }
                         }}

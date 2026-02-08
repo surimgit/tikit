@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
@@ -79,6 +79,7 @@ export function MyCardsPage({
             {cards.map((card, index) => {
                 const design = getCardDesign(card.designTemplate ?? card.cardType);
                 const gradientColors = design.gradient || [design.bg, design.bg];
+                const hasImage = !!card.profileImageUrl;
                 
                 return (
                     <TouchableOpacity 
@@ -87,49 +88,90 @@ export function MyCardsPage({
                         onPress={() => onCardPress?.(card.cardId)}
                         activeOpacity={0.9}
                     >
-                        <LinearGradient
-                            colors={gradientColors}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={{ flex: 1, borderRadius: 20, padding: 14, justifyContent: 'space-between' }}
-                        >
-                            {/* 상단 아이콘 영역 */}
-                            <View style={localStyles.cardTop}>
-                                <View style={localStyles.iconCircle}>
-                                    <Ionicons name="briefcase-outline" size={16} color="white" />
-                                </View>
-                                {/* 대표 명함인 경우 별 아이콘 표시 */}
-                                {(card.isMainCard) && (
-                                    <View style={[localStyles.iconCircle, { backgroundColor: 'rgba(255,165,0,0.8)' }]}>
-                                        <Ionicons name="star" size={12} color="white" />
+                        {hasImage ? (
+                            <ImageBackground
+                                source={{ uri: card.profileImageUrl }}
+                                style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}
+                                resizeMode="cover"
+                            >
+                                <View style={{ flex: 1, padding: 14, justifyContent: 'space-between', backgroundColor: 'rgba(0,0,0,0.3)' }}>
+                                    {/* 상단 아이콘 영역 */}
+                                    <View style={localStyles.cardTop}>
+                                        <View style={localStyles.iconCircle}>
+                                            <Ionicons name="briefcase-outline" size={16} color="white" />
+                                        </View>
+                                        {/* 대표 명함인 경우 별 아이콘 표시 */}
+                                        {card.isMainCard ? (
+                                            <View style={[localStyles.iconCircle, { backgroundColor: 'rgba(255,165,0,0.8)' }]}>
+                                                <Ionicons name="star" size={12} color="white" />
+                                            </View>
+                                        ) : null}
                                     </View>
-                                )}
-                            </View>
 
-                            {/* 텍스트 내용 */}
-                            <View style={localStyles.cardContent}>
-                                <Text style={localStyles.cardName} numberOfLines={1}>
-                                    {card.nickname || '이름 없음'}
-                                </Text>
-                                
-                                <View style={localStyles.tagContainer}>
-                                    <Text style={localStyles.tagText} numberOfLines={1}>
-                                        {card.organization || '소속 없음'}
-                                    </Text>
+                                    {/* 텍스트 내용 */}
+                                    <View style={localStyles.cardContent}>
+                                        <Text style={localStyles.cardName} numberOfLines={1}>
+                                            {card.nickname || '이름 없음'}
+                                        </Text>
+                                        
+                                        <View style={localStyles.tagContainer}>
+                                            <Text style={localStyles.tagText} numberOfLines={1}>
+                                                {card.organization || '소속 없음'}
+                                            </Text>
+                                        </View>
+                                        <View style={[localStyles.tagContainer, { marginTop: 4 }]}>
+                                            <Text style={localStyles.tagText} numberOfLines={1}>
+                                                {card.position || '직책 없음'}
+                                            </Text>
+                                        </View>
+                                    </View>
                                 </View>
-                                <View style={[localStyles.tagContainer, { marginTop: 4 }]}>
-                                    <Text style={localStyles.tagText} numberOfLines={1}>
-                                        {card.position || '직책 없음'}
-                                    </Text>
+                            </ImageBackground>
+                        ) : (
+                            <LinearGradient
+                                colors={gradientColors}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={{ flex: 1, borderRadius: 20, padding: 14, justifyContent: 'space-between' }}
+                            >
+                                {/* 상단 아이콘 영역 */}
+                                <View style={localStyles.cardTop}>
+                                    <View style={localStyles.iconCircle}>
+                                        <Ionicons name="briefcase-outline" size={16} color="white" />
+                                    </View>
+                                    {/* 대표 명함인 경우 별 아이콘 표시 */}
+                                    {card.isMainCard ? (
+                                        <View style={[localStyles.iconCircle, { backgroundColor: 'rgba(255,165,0,0.8)' }]}>
+                                            <Ionicons name="star" size={12} color="white" />
+                                        </View>
+                                    ) : null}
                                 </View>
-                            </View>
-                        </LinearGradient>
+
+                                {/* 텍스트 내용 */}
+                                <View style={localStyles.cardContent}>
+                                    <Text style={localStyles.cardName} numberOfLines={1}>
+                                        {card.nickname || '이름 없음'}
+                                    </Text>
+                                    
+                                    <View style={localStyles.tagContainer}>
+                                        <Text style={localStyles.tagText} numberOfLines={1}>
+                                            {card.organization || '소속 없음'}
+                                        </Text>
+                                    </View>
+                                    <View style={[localStyles.tagContainer, { marginTop: 4 }]}>
+                                        <Text style={localStyles.tagText} numberOfLines={1}>
+                                            {card.position || '직책 없음'}
+                                        </Text>
+                                    </View>
+                                </View>
+                            </LinearGradient>
+                        )}
                     </TouchableOpacity>
                 );
             })}
              
              {/* 추가 버튼 카드 (항상 마지막에 표시) */}
-             {onCreateCard && (
+             {onCreateCard ? (
                 <TouchableOpacity 
                     style={[localStyles.card, localStyles.addCard]}
                     onPress={onCreateCard}
@@ -139,7 +181,7 @@ export function MyCardsPage({
                     </View>
                     <Text style={{color: '#666', marginTop: 12, fontWeight: '600'}}>새 명함 추가</Text>
                 </TouchableOpacity>
-             )}
+             ) : null}
         </View>
       </ScrollView>
     </View>
