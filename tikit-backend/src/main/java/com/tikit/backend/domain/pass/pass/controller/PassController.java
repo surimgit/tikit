@@ -5,6 +5,7 @@ import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
 import com.tikit.backend.domain.pass.pass.dto.PassDetailResponse;
+import com.tikit.backend.domain.pass.pass.dto.PassListResponse;
 import com.tikit.backend.domain.pass.pass.dto.PassVerifyRequest;
 import com.tikit.backend.domain.pass.pass.dto.PassVerifyResponse;
 import com.tikit.backend.domain.pass.pass.service.PassService;
@@ -157,6 +158,46 @@ public class PassController {
     ) {
         long userId = parseUserId(jwt);
         return ApiResponse.ok(passService.getPassDetail(userId, passId));
+    }
+
+    /**
+     * PASS-05 임시 출입증 목록 조회
+     * <p>요청 사용자의 전체 임시 출입증 목록을 조회한다.</p>
+     * */
+    @Operation(
+            summary = "임시 출입증 목록 조회",
+            description = "요청 사용자의 전체 임시 출입증 목록을 조회한다.",
+            operationId = "PASS-05",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(
+                            schema = @Schema(implementation = PassListResponse.class),
+                            examples = @ExampleObject(
+                                    name = "success",
+                                    value = "{\"items\":[{\"passId\":7001,\"nfcUuid\":\"NFC-UUID-XYZ\",\"status\":\"ACTIVE\",\"startAt\":\"2026-02-04T10:00:00\",\"endAt\":\"2026-02-04T22:00:00\",\"groupId\":2001,\"cardId\":1001,\"issuerUserId\":10}],\"totalCount\":1}"
+                            )
+                    )
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "인증 실패",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(
+                                    name = "unauthorized",
+                                    value = "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\",\"errors\":[{\"field\":\"userId\",\"reason\":\"empty\"}]}"
+                            )
+                    )
+            )
+    })
+    @GetMapping
+    public ApiResponse<PassListResponse> listMyPasses(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(passService.getMyPasses(userId));
     }
 
     private long parseUserId(Jwt jwt) {

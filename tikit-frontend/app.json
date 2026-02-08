@@ -2,6 +2,7 @@
   "expo": {
     "name": "Smart Business Card Exchange",
     "slug": "smart-card-exchange",
+    "scheme": "com.smartconnect.cardexchange",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

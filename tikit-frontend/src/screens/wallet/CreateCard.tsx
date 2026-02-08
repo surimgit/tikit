@@ -18,6 +18,7 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
   const [name, setName] = useState(initialData?.nickname || userInfo?.name || userInfo?.nickname || '');
   const [company, setCompany] = useState(initialData?.organization || '');
   const [position, setPosition] = useState(initialData?.position || '');
+  const [address, setAddress] = useState(initialData?.address || '');
   const [email, setEmail] = useState(initialData?.cardEmail || userInfo?.email || '');
   const [phone, setPhone] = useState(initialData?.personPhone || userInfo?.phoneNumber || '');
   const [designType, setDesignType] = useState<CardDesignType>((initialData?.cardType as CardDesignType) || 'game');
@@ -32,9 +33,9 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
       nickname: name.trim(),
       organization: company.trim(),
       position: position.trim(),
+      address: address.trim(),
       cardEmail: email.trim(),
       personPhone: phone.trim(),
-      // 윤성 - cardType <=> designType 호환성 확인하기
       cardType: designType,
     };
     
@@ -106,6 +107,15 @@ export function CreateCard({ onSave, onBack, userInfo, initialData }: CreateCard
           value={position}
           onChangeText={setPosition}
           placeholder="프로덕트 매니저"
+          placeholderTextColor="#6B7280"
+        />
+
+        <Text style={styles.label}>주소</Text>
+        <TextInput
+          style={styles.input}
+          value={address}
+          onChangeText={setAddress}
+          placeholder="서울 강남구 테헤란로 123"
           placeholderTextColor="#6B7280"
         />
 

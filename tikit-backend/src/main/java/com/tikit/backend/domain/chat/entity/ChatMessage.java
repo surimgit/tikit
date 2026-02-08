@@ -34,7 +34,7 @@ public class ChatMessage {
     private String message;   // 내용
 
     @CreatedDate
-    @Column(updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt; // 보낸 시간
 
     @Builder

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Dimensions, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Dimensions, Platform, ImageBackground } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -167,52 +167,99 @@ export function ExchangeComplete({ card, onClose, onContinueExchange }: Exchange
 
           {/* Success Header */}
           <Animated.View style={[styles.header, contentAnimatedStyle]}>
-            <Text style={styles.title}>명함 교환 완료!</Text>
+            <Text style={[styles.title, { letterSpacing: 0 }]}>명함 교환 완료!</Text>
             <Text style={styles.subtitle}>새로운 명함을 받았어요</Text>
           </Animated.View>
 
           {/* Card Preview */}
           <Animated.View style={[styles.cardWrapper, cardAnimatedStyle]}>
-            <LinearGradient
-              colors={cardDesign.gradient}
-              style={styles.card}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            >
-              {/* Category Badge */}
-              <View style={styles.badge}>
-                <Ionicons name={getCategoryIconName(validCardType)} size={14} color="#4b5563" />
-                <Text style={styles.badgeText}>{validCardType.toUpperCase()}</Text>
-              </View>
+            {(card as any).profileImageUrl ? (
+                <ImageBackground
+                    source={{ uri: (card as any).profileImageUrl }}
+                    style={[styles.card, { overflow: 'hidden', padding: 0 }]}
+                    resizeMode="cover"
+                >
+                    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                        <View style={{ flex: 1, padding: 24, justifyContent: 'space-between' }}>
+                             {/* Category Badge */}
+                            <View style={[styles.badge, { top: 24, right: 24 }]}>
+                                <Ionicons name={getCategoryIconName(validCardType)} size={14} color="#4b5563" />
+                                <Text style={styles.badgeText}>{validCardType.toUpperCase()}</Text>
+                            </View>
 
-              {/* Profile / Content */}
-              <View style={styles.cardHeader}>
-                <View style={styles.profileIcon}>
-                  <Ionicons name="person" size={40} color="white" />
-                </View>
-              </View>
+                            {/* Profile / Content */}
+                            <View style={{ marginBottom: 20 }}>
+                                <View style={styles.profileIcon}>
+                                <Ionicons name="person" size={40} color="white" />
+                                </View>
+                            </View>
 
-              <View style={styles.cardBody}>
-                <Text style={styles.name}>{card.nickname}</Text>
-                <View style={styles.companyRow}>
-                  <Ionicons name="business" size={18} color="rgba(255,255,255,0.9)" />
-                  <Text style={styles.company}>{card.organization}</Text>
-                </View>
-                <Text style={styles.position}>{card.position}</Text>
-              </View>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.name}>{card.nickname}</Text>
+                                <View style={styles.companyRow}>
+                                <Ionicons name="business" size={18} color="rgba(255,255,255,0.9)" />
+                                <Text style={styles.company}>{card.organization}</Text>
+                                </View>
+                                <Text style={styles.position}>{card.position}</Text>
+                            </View>
 
-              <View style={styles.divider} />
+                            <View style={styles.divider} />
 
-              <View style={styles.cardFooter}>
-                <View style={styles.infoRow}>
-                  <Ionicons name="mail" size={14} color="rgba(255,255,255,0.8)" />
-                  <Text style={styles.infoText}>{card.cardEmail}</Text>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
+                                <View style={styles.infoRow}>
+                                <Ionicons name="mail" size={14} color="rgba(255,255,255,0.8)" />
+                                <Text style={styles.infoText}>{card.cardEmail}</Text>
+                                </View>
+                                <View style={styles.infoRow}>
+                                <Ionicons name="call" size={14} color="rgba(255,255,255,0.8)" />
+                                <Text style={styles.infoText}>{card.personPhone}</Text>
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                </ImageBackground>
+            ) : (
+                <LinearGradient
+                colors={cardDesign.gradient}
+                style={styles.card}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                >
+                {/* Category Badge */}
+                <View style={styles.badge}>
+                    <Ionicons name={getCategoryIconName(validCardType)} size={14} color="#4b5563" />
+                    <Text style={styles.badgeText}>{validCardType.toUpperCase()}</Text>
                 </View>
-                <View style={styles.infoRow}>
-                  <Ionicons name="call" size={14} color="rgba(255,255,255,0.8)" />
-                  <Text style={styles.infoText}>{card.personPhone}</Text>
+
+                {/* Profile / Content */}
+                <View style={styles.cardHeader}>
+                    <View style={styles.profileIcon}>
+                    <Ionicons name="person" size={40} color="white" />
+                    </View>
                 </View>
-              </View>
-            </LinearGradient>
+
+                <View style={styles.cardBody}>
+                    <Text style={styles.name}>{card.nickname}</Text>
+                    <View style={styles.companyRow}>
+                    <Ionicons name="business" size={18} color="rgba(255,255,255,0.9)" />
+                    <Text style={styles.company}>{card.organization}</Text>
+                    </View>
+                    <Text style={styles.position}>{card.position}</Text>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.cardFooter}>
+                    <View style={styles.infoRow}>
+                    <Ionicons name="mail" size={14} color="rgba(255,255,255,0.8)" />
+                    <Text style={styles.infoText}>{card.cardEmail}</Text>
+                    </View>
+                    <View style={styles.infoRow}>
+                    <Ionicons name="call" size={14} color="rgba(255,255,255,0.8)" />
+                    <Text style={styles.infoText}>{card.personPhone}</Text>
+                    </View>
+                </View>
+                </LinearGradient>
+            )}
           </Animated.View>
 
           {/* Action Buttons */}

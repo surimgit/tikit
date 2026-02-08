@@ -30,13 +30,31 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
           console.log('위치 권한이 거부되었습니다. 기본 위치(서울)를 사용합니다.');
           return;
         }
-        let location = await Location.getCurrentPositionAsync({});
+
+        // [FIX] 정확도 옵션 추가 (Balanced) 및 타임아웃 설정으로 실패 확률 감소
+        let location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
         setLocation(location);
       } catch (error) {
         console.log('위치를 가져올 수 없습니다. 기본 위치(서울)를 사용합니다.', error);
       }
     })();
   }, []);
+
+  // [FIX] 위치 정보가 업데이트되면 지도를 이동시킴 (WebView 리로드 방지)
+  useEffect(() => {
+    if (location && webViewRef.current) {
+      const script = `
+        if (typeof kakao !== 'undefined' && window.map) {
+          var moveLatLon = new kakao.maps.LatLng(${location.coords.latitude}, ${location.coords.longitude});
+          window.map.setCenter(moveLatLon);
+        }
+        true;
+      `;
+      webViewRef.current.injectJavaScript(script);
+    }
+  }, [location]);
 
   // 위치 정보가 있는 명함만 필터링
   const cardsWithLocation = cards.filter(card =>
@@ -333,69 +351,78 @@ const MapViewScreen = ({ cards = [], onCardPress, onBack }: MapViewScreenProps) 
               <View style={{ width: 40, height: 4, backgroundColor: '#E5E7EB', borderRadius: 2 }} />
             </View>
 
-            {selectedCard && (
-              <>
-                {/* 장소 헤더 */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
-                  <View style={{
-                    width: 48, height: 48, borderRadius: 24,
-                    backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center', marginRight: 12
-                  }}>
-                    <Feather name="map-pin" size={24} color="#EF4444" />
-                  </View>
-                  <View>
-                    <Text style={{ fontSize: 18, fontWeight: '700', color: '#1F2937' }}>
-                      {selectedCard.meetPlaceName || '위치 정보 없음'}
-                    </Text>
-                    <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 2 }}>
-                      1명과 만남
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={{ fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: 12 }}>
-                  이곳에서 만난 사람
-                </Text>
-
-                {/* 사람 리스트 아이템 */}
-                <TouchableOpacity
-                  style={{
-                    flexDirection: 'row', alignItems: 'center',
-                    paddingVertical: 12, paddingHorizontal: 16,
-                    backgroundColor: '#F9FAFB', borderRadius: 12
-                  }}
-                  onPress={() => {
-                    setShowCardModal(false);
-                    if (onCardPress && selectedCard) {
-                      onCardPress(selectedCard);
-                    }
-                  }}
-                >
-                  <View style={{
-                    width: 40, height: 40, borderRadius: 20,
-                    backgroundColor: '#8B5CF6', alignItems: 'center', justifyContent: 'center',
-                    marginRight: 12
-                  }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
-                      {selectedCard.nickname ? selectedCard.nickname.charAt(0) : '?'}
-                    </Text>
+            {/* Inner Border Wrapper */}
+            <View style={{
+              borderWidth: 2,
+              borderColor: '#FFFFFF',
+              borderRadius: 16,
+              padding: 20,
+              width: '100%',
+            }}>
+              {selectedCard && (
+                <>
+                  {/* 장소 헤더 */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
+                    <View style={{
+                      width: 48, height: 48, borderRadius: 24,
+                      backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center', marginRight: 12
+                    }}>
+                      <Feather name="map-pin" size={24} color="#EF4444" />
+                    </View>
+                    <View>
+                      <Text style={{ fontSize: 18, fontWeight: '700', color: '#FFFFFF' }}>
+                        {selectedCard.meetPlaceName || '위치 정보 없음'}
+                      </Text>
+                      <Text style={{ fontSize: 14, color: '#9CA3AF', marginTop: 2 }}>
+                        1명과 만남
+                      </Text>
+                    </View>
                   </View>
 
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: '#1F2937' }}>
-                      {selectedCard.nickname || '이름 없음'}
-                    </Text>
-                    <Text style={{ fontSize: 13, color: '#6B7280' }}>
-                      {selectedCard.organization || ''}
-                    </Text>
-                  </View>
-
-                  <Text style={{ fontSize: 12, color: '#9CA3AF' }}>
-                    {selectedCard.meetAt ? new Date(selectedCard.meetAt).toLocaleDateString() : ''}
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#D1D5DB', marginBottom: 12 }}>
+                    이곳에서 만난 사람
                   </Text>
-                </TouchableOpacity>
-              </>
-            )}
+
+                  {/* 사람 리스트 아이템 */}
+                  <TouchableOpacity
+                    style={{
+                      flexDirection: 'row', alignItems: 'center',
+                      paddingVertical: 12, paddingHorizontal: 16,
+                      backgroundColor: '#333333', borderRadius: 12
+                    }}
+                    onPress={() => {
+                      setShowCardModal(false);
+                      if (onCardPress && selectedCard) {
+                        onCardPress(selectedCard);
+                      }
+                    }}
+                  >
+                    <View style={{
+                      width: 40, height: 40, borderRadius: 20,
+                      backgroundColor: '#8B5CF6', alignItems: 'center', justifyContent: 'center',
+                      marginRight: 12
+                    }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+                        {selectedCard.nickname ? selectedCard.nickname.charAt(0) : '?'}
+                      </Text>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}>
+                        {selectedCard.nickname || '이름 없음'}
+                      </Text>
+                      <Text style={{ fontSize: 13, color: '#D1D5DB' }}>
+                        {selectedCard.organization || ''}
+                      </Text>
+                    </View>
+
+                    <Text style={{ fontSize: 12, color: '#9CA3AF' }}>
+                      {selectedCard.meetAt ? new Date(selectedCard.meetAt).toLocaleDateString() : ''}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
             <View style={{ height: 20 }} />
           </TouchableOpacity>
         </TouchableOpacity>

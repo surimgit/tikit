@@ -40,6 +40,10 @@
             "description": "명함 스캔 API"
         },
         {
+            "name": "AccountDevice",
+            "description": "계정 장비 UID 사전등록 API"
+        },
+        {
             "name": "MyCard",
             "description": "내 명함 관리 API"
         },
@@ -50,6 +54,10 @@
         {
             "name": "Chat",
             "description": "채팅방 생성, 초대, 조회, 퇴장, 채팅 조회 API"
+        },
+        {
+            "name": "DeviceKey",
+            "description": "NFC 기기 공개키 등록 API"
         },
         {
             "name": "DeviceGroup",
@@ -1832,7 +1840,7 @@
                     "Device"
                 ],
                 "summary": "장비 등록",
-                "description": "장비 정보를 등록하고 장비 인증 토큰(원문)을 발급한다.",
+                "description": "장비 정보를 등록하고 소유자용 출입증(nfcUuid)을 발급한다.",
                 "operationId": "DEVICE-01",
                 "requestBody": {
                     "content": {
@@ -1858,15 +1866,16 @@
                                         "value": {
                                             "deviceId": 3001,
                                             "name": "기숙사 정문",
-                                            "deviceUid": "DEVICE-UID-XYZ",
+                                            "deviceUid": "ESP32-UID-XYZ",
                                             "status": "ACTIVE",
-                                            "authToken": "RAW_DEVICE_TOKEN",
                                             "ownerUserId": 1001,
                                             "locationName": "본관 1층 로비",
                                             "locationAddr": "부산광역시 ...",
                                             "securityContact": "01012345678",
                                             "note": "야간에는 출입 제한",
-                                            "createdAt": "2026-02-01T10:00:00"
+                                            "createdAt": "2026-02- 04T10:00:00",
+                                            "nfcUuid": "NFC-UUID-XYZ",
+                                            "ownerPassId": 8001
                                         }
                                     }
                                 }
@@ -1917,6 +1926,31 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "권한 없음",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "forbidden": {
+                                        "description": "forbidden",
+                                        "value": {
+                                            "code": "ERR_FORBIDDEN",
+                                            "message": "권한 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "ownerCardId",
+                                                    "reason": "not_owner"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "description": "대상 없음",
                         "content": {
@@ -1925,8 +1959,21 @@
                                     "$ref": "#/components/schemas/ErrorResponse"
                                 },
                                 "examples": {
-                                    "not_found": {
-                                        "description": "not_found",
+                                    "not_provisioned": {
+                                        "description": "not_provisioned",
+                                        "value": {
+                                            "code": "ERR_NOT_FOUND",
+                                            "message": "대상 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "not_provisioned"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "owner_not_found": {
+                                        "description": "owner_not_found",
                                         "value": {
                                             "code": "ERR_NOT_FOUND",
                                             "message": "대상 없음",
@@ -1983,7 +2030,7 @@
                                         "value": {
                                             "deviceId": 3001,
                                             "authToken": "NEW_RAW_DEVICE_TOKEN",
-                                            "reissuedAt": "2026-02-01T10:10:00"
+                                            "reissuedAt": "2026-02-04T10:10:00"
                                         }
                                     }
                                 }
@@ -2051,6 +2098,264 @@
                                                 {
                                                     "field": "deviceId",
                                                     "reason": "not_found"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/devices/provision": {
+            "post": {
+                "tags": [
+                    "Device"
+                ],
+                "summary": "기기 프로비저닝",
+                "description": "기기가 deviceUid+signature로 서명 인증을 수행하여 authToken을 발급받는다.",
+                "operationId": "DEVICE-00",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NfcDeviceProvisionRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NfcDeviceProvisionResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "deviceUid": "ESP32-UID-XYZ",
+                                            "authToken": "RAW_DEVICE_TOKEN",
+                                            "issuedAt": "2026-02-04T10:00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "요청값 검증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "validation": {
+                                        "description": "validation",
+                                        "value": {
+                                            "code": "ERR_VALIDATION",
+                                            "message": "요청 값이 올바르지 않습니다.",
+                                            "errors": [
+                                                {
+                                                    "field": "signature",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "서명 검증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료",
+                                            "errors": [
+                                                {
+                                                    "field": "signature",
+                                                    "reason": "invalid"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "기기 키 없음",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "not_found": {
+                                        "description": "not_found",
+                                        "value": {
+                                            "code": "ERR_NOT_FOUND",
+                                            "message": "대상 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "key_not_found"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "이미 프로비저닝됨",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "conflict": {
+                                        "description": "conflict",
+                                        "value": {
+                                            "code": "ERR_CONFLICT",
+                                            "message": "중복 / 충돌",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "already_provisioned"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/devices/keys": {
+            "post": {
+                "tags": [
+                    "DeviceKey"
+                ],
+                "summary": "기기 공개키 등록",
+                "description": "deviceUid에 해당하는 기기 공개키(PEM)를 등록한다.",
+                "operationId": "DEVICE-KEY-01",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NfcDeviceKeyRegisterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NfcDeviceKeyRegisterResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "deviceUid": "ESP32-UID-XYZ",
+                                            "active": true,
+                                            "createdAt": "2026-02-04T10:00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "요청값 검증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "validation": {
+                                        "description": "validation",
+                                        "value": {
+                                            "code": "ERR_VALIDATION",
+                                            "message": "요청 값이 올바르지 않습니다.",
+                                            "errors": [
+                                                {
+                                                    "field": "publicKeyPem",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "중복 등록",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "conflict": {
+                                        "description": "conflict",
+                                        "value": {
+                                            "code": "ERR_CONFLICT",
+                                            "message": "중복 / 충돌",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "duplicate"
                                                 }
                                             ]
                                         }
@@ -3335,6 +3640,207 @@
                 }
             }
         },
+        "/api/v1/account/devices": {
+            "get": {
+                "tags": [
+                    "AccountDevice"
+                ],
+                "summary": "계정 장비 UID 목록 조회",
+                "description": "내 계정에 사전 등록된 장비 UID 목록을 조회한다.",
+                "operationId": "ACCOUNT-DEVICE-02",
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountDeviceListResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "deviceUid": "60CE01A4AE30",
+                                                    "createdAt": "2026-02-05T10:00:00"
+                                                }
+                                            ],
+                                            "totalCount": 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료",
+                                            "errors": [
+                                                {
+                                                    "field": "userId",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "AccountDevice"
+                ],
+                "summary": "계정 장비 UID 등록",
+                "description": "내 계정에 장비 UID를 사전 등록한다.",
+                "operationId": "ACCOUNT-DEVICE-01",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccountDeviceRegisterRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountDeviceRegisterResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "deviceUid": "60CE01A4AE30",
+                                            "createdAt": "2026-02-05T10:00:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "요청 값 오류",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "validation": {
+                                        "description": "validation",
+                                        "value": {
+                                            "code": "ERR_VALIDATION",
+                                            "message": "요청 값이 올바르지 않습니다.",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": "{\"code\":\"ERR_UNAUTHORIZED\",\"message\":\"인증 실패 / 토큰 만료\"\"errors\":[{\"field\":\"userId\",\"reason\":\"empty\"}]}"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "대상 없음",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "not_found": {
+                                        "description": "not_found",
+                                        "value": {
+                                            "code": "ERR_NOT_FOUND",
+                                            "message": "대상 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "userId",
+                                                    "reason": "not_found"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "중복 등록",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "duplicate": {
+                                        "description": "duplicate",
+                                        "value": {
+                                            "code": "ERR_CONFLICT",
+                                            "message": "중복 / 충돌",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "duplicate"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/wallet/restore/{cardId}": {
             "patch": {
                 "tags": [
@@ -4267,6 +4773,44 @@
                 ]
             }
         },
+        "/api/v1/wallet/history/{cardId}": {
+            "get": {
+                "tags": [
+                    "Wallet"
+                ],
+                "summary": "명함 교환(소유) 내역 조회",
+                "description": "내가 만든 명함(cardId)을 가지고 있는 사용자 목록을 조회한다.",
+                "operationId": "WALL-HISTORY-01",
+                "parameters": [
+                    {
+                        "name": "cardId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/wallet/cards": {
             "get": {
                 "tags": [
@@ -4826,6 +5370,199 @@
                 ]
             }
         },
+        "/api/v1/pass": {
+            "get": {
+                "tags": [
+                    "Pass"
+                ],
+                "summary": "임시 출입증 목록 조회",
+                "description": "요청 사용자의 전체 임시 출입증 목록을 조회한다.",
+                "operationId": "PASS-05",
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PassListResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "passId": 7001,
+                                                    "nfcUuid": "NFC-UUID-XYZ",
+                                                    "status": "ACTIVE",
+                                                    "startAt": "2026-02-04T10:00:00",
+                                                    "endAt": "2026-02-04T22:00:00",
+                                                    "groupId": 2001,
+                                                    "cardId": 1001,
+                                                    "issuerUserId": 10
+                                                }
+                                            ],
+                                            "totalCount": 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료",
+                                            "errors": [
+                                                {
+                                                    "field": "userId",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/pass/{passId}": {
+            "get": {
+                "tags": [
+                    "Pass"
+                ],
+                "summary": "출입증 상세 조회",
+                "description": "passId로 출입증 상세(nfcUuid 등)를 조회한다.",
+                "operationId": "PASS-04",
+                "parameters": [
+                    {
+                        "name": "passId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PassDetailResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "nfcUuid": "NFC-UUID-XYZ",
+                                            "status": "ACTIVE",
+                                            "startAt": "2026-02-04T10:00:00",
+                                            "endAt": "2027-02-04T10:00:00",
+                                            "groupId": 2001,
+                                            "cardId": 1001,
+                                            "issuerUserId": 10
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "권한 없음",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "forbidden": {
+                                        "description": "forbidden",
+                                        "value": {
+                                            "code": "ERR_FORBIDDEN",
+                                            "message": "권한 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "passId",
+                                                    "reason": "not_allowed"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "대상 없음",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "not_found": {
+                                        "description": "not_found",
+                                        "value": {
+                                            "code": "ERR_NOT_FOUND",
+                                            "message": "대상 없음",
+                                            "errors": [
+                                                {
+                                                    "field": "passId",
+                                                    "reason": "not_found"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/notifications": {
             "get": {
                 "tags": [
@@ -5156,6 +5893,54 @@
                                             "message": "대상 없음"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/my-cards/{cardId}/history": {
+            "get": {
+                "tags": [
+                    "MyCard"
+                ],
+                "summary": "내 명함 히스토리 조회",
+                "description": "해당 명함의 수정 내역(History)을 최신순으로 조회한다.",
+                "operationId": "MY-07",
+                "parameters": [
+                    {
+                        "name": "cardId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CardHistoryResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "명함 없음 (혹은 내 명함 아님)",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
                                 }
                             }
                         }
@@ -6014,6 +6799,103 @@
                     }
                 ]
             }
+        },
+        "/api/v1/account/devices/{deviceUid}": {
+            "delete": {
+                "tags": [
+                    "AccountDevice"
+                ],
+                "summary": "계정 장비 UID 삭제(멱등)",
+                "description": "내 계정에 사전 등록된 장비 UID를 삭제한다. 이미 삭제된 경우에도 성공으로 처리한다.",
+                "operationId": "ACCOUNT-DEVICE-03",
+                "parameters": [
+                    {
+                        "name": "deviceUid",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "성공",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiResponse"
+                                },
+                                "examples": {
+                                    "success": {
+                                        "description": "success",
+                                        "value": {
+                                            "code": "SU",
+                                            "message": "OK",
+                                            "data": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "요청 값 오류",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "validation": {
+                                        "description": "validation",
+                                        "value": {
+                                            "code": "ERR_VALIDATION",
+                                            "message": "요청 값이 올바르지 않습니다.",
+                                            "errors": [
+                                                {
+                                                    "field": "deviceUid",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "인증 실패",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                },
+                                "examples": {
+                                    "unauthorized": {
+                                        "description": "unauthorized",
+                                        "value": {
+                                            "code": "ERR_UNAUTHORIZED",
+                                            "message": "인증 실패 / 토큰 만료",
+                                            "errors": [
+                                                {
+                                                    "field": "userId",
+                                                    "reason": "empty"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -6323,7 +7205,6 @@
                         "example": "OK"
                     },
                     "data": {
-                        "$ref": "#/components/schemas/OCRResponse",
                         "description": "API별 실제 응답 payload"
                     }
                 },
@@ -6331,35 +7212,6 @@
                     "code",
                     "message"
                 ]
-            },
-            "OCRResponse": {
-                "type": "object",
-                "properties": {
-                    "status": {
-                        "type": "string"
-                    },
-                    "results": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/OCRResult"
-                        }
-                    }
-                }
-            },
-            "OCRResult": {
-                "type": "object",
-                "properties": {
-                    "label": {
-                        "type": "string"
-                    },
-                    "text": {
-                        "type": "string"
-                    },
-                    "confidence": {
-                        "type": "number",
-                        "format": "double"
-                    }
-                }
             },
             "NotificationReadAllRequest": {
                 "type": "object",
@@ -6711,7 +7563,13 @@
                     "deviceUid": {
                         "type": "string",
                         "description": "기기 고유 식별값(deviceUid)",
-                        "example": "DEVICE-UID-XYZ"
+                        "example": "ESP32-UID-XYZ"
+                    },
+                    "ownerCardId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "소유자 카드 ID (등록자가 직접 선택)",
+                        "example": 1001
                     },
                     "locationName": {
                         "type": "string",
@@ -6745,7 +7603,8 @@
                 },
                 "required": [
                     "deviceUid",
-                    "name"
+                    "name",
+                    "ownerCardId"
                 ]
             },
             "NfcDeviceRegisterResponse": {
@@ -6766,17 +7625,12 @@
                     "deviceUid": {
                         "type": "string",
                         "description": "기기 고유 식별값(deviceUid)",
-                        "example": "DEVICE-UID-XYZ"
+                        "example": "ESP32-UID-XYZ"
                     },
                     "status": {
                         "type": "string",
                         "description": "기기 상태",
                         "example": "ACTIVE"
-                    },
-                    "authToken": {
-                        "type": "string",
-                        "description": "장비 인증 토큰(원문). 최초 등록 시 1회만 노출",
-                        "example": "RAW_DEVICE_TOKEN"
                     },
                     "ownerUserId": {
                         "type": "integer",
@@ -6808,7 +7662,18 @@
                         "type": "string",
                         "format": "date-time",
                         "description": "등록 시각",
-                        "example": "2026-02-01T10:00:00"
+                        "example": "2026-02-04T10:00:00"
+                    },
+                    "nfcUuid": {
+                        "type": "string",
+                        "description": "소유자용 출입증 nfcUuid",
+                        "example": "NFC-UUID-XYZ"
+                    },
+                    "ownerPassId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "소유자용 출입증 ID",
+                        "example": 8001
                     }
                 }
             },
@@ -6832,6 +7697,90 @@
                         "format": "date-time",
                         "description": "재발급 시각",
                         "example": "2026-02-01T10:10:00"
+                    }
+                }
+            },
+            "NfcDeviceProvisionRequest": {
+                "type": "object",
+                "description": "NFC 기기 프로비저닝 요청",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "기기 고유 식별값(deviceUid)",
+                        "example": "ESP32-UID-XYZ"
+                    },
+                    "signature": {
+                        "type": "string",
+                        "description": "서명(Base64). message=deviceUid",
+                        "example": "MEUCIQ...=="
+                    }
+                },
+                "required": [
+                    "deviceUid",
+                    "signature"
+                ]
+            },
+            "NfcDeviceProvisionResponse": {
+                "type": "object",
+                "description": "NFC 기기 프로비저닝 응답",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "기기 고유 식별값(deviceUid)",
+                        "example": "ESP32-UID-XYZ"
+                    },
+                    "authToken": {
+                        "type": "string",
+                        "description": "장비 인증 토큰(원문). 기기에서만 저장",
+                        "example": "RAW_DEVICE_TOKEN"
+                    },
+                    "issuedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "발급 시각",
+                        "example": "2026-02-04T10:00:00"
+                    }
+                }
+            },
+            "NfcDeviceKeyRegisterRequest": {
+                "type": "object",
+                "description": "기기 공개키 등록 요청",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "기기 고유 식별값(deviceUid)",
+                        "example": "ESP32-UID-XYZ"
+                    },
+                    "publicKeyPem": {
+                        "type": "string",
+                        "description": "기기 공개키(PEM)",
+                        "example": "-----BEGIN PUBLIC KEY-----\\n...\\n-----END PUBLIC KEY-----"
+                    }
+                },
+                "required": [
+                    "deviceUid",
+                    "publicKeyPem"
+                ]
+            },
+            "NfcDeviceKeyRegisterResponse": {
+                "type": "object",
+                "description": "기기 공개키 등록 응답",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "기기 고유 식별값(deviceUid)",
+                        "example": "ESP32-UID-XYZ"
+                    },
+                    "active": {
+                        "type": "boolean",
+                        "description": "활성 여부",
+                        "example": true
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "등록 시각",
+                        "example": "2026-02-04T10:00:00"
                     }
                 }
             },
@@ -7362,6 +8311,37 @@
                     "emailMasked"
                 ]
             },
+            "AccountDeviceRegisterRequest": {
+                "type": "object",
+                "description": "계정 장비 UID 등록 요청",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "장비 UID",
+                        "example": "60CE01A4AE30"
+                    }
+                },
+                "required": [
+                    "deviceUid"
+                ]
+            },
+            "AccountDeviceRegisterResponse": {
+                "type": "object",
+                "description": "계정 장비 UID 등록 응답",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "장비 UID",
+                        "example": "60CE01A4AE30"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "등록 시각",
+                        "example": "2026-02-05T10:00:00"
+                    }
+                }
+            },
             "WalletRestoreResponse": {
                 "type": "object",
                 "description": "명함첩 명함 복구 응답",
@@ -7585,6 +8565,11 @@
                         "type": "string",
                         "description": "소속",
                         "example": "UFC"
+                    },
+                    "address": {
+                        "type": "string",
+                        "description": "주소",
+                        "example": "서울시 강남구"
                     },
                     "profileImageUrl": {
                         "type": "string",
@@ -8205,6 +9190,129 @@
                     }
                 }
             },
+            "PassListItemResponse": {
+                "type": "object",
+                "description": "임시 출입증 목록 아이템",
+                "properties": {
+                    "passId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "출입증 ID",
+                        "example": 7001
+                    },
+                    "nfcUuid": {
+                        "type": "string",
+                        "description": "NFC UUID",
+                        "example": "NFC-UUID-XYZ"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "출입증 상태",
+                        "enum": [
+                            "PENDING",
+                            "ACTIVE",
+                            "EXPIRED",
+                            "REVOKED"
+                        ],
+                        "example": "ACTIVE"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "시작 시간",
+                        "example": "2026-02-04T10:00:00"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "만료 시간",
+                        "example": "2026-02-04T22:00:00"
+                    },
+                    "groupId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "권한 그룹 ID",
+                        "example": 2001
+                    },
+                    "cardId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "카드 ID",
+                        "example": 1001
+                    },
+                    "issuerUserId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "발급자 사용자 ID",
+                        "example": 10
+                    }
+                }
+            },
+            "PassListResponse": {
+                "type": "object",
+                "description": "임시 출입증 목록 응답",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "description": "목록",
+                        "items": {
+                            "$ref": "#/components/schemas/PassListItemResponse"
+                        }
+                    },
+                    "totalCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "총 개수",
+                        "example": 2
+                    }
+                }
+            },
+            "PassDetailResponse": {
+                "type": "object",
+                "description": "출입증 상세 조회 응답",
+                "properties": {
+                    "nfcUuid": {
+                        "type": "string",
+                        "description": "NFC UUID",
+                        "example": "NFC-UUID-XYZ"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "출입증 상태",
+                        "example": "ACTIVE"
+                    },
+                    "startAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "시작 시간",
+                        "example": "2026-02-04T10:00:00"
+                    },
+                    "endAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "만료 시간",
+                        "example": "2027-02-04T10:00:00"
+                    },
+                    "groupId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "권한 그룹 ID",
+                        "example": 2001
+                    },
+                    "cardId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "카드 ID",
+                        "example": 1001
+                    },
+                    "issuerUserId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "발급자 사용자 ID",
+                        "example": 10
+                    }
+                }
+            },
             "NotificationItem": {
                 "type": "object",
                 "description": "알림 목록 아이템",
@@ -8453,10 +9561,21 @@
                         "description": "소속",
                         "example": "SSAFY"
                     },
+                    "address": {
+                        "type": "string",
+                        "description": "주소",
+                        "example": "서울시 강남구"
+                    },
                     "profileImageUrl": {
                         "type": "string",
                         "description": "프로필 이미지 URL",
                         "example": "https://.../profile.png"
+                    },
+                    "designTemplate": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "디자인 템플릿 ID",
+                        "example": 1
                     },
                     "isMainCard": {
                         "type": "boolean",
@@ -8569,6 +9688,39 @@
                     "cardId",
                     "occurredAt"
                 ]
+            },
+            "CardHistoryResponse": {
+                "type": "object",
+                "description": "명함 수정 내역 응답",
+                "properties": {
+                    "historyId": {
+                        "type": "integer",
+                        "format": "int64",
+                        "description": "히스토리 ID",
+                        "example": 1
+                    },
+                    "fieldName": {
+                        "type": "string",
+                        "description": "변경된 항목(필드명)",
+                        "example": "nickname"
+                    },
+                    "oldValue": {
+                        "type": "string",
+                        "description": "변경 전 값",
+                        "example": "홍길동"
+                    },
+                    "newValue": {
+                        "type": "string",
+                        "description": "변경 후 값",
+                        "example": "홍길동(팀장)"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "변경 일시",
+                        "example": "2024-02-14T12:00:00"
+                    }
+                }
             },
             "NfcDeviceDeviceGroupListResponse": {
                 "type": "object",
@@ -8899,6 +10051,42 @@
                     "refreshTokenExpiresIn",
                     "user"
                 ]
+            },
+            "AccountDeviceListItemResponse": {
+                "type": "object",
+                "description": "계정 장비 UID 목록 아이템",
+                "properties": {
+                    "deviceUid": {
+                        "type": "string",
+                        "description": "장비 UID",
+                        "example": "60CE01A4AE30"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "등록 시각",
+                        "example": "2026-02-05T10:00:00"
+                    }
+                }
+            },
+            "AccountDeviceListResponse": {
+                "type": "object",
+                "description": "계정 장비 UID 목록 응답",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "description": "목록",
+                        "items": {
+                            "$ref": "#/components/schemas/AccountDeviceListItemResponse"
+                        }
+                    },
+                    "totalCount": {
+                        "type": "integer",
+                        "format": "int32",
+                        "description": "총 개수",
+                        "example": 2
+                    }
+                }
             },
             "WalletDeleteResponse": {
                 "type": "object",

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ImageBackground } from 'react-native';
 import { MyCardSummary } from '@/types/mycard';
 import { getAllCardDesigns, CardDesign } from '@/utils/cardDesign';
 import { myCardsCollectionStyles as styles } from '@/styles/screens/cards/myCardsCollection.styles';
@@ -37,20 +37,49 @@ export function MyCardsCollection({
 
       <ScrollView style={styles.listContent}>
         {Array.isArray(myCards) && myCards.length > 0 ? (
-          myCards.map((card, index) => {
-            const design = getCardDesign(card.cardType || 'blue');
-            return (
-              <TouchableOpacity
-                key={index}
-                style={[styles.cardContainer, { backgroundColor: design.bg }]}
-                onPress={() => onViewCard(index)}
-              >
-                <Text style={styles.cardName}>{card.nickname}</Text>
-                <Text style={styles.cardText}>{card.position}</Text>
-                <Text style={styles.cardSubText}>{card.organization}</Text>
-              </TouchableOpacity>
-            );
-          })
+          <View style={styles.columnWrapper}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                {myCards.map((card, index) => {
+                    const design = getCardDesign(card.cardType || 'blue');
+                    const hasImage = !!card.profileImageUrl;
+
+                    return (
+                    <TouchableOpacity
+                        key={index}
+                        style={[
+                            styles.cardContainer, 
+                            { 
+                                backgroundColor: hasImage ? 'transparent' : design.bg,
+                                marginBottom: 16,
+                                overflow: 'hidden'
+                            }
+                        ]}
+                        onPress={() => onViewCard(index)}
+                    >
+                        {hasImage ? (
+                            <ImageBackground
+                                source={{ uri: card.profileImageUrl }}
+                                style={{ width: '100%', height: '100%' }}
+                                resizeMode="cover"
+                            >
+                                <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.3)', padding: 16, justifyContent: 'center' }}>
+                                    <Text style={styles.cardName}>{card.nickname}</Text>
+                                    <Text style={styles.cardText}>{card.position}</Text>
+                                    <Text style={styles.cardSubText}>{card.organization}</Text>
+                                </View>
+                            </ImageBackground>
+                        ) : (
+                            <View style={{ flex: 1, padding: 16, justifyContent: 'center' }}>
+                                <Text style={styles.cardName}>{card.nickname}</Text>
+                                <Text style={styles.cardText}>{card.position}</Text>
+                                <Text style={styles.cardSubText}>{card.organization}</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                    );
+                })}
+            </View>
+          </View>
         ) : (
           <View style={{ padding: 20, alignItems: 'center' }}>
             <Text style={{ color: '#9CA3AF', fontSize: 14 }}>내 명함이 없습니다</Text>

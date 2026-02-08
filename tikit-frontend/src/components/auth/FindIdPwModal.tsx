@@ -10,14 +10,13 @@ import {
   Dimensions,
   KeyboardAvoidingView,
   Platform,
-  Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { findId } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
 import { findIdPwModalStyles as styles } from '@/styles/components/auth/findIdPwModal.styles';
-
+import Toast from 'react-native-toast-message';
 interface FindIdPwModalProps {
   visible: boolean;
   onClose: () => void;
@@ -31,7 +30,10 @@ export default function FindIdPwModal({ visible, onClose, onPasswordReset }: Fin
 
   const handleSubmit = async () => {
     if (!name || !phone) {
-      Alert.alert('입력 확인', '이름과 전화번호를 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text2: '이름과 전화번호를 입력해주세요.',
+      });
       return;
     }
 
@@ -39,12 +41,25 @@ export default function FindIdPwModal({ visible, onClose, onPasswordReset }: Fin
       setIsLoading(true);
       const response = await findId({ name, phoneNumber: phone });
       if (isSuccess(response)) {
-        Alert.alert('아이디 찾기 결과', `등록된 이메일: ${response.data?.emailMasked || ''}`);
+        Toast.show({
+          type: 'success',
+          text1: '아이디 찾기 성공',
+          text2: `등록된 이메일: ${response.data.emailMasked || ''}`,
+        });
+        onClose();
       } else {
-        Alert.alert('아이디 찾기 실패', response.message || '아이디 찾기에 실패했습니다.');
+        Toast.show({
+          type: 'error',
+          text1: '아이디 찾기 실패',
+          text2: response.message || '아이디 찾기에 실패했습니다.',
+        });
       }
     } catch (error: any) {
-      Alert.alert('아이디 찾기 실패', error?.message || '아이디 찾기 중 오류가 발생했습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '아이디 찾기 실패',
+        text2: error?.message || '아이디 찾기 중 오류가 발생했습니다.',
+      });
     } finally {
       setIsLoading(false);
     }

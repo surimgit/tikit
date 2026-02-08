@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Image, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { mainLandingStyles } from '@/styles/screens/other/mainLanding.styles';
+import Toast from 'react-native-toast-message';
 
 // LinearGradient fallback
 let LinearGradient: any = View;
@@ -14,7 +15,7 @@ try {
 
 interface MainLandingPageProps {
   onKakaoLogin: () => void;
-  onNormalLogin: (email: string, password: string) => void;
+  onNormalLogin: (email: string, password: string) => Promise<void | boolean> | void | boolean;
   onPasswordReset: () => void;
   onFindId?: () => void;
   onSignup: () => void;
@@ -27,12 +28,24 @@ export function MainLandingPage({ onKakaoLogin, onNormalLogin, onPasswordReset, 
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
 
-  const handlePrimaryLogin = () => {
+  const handlePrimaryLogin = async () => {
     if (!email || !password) {
-      console.warn('아이디와 비밀번호를 모두 입력해주세요');
+      Toast.show({
+        type: 'error',
+        text1: '로그인이 필요해요',
+        text2: '아이디와 비밀번호를 모두 입력해주세요.',
+      }); 
       return;
     }
-    onNormalLogin(email, password);
+    try {
+      await onNormalLogin(email.trim(), password);
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: '로그인 실패',
+        text2: '로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.',
+      });
+    }
   };
 
   return (

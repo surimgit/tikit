@@ -8,8 +8,8 @@ export const myCardDetailStyles = StyleSheet.create({
     backgroundColor: '#000000', // 새까만 검은색
   },
   flipCardContainer: {
-    height: 480, // 430 -> 480 세로 길이 증가
-    marginBottom: 24,
+    height: 440,
+    marginBottom: 16,
   },
   flipCard: {
     position: 'absolute',
@@ -59,8 +59,8 @@ export const myCardDetailStyles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 30, // 헤더와의 간격
-    paddingBottom: 100, // 하단 여유 공간 충분히 확보
+    paddingTop: 16,
+    paddingBottom: 16,
   },
   guideText: {
     fontSize: 13,
@@ -71,8 +71,8 @@ export const myCardDetailStyles = StyleSheet.create({
   },
   card: {
     borderRadius: 20,
-    padding: 24,
-    height: 480, // 430 -> 480 세로 길이 증가
+    padding: 22,
+    height: 440,
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 12 },
@@ -228,5 +228,25 @@ export const myCardDetailStyles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  // Missing styles added
+  statBox: {
+    flex: 1,
+    backgroundColor: '#1E1E2E',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statLabel: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 4,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginTop: 2,
   },
 });

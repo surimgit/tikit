@@ -67,6 +67,7 @@ export interface WalletCardSummary {
 	faxNum?: string;
 	position?: string;
 	organization?: string;
+	address?: string;
 	profileImageUrl?: string;
 	status?: string;
 	memo?: string;
@@ -91,5 +92,13 @@ export interface MetPlaceLocationResponse {
 	meetKakaoPlaceId?: string;
 	meetLat?: number;
 	meetLng?: number;
+	occurredAt: string;
+}
+
+
+// 명함 주인 id 찾기 응답
+export interface WalletFindCardOwnerResponse {
+	cardId: number; // int64
+	userId: number; // int64
 	occurredAt: string;
 }

@@ -35,6 +35,7 @@ public class WalletMapper {
                 card.getFaxNum(),
                 card.getPosition(),
                 card.getOrganization(),
+                card.getAddress(),
                 card.getProfileImageUrl(),
                 relation.getStatus() == null ? null : relation.getStatus().name(),
                 relation.getMemo(),

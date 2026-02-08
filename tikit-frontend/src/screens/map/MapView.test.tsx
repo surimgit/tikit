@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Button } from 'react-native';
+import { View, Text, TouchableOpacity, Button, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { mapViewStyles as styles } from '@/styles/screens/map/mapView.styles';
-
+import Toast from 'react-native-toast-message';
 interface MapViewTestProps {
   onBack?: () => void;
 }
