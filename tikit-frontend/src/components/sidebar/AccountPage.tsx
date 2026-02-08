@@ -29,6 +29,7 @@ interface AccountPageProps {
 export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }: AccountPageProps) {
   const [name, setName] = useState(userInfo?.nickname || '홍길동');
   const [email] = useState('user@email.com');
+  const isKakaoUser = (userInfo?.provider || '').toLowerCase() === 'kakao';
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -217,7 +218,12 @@ export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }:
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>비밀번호</Text>
 
-            {!showPasswordChange ? (
+            {isKakaoUser ? (
+              <View style={styles.passwordToggleButton}>
+                <Feather name="lock" size={16} color="white" />
+                <Text style={styles.passwordToggleText}>카카오 계정은 비밀번호 변경 불가</Text>
+              </View>
+            ) : !showPasswordChange ? (
               <TouchableOpacity
                 onPress={() => setShowPasswordChange(true)}
                 style={styles.passwordToggleButton}
