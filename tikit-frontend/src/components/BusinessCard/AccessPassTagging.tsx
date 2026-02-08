@@ -295,26 +295,9 @@ export function AccessPassTagging({
                                     </View>
                                 </View>
                                 <Text style={styles.infoBoxText}>
-                                    실제 앱에서는 NFC 센서가{'\n'}자동으로 감지합니다
+                                    앱에서 NFC 센서가{'\n'}자동으로 감지합니다
                                 </Text>
                             </View>
-
-                            {/* Simulation Button (Styled like "Matching...") */}
-                            <TouchableOpacity
-                                onPress={handleSuccess}
-                                disabled={isPreparing || !!prepError}
-                                style={[
-                                    styles.roleButton,
-                                    { backgroundColor: themeColor, opacity: isPreparing || !!prepError ? 0.6 : 1 }
-                                ]}
-                            >
-                                <View style={styles.basicButton}>
-                                    <Ionicons name="flash" size={18} color="white" />
-                                    <Text style={styles.buttonText}>
-                                        {isPreparing ? 'Preparing...' : 'Simulate Tagging'}
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
 
                             {/* Cancel Button */}
                             <TouchableOpacity onPress={onCancel} style={{ marginTop: 8 }}>
