@@ -21,7 +21,6 @@ export interface UserInfo {
     deviceUuid?: string;
     isAdmin?: boolean;
     occurredAt?: string;
-    profileImageUrl?: string;
 }
 
 export const useAuth = () => {
@@ -73,7 +72,6 @@ export const useAuth = () => {
             deviceUuid: profile.deviceUuid,
             isAdmin: profile.isAdmin,
             occurredAt: profile.occurredAt,
-            profileImageUrl: profile.profileImageUrl,
         };
 
         console.log('매핑된 사용자 정보:', mapped);

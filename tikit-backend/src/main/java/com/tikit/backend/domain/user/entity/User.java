@@ -110,12 +110,6 @@ public class User {
     private String deviceUuid;
 
     /**
-     * 프로필 이미지 URL.
-     */
-    @Column(name = "profile_image_url", length = 512)
-    private String profileImageUrl;
-
-    /**
      * 앱 시작 시 기본으로 보여줄 대표(메인) 명함 ID.
      */
     @Column(name = "main_card_id")
@@ -165,13 +159,6 @@ public class User {
      * */
     public void changeDeviceUuid(String deviceUuid) {
         this.deviceUuid = deviceUuid;
-    }
-
-    /**
-     * 프로필 이미지 URL 변경.
-     */
-    public void changeProfileImageUrl(String profileImageUrl) {
-        this.profileImageUrl = profileImageUrl;
     }
 
     /**
