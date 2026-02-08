@@ -88,7 +88,7 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
       try {
         const result = await fetchWalletCardOwnerId(accessToken, card.cardId);
         if (isSuccess(result)) {
-          setOwnerUserId(result.data.ownerUserId);
+          setOwnerUserId(result.data.userId);
         } else {
           console.warn('[CardDetail] ownerUserId 조회 실패:', result.message);
         }
