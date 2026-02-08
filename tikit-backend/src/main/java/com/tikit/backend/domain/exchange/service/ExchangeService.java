@@ -127,72 +127,59 @@ public class ExchangeService {
         Optional<Relation> existingRelA = relationRepository.findByOwner_UserIdAndTargetCard_CardId(userId, partnerCard.getCardId());
         Optional<Relation> existingRelB = relationRepository.findByOwner_UserIdAndTargetCard_CardId(req.partnerUserId(), myCard.getCardId());
 
-        if (existingRelA.isPresent() || existingRelB.isPresent()) {
-            User userA = userRepository.findById(userId).orElseThrow();
-            User userB = userRepository.findById(req.partnerUserId()).orElseThrow();
-            
-            // 기존 관계 업데이트 및 인덱싱 트리거
-            if (existingRelA.isPresent()) {
-                Relation updated = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
-                triggerAIIndexing(updated);
-            }
-            if (existingRelB.isPresent()) {
-                Relation updated = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
-                triggerAIIndexing(updated);
-            }
+        User userA = userRepository.findById(userId).orElseThrow();
+        User userB = userRepository.findById(req.partnerUserId()).orElseThrow();
 
-            // 본인 알림
+        Relation relA;
+        Relation relB;
+
+        // A -> B 카드
+        if (existingRelA.isPresent()) {
+            relA = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+            triggerAIIndexing(relA);
             notificationService.notifyUser(
                     userId,
                     NotificationType.CARD_UPDATED,
                     "명함 교환 완료",
-                    "이미 교환된 명함입니다.",
+                    "이미 보유한 명함입니다.",
                     "EXCHANGE:" + partnerCard.getCardId()
             );
+        } else {
+            relA = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+            markWalletUpdated(userA, partnerCard.getCardId());
+            triggerAIIndexing(relA);
+            notificationService.notifyUser(
+                    userId,
+                    NotificationType.CARD_EXCHANGED,
+                    "명함 교환 완료",
+                    "새 명함이 도착했습니다.",
+                    "EXCHANGE:" + partnerCard.getCardId()
+            );
+        }
 
-            // 파트너 알람
+        // B -> A 카드
+        if (existingRelB.isPresent()) {
+            relB = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+            triggerAIIndexing(relB);
             notificationService.notifyUser(
                     req.partnerUserId(),
                     NotificationType.CARD_UPDATED,
                     "명함 교환 완료",
-                    "이미 교환된 명함입니다.",
+                    "이미 보유한 명함입니다.",
                     "EXCHANGE:" + myCard.getCardId()
             );
-            return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
+        } else {
+            relB = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
+            markWalletUpdated(userB, myCard.getCardId());
+            triggerAIIndexing(relB);
+            notificationService.notifyUser(
+                    req.partnerUserId(),
+                    NotificationType.CARD_EXCHANGED,
+                    "명함 교환 완료",
+                    "새 명함이 도착했습니다.",
+                    "EXCHANGE:" + myCard.getCardId()
+            );
         }
-
-        // 5) 관계 연결 + sync 업데이트 (양방향)
-        User userA = userRepository.findById(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "userId", "not_found"));
-        User userB = userRepository.findById(req.partnerUserId())
-                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND, "partnerUserId", "not_found"));
-
-        // [New] 확장된 upsertRelation 사용
-        Relation relA = upsertRelation(userA, partnerCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
-        Relation relB = upsertRelation(userB, myCard, placeName, lat, lng, placeAddr, kakaoPlaceId, weather, temp);
-
-        markWalletUpdated(userA, partnerCard.getCardId());
-        markWalletUpdated(userB, myCard.getCardId());
-
-        // 6) 알림 전송 (WS/FCM)
-        notificationService.notifyUser(
-                req.partnerUserId(),
-                NotificationType.CARD_EXCHANGED,
-                "명함 교환 완료",
-                "새 명함이 도착했습니다.",
-                "EXCHANGE:" + myCard.getCardId()
-        );
-        notificationService.notifyUser(
-                userId,
-                NotificationType.CARD_EXCHANGED,
-                "명함 교환 완료",
-                "새 명함이 도착했습니다.",
-                "EXCHANGE:" + partnerCard.getCardId()
-        );
-        
-        // [New] AI 인덱싱 Trigger
-        triggerAIIndexing(relA);
-        triggerAIIndexing(relB);
 
         return new ExchangeSessionCreateResponse("CONFIRMED", Instant.now().toString(), null, null);
     }
