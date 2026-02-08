@@ -431,6 +431,7 @@ export default function ExchangeFlow({
           <AccessPassCard
             cards={myCards}
             passes={myPasses}
+            onCreateCard={onCreateCard}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 요청');
               const success = await authenticate();
