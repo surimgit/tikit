@@ -77,7 +77,7 @@ public class ChatService {
         chatParticipantRepository.save(host);
 
         // 3. "방장이 입장했습니다" 시스템 메시지 전송
-        sendSystemMessage(chatRoom.getId(), "사용자 " + myCardId + "님이 입장했습니다.");
+        sendSystemMessage(chatRoom.getId(), myCard.getNickname() + "님이 입장했습니다.");
 
         return ChatRoomResponseDto.builder()
                 .roomId(chatRoom.getId())
@@ -309,13 +309,13 @@ public class ChatService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
 
         // 1. 초대하는 사람(inviterId)이 이 방 멤버인지 확인 (보안)
-        Card invitrCard = room.getParticipants().stream()
+        Card inviterCard = room.getParticipants().stream()
                 .map(ChatParticipant::getCard)
                 .filter(c -> c.getCardId().equals(inviterCardId))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("해당 방의 멤버가 아닙니다."));
 
-        String inviterNickname = invitrCard.getNickname();
+        String inviterNickname = inviterCard.getNickname();
 
         // 2. 초대 성공한 사람들의 이름을 담을 리스트
         List<String> invitedNames = new ArrayList<>();
