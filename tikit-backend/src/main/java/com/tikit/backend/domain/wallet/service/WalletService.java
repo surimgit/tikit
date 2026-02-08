@@ -307,6 +307,18 @@ public class WalletService {
 
         return new WalletExchangeHistoryResponse(history);
     }
+    /**
+     * cardId로 userID 조회하는 API
+     * */
+    @Transactional(readOnly = true)
+    public WalletCardOwnerResponse getWalletCardOwnerId(long ownerId, long cardId) {
+        Relation relation = relationRepository
+                .findByOwner_UserIdAndTargetCard_CardId(ownerId, cardId)
+                .orElseThrow(() -> new ApiException(ErrorCode.ERR_NOT_FOUND));
+
+        Long targetUserId = relation.getTargetCard().getOwner().getUserId();
+        return new WalletCardOwnerResponse(cardId, targetUserId);
+    }
 
     /**
      * 타인 명함 히스토리 조회
