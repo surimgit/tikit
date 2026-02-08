@@ -1,13 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet, Image, ScrollView, Modal, TextInput } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Image, ScrollView, Modal, TextInput } from 'react-native';
 import { CameraView, useCameraPermissions, CameraType, FlashMode } from 'expo-camera';
 import { WalletCardSummary } from '@/types/wallet';
 import { ScanPurpose } from '@/app/state/app.types';
 import { getAllCardDesigns, CardDesignType } from '@/utils/cardDesign';
-import { cardScannerStyles } from '@/styles/cardScanner.styles';
+import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
 import { requestCardScan, getScanResult, ScanItem, CardScanResponse } from '@/api/ocr';
 import { getAccessToken } from '@/auth/tokenStorage';
-
+import Toast from 'react-native-toast-message';
 const styles = cardScannerStyles;
 
 interface ScanModalProps {
@@ -80,7 +80,11 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
                     
                 } else if (result.status === 'FAILED') {
                     clearInterval(intervalId);
-                    Alert.alert("실패", "명함 인식에 실패했습니다.");
+                    Toast.show({
+                      type: 'error',
+                      text1: '실패',
+                      text2: '명함 인식에 실패했습니다.',
+                    });
                     setScanStatus('CAMERA');
                 }
              } catch (e) {
@@ -118,7 +122,11 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
       // 2. Request Scan
       const token = await getAccessToken();
       if (!token) {
-        Alert.alert("오류", "로그인 정보가 없습니다.");
+        Toast.show({
+          type: 'error',
+          text1: '오류',
+          text2: '로그인 정보가 없습니다.',
+        });
         onClose();
         return;
       }
@@ -129,7 +137,11 @@ export function ScanModal({ purpose, onScanComplete, onClose }: ScanModalProps) 
       
     } catch (error: any) {
       console.error("Capture/Request Error:", error);
-      Alert.alert("오류", "스캔 요청 실패: " + error.message);
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: "스캔 요청 실패: " + error.message,
+      });
       setScanStatus('CAMERA');
     }
   };

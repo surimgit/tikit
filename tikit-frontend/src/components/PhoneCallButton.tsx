@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text, TouchableOpacity, Linking, Platform, Alert, StyleProp, ViewStyle, TextStyle } from 'react-native';
-
+import { Text, TouchableOpacity, Linking, Platform, StyleProp, ViewStyle, TextStyle } from 'react-native';
+import Toast from 'react-native-toast-message';
 interface PhoneCallButtonProps {
   phoneNumber: string;
   containerStyle?: StyleProp<ViewStyle>;
@@ -27,7 +27,11 @@ const PhoneCallButton: React.FC<PhoneCallButtonProps> = ({ phoneNumber, containe
 
     // 3. 전화 앱 열기
     Linking.openURL(numberUrl).catch(err => {
-      Alert.alert('오류', '전화 앱을 열 수 없습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '전화 앱을 열 수 없습니다.',
+      });
       console.error('An error occurred', err);
     });
   };
