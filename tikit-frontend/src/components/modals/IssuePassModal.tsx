@@ -79,21 +79,21 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
                 reason: reason || '임시 출입 권한 부여',
             };
 
-            // [Demo Mode] 백엔드 호출 흉내 (실제 API 호출 X)
-            // const response = await issueAdminPass(accessToken, payload);
-
-            console.log('[Demo] Issuing Pass Payload:', payload);
-
-            // 1.5초 지연 후 성공 처리
-            setTimeout(() => {
-                setLoading(false);
+            const response = await issueAdminPass(accessToken, payload);
+            if (isSuccess(response)) {
                 Toast.show({
                     type: 'success',
                     text1: '발급 성공',
-                    text2: `${targetUserName}님에게 출입증이 발급되었습니다.\n(Demo: 실제 서버 반영 안됨)`,
+                    text2: `${targetUserName}님에게 출입증이 발급되었습니다. (passId: ${response.data.passId})`,
                 });
                 onClose();
-            }, 1500);
+            } else {
+                Toast.show({
+                    type: 'error',
+                    text1: '발급 실패',
+                    text2: response.message || '발급 중 문제가 발생했습니다.',
+                });
+            }
 
         } catch (e: any) {
             console.error('Issue pass error', e);
@@ -154,9 +154,9 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
 
                         {/* Debug: Manual User ID */}
                         <View style={{ marginBottom: 20, padding: 12, backgroundColor: '#374151', borderRadius: 8 }}>
-                            <Text style={{ color: '#F87171', marginBottom: 8, fontSize: 12, fontWeight: 'bold' }}>
+                            {/* <Text style={{ color: '#F87171', marginBottom: 8, fontSize: 12, fontWeight: 'bold' }}>
                                 [DEBUG] Target User ID (Backend 미지원)
-                            </Text>
+                            </Text> */}
                             <TextInput
                                 style={{
                                     backgroundColor: '#111827',
