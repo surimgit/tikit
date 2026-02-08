@@ -47,7 +47,6 @@ public class MeService {
                 user.getMainCardId(),
                 user.getDeviceUuid(),
                 user.isAdmin(),
-                user.getProfileImageUrl(),
                 Instant.now().toString()
         );
     }
@@ -88,11 +87,6 @@ public class MeService {
             String deviceUuid = req.deviceUuid().trim();
             if (deviceUuid.isEmpty()) throw new ApiException(ErrorCode.ERR_VALIDATION, "deviceUuid", "empty");
             user.changeDeviceUuid(deviceUuid);
-        }
-
-        if (req.profileImageUrl() != null) {
-            String profileImageUrl = req.profileImageUrl().trim();
-            user.changeProfileImageUrl(profileImageUrl);
         }
 
         return new UserMePatchResponse(
