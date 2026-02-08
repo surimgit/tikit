@@ -133,6 +133,7 @@ export const cardDetailStyles = StyleSheet.create({
   buttonContainer: {
     paddingVertical: 10,
     paddingBottom: 16,
+    gap: 12,
   },
   editButton: {
     flexDirection: 'row',
