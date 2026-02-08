@@ -20,6 +20,7 @@ export interface UserMeResponse extends UserMePatchResponse {
     mainCardId?: number; // int64
     deviceUuid?: string;
     isAdmin: boolean;
+    profileImageUrl?: string;
 }
 
 
@@ -31,6 +32,7 @@ export interface UserMePatchRequest {
     name?: string;
     phoneNumber?: string;
     deviceUuid?: string;
+    profileImageUrl?: string;
 }
 
 
@@ -40,5 +42,6 @@ export interface UserMePatchResponse {
     userId: number; // int64
     name: string;
     phoneNumber?: string;
+    profileImageUrl?: string;
     occurredAt: string;
 }
