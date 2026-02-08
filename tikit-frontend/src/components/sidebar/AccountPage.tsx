@@ -15,102 +15,26 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { accountPageStyles as styles } from '@/styles/components/sidebar/accountPage.styles';
 import Toast from 'react-native-toast-message';
-import * as ImagePicker from 'expo-image-picker';
-import { chatApi } from '@/api/chatApi';
-import { updateMyInfo } from '@/services/user';
-import { useAuth } from '@/hooks/legacy/useAuth';
-import { Image } from 'react-native';
 interface AccountPageProps {
   onBack: () => void;
 }
 
 export function AccountPage({ onBack }: AccountPageProps) {
-  const { userInfo, loadMyInfo, accessToken } = useAuth();
-  const [name, setName] = useState(userInfo?.name || userInfo?.nickname || '');
-  const [email] = useState(userInfo?.email || '');
-  const [profileImage, setProfileImage] = useState<string | null>(userInfo?.profileImageUrl || null);
-  const [isUploading, setIsUploading] = useState(false);
-
+  const [name, setName] = useState('홍길동');
+  const [email] = useState('user@email.com');
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const pickImage = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    
-    if (permissionResult.granted === false) {
-      Toast.show({
-        type: 'error',
-        text1: '권한 거부',
-        text2: '이미지 접근 권한이 필요합니다.',
-      });
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1], // 프로필은 정사각형
-      quality: 0.8,
+  const handleSaveProfile = () => {
+    // TODO: Implement save functionality
+    console.log('Profile saved:', name);
+    Toast.show({
+      type: 'success',
+      text1: '저장 완료',
+      text2: '프로필 정보가 저장되었습니다.',
     });
-
-    if (!result.canceled) {
-      setProfileImage(result.assets[0].uri);
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    if (!accessToken) {
-        Toast.show({ type: 'error', text1: '오류', text2: '로그인 상태가 아닙니다.' });
-        return;
-    }
-
-    try {
-        setIsUploading(true);
-        let finalImageUrl = profileImage;
-
-        // 이미지가 변경되었고, 로컬 파일인 경우 업로드 수행
-        if (profileImage && (profileImage.startsWith('file://') || profileImage.startsWith('content://'))) {
-             console.log('[AccountPage] 이미지 업로드 시작...');
-             const uploadResult = await chatApi.uploadImage({ uri: profileImage });
-             
-             if (uploadResult && uploadResult.url) {
-                 finalImageUrl = uploadResult.url;
-             } else {
-                 throw new Error('이미지 업로드 실패');
-             }
-        }
-
-        // 이름, 프로필 이미지 업데이트
-        const data = {
-            name: name,
-            profileImageUrl: finalImageUrl || undefined,
-        };
-
-        const response = await updateMyInfo(accessToken, data);
-        
-        if (response.code === 'SU') { // isSuccess check simplified
-             await loadMyInfo(accessToken); // 전역 상태 갱신
-             Toast.show({
-                type: 'success',
-                text1: '저장 완료',
-                text2: '프로필 정보가 저장되었습니다.',
-              });
-        } else {
-            throw new Error(response.message || '저장 실패');
-        }
-
-    } catch (error: any) {
-        console.error('Profile save error:', error);
-        Toast.show({
-            type: 'error',
-            text1: '저장 실패',
-            text2: error.message || '프로필 저장 중 오류가 발생했습니다.',
-        });
-    } finally {
-        setIsUploading(false);
-    }
   };
 
   const handlePasswordChange = () => {
@@ -193,17 +117,13 @@ export function AccountPage({ onBack }: AccountPageProps) {
           {/* Profile Photo Section */}
           <View style={styles.profileSection}>
             <View style={styles.profileImageContainer}>
-              {profileImage ? (
-                <Image source={{ uri: profileImage }} style={{ width: 80, height: 80, borderRadius: 40 }} />
-              ) : (
-                <LinearGradient
-                    colors={['#7C3AED', '#8B5CF6']} // Violet-600 to Purple-500
-                    style={styles.profileImage}
-                >
-                    <Feather name="user" size={40} color="white" />
-                </LinearGradient>
-              )}
-              <TouchableOpacity style={styles.cameraButton} onPress={pickImage}>
+              <LinearGradient
+                colors={['#7C3AED', '#8B5CF6']} // Violet-600 to Purple-500
+                style={styles.profileImage}
+              >
+                <Feather name="user" size={40} color="white" />
+              </LinearGradient>
+              <TouchableOpacity style={styles.cameraButton}>
                 <Feather name="camera" size={16} color="white" />
               </TouchableOpacity>
             </View>
@@ -245,7 +165,7 @@ export function AccountPage({ onBack }: AccountPageProps) {
                 end={{ x: 1, y: 0 }}
                 style={styles.saveButton}
               >
-                <Text style={styles.saveButtonText}>{isUploading ? '저장 중...' : '저장'}</Text>
+                <Text style={styles.saveButtonText}>저장</Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>

@@ -16,8 +16,5 @@ public record UserMePatchRequest(
         String phoneNumber,
 
         @Schema(description = "디바이스 UUID", example = "a1b2c3...")
-        String deviceUuid,
-
-        @Schema(description = "프로필 이미지 URL", example = "https://...")
-        String profileImageUrl
+        String deviceUuid
 ) {}

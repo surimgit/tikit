@@ -108,7 +108,7 @@ export function SignupPage({ onBack, onSignupSuccess }: SignupPageProps) {
   };
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.overlay}
     >
