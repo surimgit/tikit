@@ -1,21 +1,38 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Modal, TouchableOpacity, TextInput, ScrollView, ActivityIndicator } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { revokeAdminPass } from '@/services/adminpass';
 import { isSuccess } from '@/utils/http';
 import Toast from 'react-native-toast-message';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface RevokePassModalProps {
     visible: boolean;
     onClose: () => void;
     targetUserName: string;
     accessToken: string;
+    targetCardId?: number;
 }
 
-export function RevokePassModal({ visible, onClose, targetUserName, accessToken }: RevokePassModalProps) {
+export function RevokePassModal({ visible, onClose, targetUserName, accessToken, targetCardId }: RevokePassModalProps) {
     const [loading, setLoading] = useState(false);
     const [passId, setPassId] = useState('');
     const [reason, setReason] = useState('');
+
+    useEffect(() => {
+        const loadStoredPassId = async () => {
+            if (!visible || !targetCardId) return;
+            try {
+                const stored = await AsyncStorage.getItem(`PASS_ID_BY_CARD_${targetCardId}`);
+                if (stored) {
+                    setPassId(stored);
+                }
+            } catch (e) {
+                console.warn('[RevokePassModal] Failed to load stored passId', e);
+            }
+        };
+        loadStoredPassId();
+    }, [visible, targetCardId]);
 
     const handleRevoke = async () => {
         if (!passId) {
@@ -36,6 +53,9 @@ export function RevokePassModal({ visible, onClose, targetUserName, accessToken 
                     text1: '회수 완료',
                     text2: `${targetUserName}님의 출입증이 회수되었습니다.`,
                 });
+                if (targetCardId) {
+                    await AsyncStorage.removeItem(`PASS_ID_BY_CARD_${targetCardId}`);
+                }
                 onClose();
             } else {
                 Toast.show({
