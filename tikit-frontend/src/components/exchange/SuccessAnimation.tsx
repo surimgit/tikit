@@ -131,7 +131,6 @@ export function SuccessAnimation({ onComplete }: SuccessAnimationProps) {
 
             {/* Text Content */}
             <Animated.View style={textStyle}>
-            <Text style={[styles.title, { letterSpacing: 0 }]}>Exchange Completed</Text>
             <Text style={styles.subtitle}>명함 교환이 완료되었습니다</Text>
             </Animated.View>
         </View>
