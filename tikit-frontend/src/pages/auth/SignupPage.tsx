@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message'; // Toast 임포트
 import { signUp } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
 import { signupModalStyles as styles } from '@/styles/screens/auth/signupModal.styles';
-import Toast from 'react-native-toast-message';
 
 interface SignupPageProps {
   onBack: () => void;
@@ -22,6 +22,7 @@ export function SignupPage({ onBack, onSignupSuccess }: SignupPageProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSignup = async () => {
+    // 유효성 검사 실패 시 Toast 출력
     if (!loginId || !password || !name || !email || !phoneNumber) {
       Toast.show({
         type: 'error',
@@ -75,18 +76,32 @@ export function SignupPage({ onBack, onSignupSuccess }: SignupPageProps) {
 
       if (isSuccess(response)) {
         console.log('회원가입 성공:', response.data);
+        
+        // 성공 시 안내 메시지 (선택 사항)
+        Toast.show({
+          type: 'success',
+          text1: '회원가입 성공',
+          text2: '로그인을 진행해주세요.',
+        });
+
         // SignUpResponse에는 token이 없음 - 회원가입 후 별도로 로그인 필요
         onSignupSuccess(undefined, undefined, response.data);
         onBack();
       } else {
-        console.error('회원가입 실패:', response.message);
+        // API 실패 응답 시 Toast 출력
         Toast.show({
           type: 'error',
-          text1: '회원가입에 실패했습니다',
+          text2: response.message || '회원가입 중 문제가 발생했습니다.',
         });
       }
     } catch (error: any) {
       console.error('회원가입 중 오류:', error);
+      // 네트워크 에러 등 예외 발생 시 Toast 출력
+      Toast.show({
+        type: 'error',
+        text1: '오류 발생',
+        text2: '서버와 통신 중 오류가 발생했습니다.',
+      });
     } finally {
       setIsLoading(false);
     }
