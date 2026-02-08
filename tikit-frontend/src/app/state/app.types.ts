@@ -1,20 +1,7 @@
-import type { MyCardSummary } from '@/types/mycard';
+﻿import type { MyCardSummary } from '@/types/mycard';
+import type { ViewType } from '@/types';
 
-export type ViewType =
-  | 'exchange'
-  | 'contacts'
-  | 'chat'
-  | 'chat_detail'
-  | 'biometric'
-  | 'mycards'
-  | 'mycard_detail'
-  | 'map'
-  | 'notifications'
-  | 'nfc_exchange'
-  | 'account'
-  | 'notices'
-  | 'guide'
-  | 'settings';
+export type { ViewType };
 
 export type ModalType =
   | 'NONE'
@@ -70,7 +57,6 @@ export interface AppState {
   screen: ScreenState;
   modal: ModalState;
   isRefreshingMyInfo: boolean;
-  isScanning?: boolean; // 스캔 진행 중 플래그
   user?: {
     id?: number;
     email?: string;
@@ -93,7 +79,6 @@ export type AppAction =
   | { type: 'SET_REFRESHING'; value: boolean }
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
-  | { type: 'SET_SCANNING'; value: boolean }
   | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<MyCardSummary>; partnerUserId: number; accessToken: string }
   | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'RESET_APP' };

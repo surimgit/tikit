@@ -77,7 +77,7 @@ public class ChatService {
         chatParticipantRepository.save(host);
 
         // 3. "방장이 입장했습니다" 시스템 메시지 전송
-        sendSystemMessage(chatRoom.getId(), "사용자 " + myCardId + "님이 입장했습니다.");
+        sendSystemMessage(chatRoom.getId(), myCard.getNickname() + "님이 입장했습니다.");
 
         return ChatRoomResponseDto.builder()
                 .roomId(chatRoom.getId())
@@ -102,6 +102,9 @@ public class ChatService {
             int unreadCount = chatMessageRepository.countUnreadMessage(room.getId(), me.getLastReadMessageId());
 
             ChatMessage lastMsg = chatMessageRepository.findFirstByRoomIdOrderByCreatedAtDesc(room.getId());
+            if (lastMsg != null) {
+                System.out.println("방(" + room.getId() + ") 마지막 메시지 시간: " + lastMsg.getCreatedAt());
+            }
             String lastContent = (lastMsg != null) ? lastMsg.getMessage() : "";
 
             return ChatRoomListDto.builder()
@@ -109,6 +112,7 @@ public class ChatService {
                     .name(room.getName())
                     .unreadCount(unreadCount)
                     .lastMessage(lastContent)
+                    .lastMessageTime(lastMsg != null ? lastMsg.getCreatedAt() : null) // 시간 설정 추가
                     .build();
         }).toList();
     }
@@ -170,7 +174,7 @@ public class ChatService {
     public void sendMessage(ChatMessageDto message) {
 
         if (message.getCreatedAt() == null) {
-            message.setCreatedAt(LocalDateTime.now().toString());
+            message.setCreatedAt(LocalDateTime.now().toString() + "Z");
         }
 
         // 방에 처음 글 쓰는 거면 토픽부터 생성
@@ -229,7 +233,7 @@ public class ChatService {
                     .roomId(message.getRoomId())
                     .targetCardId(targetCardId)
                     .lastMessage(message.getMessage())
-                    .createdAt(LocalDateTime.now().toString())
+                    .createdAt(LocalDateTime.now().toString() + "Z")
                     .unreadCountIncrement(1)
                     .build();
 
@@ -305,13 +309,13 @@ public class ChatService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 방입니다."));
 
         // 1. 초대하는 사람(inviterId)이 이 방 멤버인지 확인 (보안)
-        Card invitrCard = room.getParticipants().stream()
+        Card inviterCard = room.getParticipants().stream()
                 .map(ChatParticipant::getCard)
                 .filter(c -> c.getCardId().equals(inviterCardId))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("해당 방의 멤버가 아닙니다."));
 
-        String inviterNickname = invitrCard.getNickname();
+        String inviterNickname = inviterCard.getNickname();
 
         // 2. 초대 성공한 사람들의 이름을 담을 리스트
         List<String> invitedNames = new ArrayList<>();
@@ -371,6 +375,7 @@ public class ChatService {
                 .filter(friendCard -> !currentMemberIds.contains(friendCard.getCardId())) // 이미 방에 있는 사람 제외
                 .map(card -> InviteCandidateDto.builder()
                         .cardId(card.getCardId())
+                        .nickname(card.getNickname())
                         .profileImage(card.getProfileImageUrl())
                         .organization(card.getOrganization())
                         .position(card.getPosition())
@@ -391,5 +396,24 @@ public class ChatService {
     @Transactional
     public List<ChatRoom> findAllRooms(){
         return chatRoomRepository.findAll();
+    }
+
+    /**
+     * 현재 채팅방 참여자 목록 조회
+     */
+    @Transactional(readOnly = true)
+    public List<ChatParticipantDto> getRoomParticipants(Long roomId) {
+        return chatParticipantRepository.findByChatRoomId(roomId).stream()
+                .map(participant -> {
+                    Card card = participant.getCard();
+                    return ChatParticipantDto.builder()
+                            .cardId(card.getCardId())
+                            .nickname(card.getNickname()) // 닉네임 필수!
+                            .profileImage(card.getProfileImageUrl())
+                            .organization(card.getOrganization())
+                            .position(card.getPosition())
+                            .build();
+                })
+                .collect(Collectors.toList());
     }
 }

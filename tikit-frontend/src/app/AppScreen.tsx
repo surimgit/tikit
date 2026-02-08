@@ -27,6 +27,7 @@ import MapView from '@/screens/map/MapView';
 // 아래는 검증 필요
 import { ChatPage } from '@/screens/social/ChatPage';
 import { ChatDetail } from '@/screens/social/ChatDetail';
+import { InviteUserScreen } from '@/screens/social/InviteUserScreen';
 // 아래는 incoming changes
 import { AccountPage } from '@/components/sidebar/AccountPage';
 import { NoticesPage } from '@/components/sidebar/NoticesPage';
@@ -36,67 +37,71 @@ import FindIdPwModal from '@/components/auth/FindIdPwModal';
 import FindPwModal from '@/components/auth/FindPwModal';
 
 interface AppScreenProps {
-  state: AppState;
-  dispatch: React.Dispatch<any>;
-  isLoggedIn: boolean;
-  userInfo: UserInfo | null;
-  accessToken: string | null;
-  cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
-  myCards: Partial<MyCardSummary>[];
-  notifications: any[];
-  // Handlers
-  handleLogin: () => Promise<boolean>;
-  handleNormalLogin: (email: string, password: string) => Promise<boolean>;
-  handleSimpleLogin: () => Promise<boolean>;
-  onScanComplete: (card: CardScanResultResponse) => void;
-  onNewCardExchanged: (card: any) => void;
-  onDeleteCard: (cardId: number) => void;
-  onRestoreCard: (cardId: number) => void;
-  onPermanentDelete: (cardId: number) => void;
-  onDeleteMyCard: (index: number) => void;
-  onUpdateCard: (card: any) => void;
-  onCreateCard: (card: Partial<MyCardSummary>) => void;
-  onNotificationClick: (notification: any) => void;
-  onMarkAsRead: (id: number) => void;
-  onMarkAllAsRead: () => void;
-  onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
-  onRefreshMyCards: () => void;
-  // incoming changes 검증 필요
-  handleLogout: () => Promise<boolean>;
-  activeTab?: 'card' | 'pass';
-  onActiveCardIndexChange?: (index: number) => void;
-  activeCardIndex?: number;
+    state: AppState;
+    dispatch: React.Dispatch<any>;
+    isLoggedIn: boolean;
+    userInfo: UserInfo | null;
+    accessToken: string | null;
+    cards: any[]; // TODO: WalletCardSummary로 업데이트 필요
+    myCards: Partial<MyCardSummary>[];
+    myPasses: any[];
+    notifications: any[];
+    // Handlers
+    handleLogin: () => Promise<boolean>;
+    handleNormalLogin: (email: string, password: string) => Promise<boolean>;
+    handleSimpleLogin: () => Promise<boolean>;
+    onScanComplete: (card: CardScanResultResponse) => void;
+    onNewCardExchanged: (card: any) => void;
+    onDeleteCard: (cardId: number) => void;
+    onRestoreCard: (cardId: number) => void;
+    onPermanentDelete: (cardId: number) => void;
+    onDeleteMyCard: (index: number) => void;
+    onUpdateCard: (card: any) => void;
+    onCreateCard: (card: Partial<MyCardSummary>) => void;
+    onNotificationClick: (notification: any) => void;
+    onMarkAsRead: (id: number) => void;
+    onMarkAllAsRead: () => void;
+    onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
+    onRefreshMyCards: () => void;
+    onProfileUpdated?: (nextUserInfo: UserInfo | null) => void;
+    // incoming changes 검증 필요
+    handleLogout: () => Promise<boolean>;
+    activeTab?: 'card' | 'pass';
+    onActiveCardIndexChange?: (index: number) => void;
+    activeCardIndex?: number;
 }
 
 export const AppScreen: React.FC<AppScreenProps> = ({
-  state,
-  dispatch,
-  isLoggedIn,
-  userInfo,
-  accessToken,
-  cards,
-  myCards,
-  notifications,
-  handleLogin,
-  handleNormalLogin,
-  handleSimpleLogin,
-  handleLogout,
-  onScanComplete,
-  onNewCardExchanged,
-  onDeleteCard,
-  onRestoreCard,
-  onPermanentDelete,
-  onDeleteMyCard,
-  onUpdateCard,
-  onCreateCard,
-  onNotificationClick,
-  onMarkAsRead,
-  onMarkAllAsRead,
-  onLoginSuccess,
-  onRefreshMyCards,
-  activeTab,
-  onActiveCardIndexChange,
-  activeCardIndex,
+    state,
+    dispatch,
+    isLoggedIn,
+    userInfo,
+    accessToken,
+    cards,
+    myCards,
+    myPasses,
+    notifications,
+    handleLogin,
+    handleNormalLogin,
+    handleSimpleLogin,
+    handleLogout,
+    onScanComplete,
+    onNewCardExchanged,
+    onDeleteCard,
+    onRestoreCard,
+    onPermanentDelete,
+    onDeleteMyCard,
+    onUpdateCard,
+    onCreateCard,
+    onNotificationClick,
+    onMarkAsRead,
+    onMarkAllAsRead,
+    onLoginSuccess,
+    onRefreshMyCards,
+    onProfileUpdated,
+    activeTab,
+    onActiveCardIndexChange,
+    activeCardIndex,
 }) => {
     const { screen, modal } = state;
 
@@ -115,6 +120,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                 card={screen.selectedCard}
                 onBack={() => dispatch({ type: 'SELECT_CARD', card: null })}
                 onUpdate={onUpdateCard}
+                userInfo={userInfo}
+                accessToken={accessToken}
             />
         );
     }
@@ -123,7 +130,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     if (!screen.hasStarted) {
         if (modal.type === 'PASSWORD_RESET') {
             return (
-                <FindPwModal 
+                <FindPwModal
                     visible={modal.type === 'PASSWORD_RESET'}
                     onClose={() => dispatch({ type: 'OPEN_MODAL', modal: 'NONE' })}
                 />
@@ -170,6 +177,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return (
                 <ExchangeFlow
                     myCards={myCards}
+                    myPasses={myPasses}
+                    onCreateCard={() => dispatch({ type: 'OPEN_MODAL', modal: 'CREATE_MODAL' })}
                     onOpenScanner={(myCardId: any) =>
                         dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'EXCHANGE', payload: { myCardId } })
                     }
@@ -238,6 +247,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return (
                 <ChatPage
                     myCardId={myCards[0]?.cardId || 0}
+                    myUserId={userInfo?.userId}
                     onSelectRoom={(roomId, partnerName) =>
                         dispatch({
                             type: 'NAVIGATE',
@@ -255,6 +265,28 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     roomName={screen.payload?.roomName || '알 수 없는 사용자'}
                     myCardId={screen.payload?.myCardId || myCards[0]?.cardId || 0}
                     onBack={() => dispatch({ type: 'NAVIGATE', view: 'chat' })}
+                    onInvite={() =>
+                        dispatch({
+                            type: 'NAVIGATE',
+                            view: 'invite_user',
+                            payload: { ...screen.payload },
+                        })
+                    }
+                />
+            );
+
+        case 'invite_user':
+            return (
+                <InviteUserScreen
+                    roomId={screen.payload?.roomId}
+                    myCardId={screen.payload?.myCardId}
+                    onBack={() =>
+                        dispatch({
+                            type: 'NAVIGATE',
+                            view: 'chat_detail',
+                            payload: { ...screen.payload },
+                        })
+                    }
                 />
             );
 
@@ -262,7 +294,14 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return <BiometricTest />;
 
         case 'account':
-            return <AccountPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+            return (
+                <AccountPage
+                    userInfo={userInfo}
+                    accessToken={accessToken}
+                    onProfileUpdated={onProfileUpdated}
+                    onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
+                />
+            );
 
         case 'notices':
             return <NoticesPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
@@ -283,7 +322,8 @@ export const AppScreen: React.FC<AppScreenProps> = ({
                     onCancel={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
                     onSuccess={(card) => {
                         onNewCardExchanged(card);
-                        dispatch({ type: 'NAVIGATE', view: 'contacts' });
+                        // [FIX] 성공 후 바로 목록으로 이동하지 않고, 교환 화면으로 복귀하여 애니메이션/완료 상태 표시
+                        dispatch({ type: 'NAVIGATE', view: 'exchange' });
                     }}
                     accessToken={accessToken}
                 />

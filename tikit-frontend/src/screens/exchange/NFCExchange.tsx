@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Dimensions, SafeAreaView, NativeModules } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import NfcManager, { NfcTech } from 'react-native-nfc-manager';
@@ -242,11 +242,54 @@ export function NFCExchange({
       setStatus('hce');
       // HCE Logic (Android only usually)
       if (Platform.OS === 'android') {
-        // 실제 HCE 모듈이 있다면 여기서 활성화
-        // NativeModules.HceModule.setTokenData(myToken)... 
+        try {
+          // 실제 HCE 모듈 활성화 (토큰 설정)
+          if (NativeModules.HceModule) {
+            NativeModules.HceModule.setCardToken(myToken);
+            console.log('[NFCExchange] HCE Token Set:', myToken);
+          } else {
+            console.warn('[NFCExchange] HceModule not found in NativeModules');
+          }
+        } catch (e) {
+          console.error('[NFCExchange] Failed to set HCE token:', e);
+        }
       }
     }
   };
+
+  const AID_CARD = 'F001020304050602';
+
+function toHex(arr: number[]) {
+  return arr.map(b => b.toString(16).padStart(2, '0')).join(' ');
+}
+
+// HCE가 보내는 NDEF Text Record(D1 01 .. 54 ..)에서 text만 추출
+function parseNdefTextRecord(bytes: number[]): string | null {
+  if (bytes.length < 5) return null;
+
+  const header = bytes[0];
+  const typeLen = bytes[1];
+  const payloadLen = bytes[2];
+  const type = bytes[3];
+
+  // short record + well-known + Text('T')
+  if (header !== 0xD1 || typeLen !== 0x01 || type !== 0x54) return null;
+  if (4 + payloadLen > bytes.length) return null;
+
+  const payload = bytes.slice(4, 4 + payloadLen);
+  const status = payload[0];
+  const langLen = status & 0x3f;
+
+  if (1 + langLen > payload.length) return null;
+
+  const textBytes = payload.slice(1 + langLen);
+  const text = String.fromCharCode(...textBytes)
+    .replace(/\u0000/g, '')
+    .trim();
+
+  return text.length ? text : null;
+}
+
 
   const activateReaderMode = async () => {
     let retryCount = 0;
@@ -260,29 +303,54 @@ export function NFCExchange({
         });
 
         // --- REAL LOGIC INSERT ---
-        // NFC 교환 핵심 로직
-        const AID = 'F0010203040506';
-        const selectCommand = [0x00, 0xA4, 0x04, 0x00, 0x07, ...AID.match(/.{2}/g)!.map(h => parseInt(h, 16)), 0x00];
+        const aidBytes = AID_CARD.match(/.{2}/g)!.map(h => parseInt(h, 16));
+        const selectCommand = [0x00, 0xA4, 0x04, 0x00, aidBytes.length, ...aidBytes, 0x00];
+
         const selectResponse = await NfcManager.isoDepHandler.transceive(selectCommand);
+        console.log('[NFC] SELECT resp:', toHex(selectResponse));
+        const selectSw = selectResponse.slice(-2);
+        if (selectSw[0] !== 0x90 || selectSw[1] !== 0x00) {
+          throw new Error(`SELECT failed SW=${toHex(selectSw)}`);
+        }
 
         const getDataCommand = [0x00, 0xCA, 0x00, 0x00, 0x00];
         const dataResponse = await NfcManager.isoDepHandler.transceive(getDataCommand);
+        console.log('[NFC] GET DATA resp:', toHex(dataResponse));
 
-        if (dataResponse.length >= 2) {
-          const statusBytes = dataResponse.slice(-2);
-          if (statusBytes[0] === 0x90 && statusBytes[1] === 0x00) {
-            const payload = dataResponse.slice(0, -2);
-            const peerToken = String.fromCharCode(...payload);
+        if (dataResponse.length < 2) throw new Error('GET DATA resp too short');
 
-            console.log('[NFC] Peer Token 수신:', peerToken);
+        const statusBytes = dataResponse.slice(-2);
+        if (statusBytes[0] !== 0x90 || statusBytes[1] !== 0x00) {
+          throw new Error(`GET DATA failed SW=${toHex(statusBytes)}`);
+        }
 
-            if (peerToken && !isProcessingRef.current) {
-              isProcessingRef.current = true;
-              onPeerToken(peerToken);
-              setStatus('done');
-              return;
-            }
+        const payload = dataResponse.slice(0, -2);
+
+        // ✅ HCE는 NDEF Text Record로 보냄 → 텍스트만 꺼내기
+        let peerToken = parseNdefTextRecord(payload);
+
+        // fallback: 혹시 raw로 오는 경우 대비
+        if (!peerToken) {
+          peerToken = String.fromCharCode(...payload).replace(/\u0000/g, '').trim();
+        }
+
+        console.log('[NFC] peerToken:', peerToken);
+
+        // ✅ 토큰 형식 검증 (userId:cardId)
+        if (!/^\d+:\d+$/.test(peerToken)) {
+          throw new Error(`Invalid peerToken format: "${peerToken}"`);
+        }
+
+        if (peerToken && !isProcessingRef.current) {
+          isProcessingRef.current = true;
+          try {
+            await onPeerToken(peerToken);
+            setStatus('done');
+          } finally {
+            await stopSession();            // ✅ NFC 세션 종료 (중복/레이스 방지)
+            isProcessingRef.current = false; // ✅ 실패 시 재시도 가능
           }
+          return;
         }
         // -------------------------
 
@@ -445,6 +513,21 @@ export function NFCExchange({
                 <TouchableOpacity onPress={() => setUserChoice(null)} style={{ padding: 10 }}>
                   <Text style={styles.subButtonText}>다시 선택하기</Text>
                 </TouchableOpacity>
+
+                {/* DEV ONLY: Simulation Button (Commented out for production, uncomment if NFC fails) */}
+                {/* <TouchableOpacity
+                  onPress={() => {
+                    if (!isProcessingRef.current) {
+                      isProcessingRef.current = true;
+                      // Valid Format: "userId:cardId" (Mocking DIFFERENT User 999, Card 100)
+                      onPeerToken('999:100');
+                      setStatus('done');
+                    }
+                  }}
+                  style={{ marginTop: 10, backgroundColor: '#374151', padding: 8, borderRadius: 8 }}
+                >
+                  <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: 'bold' }}>🧪 테스팅: 태그 시뮬레이션</Text>
+                </TouchableOpacity> */}
               </Animated.View>
             )}
 

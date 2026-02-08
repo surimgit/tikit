@@ -8,7 +8,6 @@ import com.tikit.backend.domain.notification.service.NotificationService;
 import com.tikit.backend.domain.pass.device.entity.NfcDevice;
 import com.tikit.backend.domain.pass.device.repository.NfcDeviceRepository;
 import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupMapRepository;
-import com.tikit.backend.domain.pass.group.repository.NfcDeviceGroupRepository;
 import com.tikit.backend.domain.pass.pass.dto.*;
 import com.tikit.backend.domain.pass.pass.entity.AccessPass;
 import com.tikit.backend.domain.pass.pass.entity.AccessPassStatus;
@@ -16,14 +15,12 @@ import com.tikit.backend.domain.pass.pass.repository.AccessPassRepository;
 import com.tikit.backend.domain.pass.security.entity.SecurityAlert;
 import com.tikit.backend.domain.pass.security.repository.SecurityTeamMemberRepository;
 import com.tikit.backend.domain.pass.security.service.SecurityAlertService;
-import com.tikit.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -207,6 +204,35 @@ public class PassService {
                     relatedUrl
             );
         }
+    }
+
+    /**
+     * 임시 출입증 목록 반환 (사용자 기준 전체 조회)
+     * */
+    @Transactional(readOnly = true)
+    public PassListResponse getMyPasses(Long requesterUserId) {
+        if (requesterUserId == null) {
+            throw new ApiException(ErrorCode.ERR_UNAUTHORIZED, "userId", "empty");
+        }
+
+        List<AccessPassStatus> statuses = List.of(AccessPassStatus.ACTIVE, AccessPassStatus.PENDING);
+
+        List<PassListItemResponse> items = accessPassRepository
+                .findByCard_Owner_UserIdAndStatusIn(requesterUserId, statuses)
+                .stream()
+                .map(p -> new PassListItemResponse(
+                        p.getPassId(),
+                        p.getNfcUuid(),
+                        p.getStatus(),       // enum 그대로 전달
+                        p.getStartAt(),
+                        p.getEndAt(),
+                        p.getGroup() == null ? null : p.getGroup().getGroupId(),
+                        p.getCard() == null ? null : p.getCard().getCardId(),
+                        p.getIssuerUser() == null ? null : p.getIssuerUser().getUserId()
+                ))
+                .toList();
+
+        return new PassListResponse(items, items.size());
     }
 
     /* 내부 사용 메서드 */

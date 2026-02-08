@@ -59,8 +59,19 @@ apiClient.interceptors.response.use(
         return response;
     },
     (error: AxiosError) => {
-        // 네트워크 에러
+        // 네트워크 에러 또는 타임아웃
         if (!error.response) {
+            console.error('[API] ❌ 응답 없음 (네트워크 에러):', {
+                message: error.message,
+                code: error.code,
+                config: error.config ? {
+                    url: error.config.url,
+                    method: error.config.method,
+                    baseURL: error.config.baseURL,
+                    timeout: error.config.timeout
+                } : 'no config',
+                isAxiosError: error.isAxiosError
+            });
             const errorResponse: ErrorResponse = {
                 code: 'NETWORK_ERROR',
                 message: error.message || '네트워크 오류가 발생했습니다.',

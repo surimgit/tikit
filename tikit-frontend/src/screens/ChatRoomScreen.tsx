@@ -8,7 +8,6 @@ import {
     StyleSheet,
     KeyboardAvoidingView,
     Platform,
-    Alert,
     Image,
 } from 'react-native';
 import { chatApi } from '@/api/chatApi';
@@ -16,6 +15,7 @@ import { getAccessToken } from '@/auth/tokenStorage';
 import { Client } from '@stomp/stompjs';
 import * as ImagePicker from 'expo-image-picker';
 import { API_BASE_URL } from '@/config/api';
+import Toast from 'react-native-toast-message';
 
 interface Message {
     id: number;
@@ -65,6 +65,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
             setLoading(true);
 
             const serverData = await chatApi.getMessages(roomId, myCardId);
+            console.log('Chat Messages Data:', JSON.stringify(serverData, null, 2));
 
             const formattedData: Message[] = serverData.map((m: any) => ({
                 id: m.id,
@@ -78,7 +79,11 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
             setMessages(formattedData);
         } catch (error) {
             console.error('메시지 로드 실패:', error);
-            Alert.alert('오류', '메시지를 불러오는데 실패했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '오류',
+                text2: '메시지를 불러오는데 실패했습니다.',
+            });
         } finally {
             setLoading(false);
         }
@@ -106,7 +111,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
                             text: body.message,
                             type: body.type,
                             isMe: body.senderId === myCardId,
-                            time: formatTime(body.createdAt || new Date().toISOString()),
+                            time: formatTime(body.createdAt),
                         };
 
                         setMessages((prev) => [...prev, newMsg]);
@@ -152,7 +157,11 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
     const handlePickImage = async () => {
         const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (permissionResult.granted === false) {
-            Alert.alert('권한 필요', '사진을 보내려면 갤러리 접근 권한이 필요합니다.');
+            Toast.show({
+                type: 'error',
+                text1: '권한 필요',
+                text2: '사진을 보내려면 갤러리 접근 권한이 필요합니다.',
+            });
             return;
         }
 
@@ -189,16 +198,26 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
                 }
             } catch (error) {
                 console.error('이미지 전송 실패:', error);
-                Alert.alert('실패', '이미지 전송 중 오류가 발생했습니다.');
+                Toast.show({
+                    type: 'error',
+                    text1: '실패',
+                    text2: '이미지 전송 중 오류가 발생했습니다.',
+                });
             }
         }
     };
 
-    const formatTime = (isoString: string) => {
-        return new Date(isoString).toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+    const formatTime = (isoString?: string) => {
+        if (!isoString) return '';
+        try {
+            return new Intl.DateTimeFormat('ko-KR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+            }).format(new Date(isoString));
+        } catch {
+            return '';
+        }
     };
 
     return (

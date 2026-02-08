@@ -1,4 +1,19 @@
-export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'map' | 'notifications' | 'nfc_exchange';
+export type ViewType =
+    | 'exchange'
+    | 'contacts'
+    | 'chat'
+    | 'chat_detail'
+    | 'biometric'
+    | 'mycards'
+    | 'mycard_detail'
+    | 'map'
+    | 'notifications'
+    | 'nfc_exchange'
+    | 'account'
+    | 'notices'
+    | 'guide'
+    | 'settings'
+    | 'invite_user';
 
 import { WalletCardSummary } from './wallet';
 export type BusinessCard = WalletCardSummary;

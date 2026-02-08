@@ -39,3 +39,20 @@ export interface NfcDeviceTokenReissueResponse {
 	authToken?: string;
 	reissuedAt?: string; // date-time
 }
+
+// DEVICE-04 내 장비 목록 조회 응답
+export interface NfcDeviceListResponse {
+	items: NfcDeviceRegisterResponse[];
+	totalCount?: number;
+}
+
+
+// DEVICE-03 장비 요약 정보
+export interface NfcDeviceSummary {
+	deviceId: number; // int64
+	name: string;
+	deviceUid: string;
+	status: DeviceStatus;
+	ownerUserId: number; // int64
+	createdAt: string; // date-time
+}

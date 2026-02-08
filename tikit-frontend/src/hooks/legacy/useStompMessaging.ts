@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
+import SockJS from 'sockjs-client';
 import { fetchWalletCards } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { API_BASE_URL } from '@/config/api';
@@ -10,6 +11,7 @@ interface UseStompMessagingOptions {
     onNotificationReceived?: (notification: any) => void;
     isDuplicate?: (type: string, cardId?: number) => boolean;
     recordNotification?: (type: string, cardId?: number) => void;
+    onPassRefresh?: () => void;
 }
 
 export function useStompMessaging(setCards: (cards: any[]) => void, options?: UseStompMessagingOptions) {
@@ -46,8 +48,9 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
         lastTokenRef.current = token;
 
         // STOMP 엔드포인트 설정 (백엔드 스펙 기준)
-        // /ws-stomp 엔드포인트 (SockJS 지원)
-        const wsUrl = API_BASE_URL.replace(/^http/, 'ws') + '/ws-stomp';
+        // /ws-stomp/websocket 엔드포인트 (Native WS 직결 + Header 주입)
+        // STOMP 엔드포인트 설정 (SockJS 사용)
+        const wsUrl = API_BASE_URL + '/ws-stomp';
         console.log('[STOMP] 연결 시작 - URL:', wsUrl);
 
         // Wallet sync 함수 - 받은 명함 목록 최신화
@@ -70,13 +73,14 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
 
         // STOMP 클라이언트 생성
         const stompClient = new Client({
-            brokerURL: wsUrl,
+            // webSocketFactory를 사용하여 SockJS 클라이언트 반환
+            webSocketFactory: () => new SockJS(wsUrl),
+            
             // User destination prefix: /user
             // 구독 경로: /user/queue/notifications
             connectHeaders: { Authorization: `Bearer ${options.accessToken}` },
 
             onConnect: () => {
-                // Alert.alert('[STOMP] 연결 성공');
                 setIsConnected(true);
                 console.log('[STOMP] ✅ 연결 성공');
 
@@ -91,8 +95,24 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
                             options.onNotificationReceived(notificationData);
                         }
 
+                        if (
+                            notificationData.type === 'PASS_ISSUED' ||
+                            notificationData.type === 'PASS_REVOKED' ||
+                            notificationData.type === 'SECURITY_ALERT'
+                        ) {
+                            const relatedUrl = notificationData.relatedUrl || '';
+                            const match = typeof relatedUrl === 'string' ? relatedUrl.match(/PASS:(\d+)/i) : null;
+                            const passId = match?.[1] ? Number(match[1]) : undefined;
+
+                            if (options.isDuplicate?.(notificationData.type, passId)) {
+                                return;
+                            }
+                            options.recordNotification?.(notificationData.type, passId);
+                            options.onPassRefresh?.();
+                        }
+
                         // 타입별 처리: CARD_UPDATED 또는 CARD_EXCHANGE 시 wallet sync
-                        if (notificationData.type === 'CARD_UPDATED' || notificationData.type === 'CARD_EXCHANGE') {
+                        if (notificationData.type === 'CARD_UPDATED' || notificationData.type === 'CARD_EXCHANGED') {
                             const cardId = notificationData.cardId ? Number(notificationData.cardId) : undefined;
 
                             // 중복 확인

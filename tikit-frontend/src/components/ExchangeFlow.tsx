@@ -1,6 +1,6 @@
-// 기본 React 및 React Native 컴포넌트/훅 임포트
+﻿// 기본 React 및 React Native 컴포넌트/훅 임포트
 import * as Location from 'expo-location';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -18,6 +18,7 @@ import { AccessApproved } from '@/components/BusinessCard/AccessApproved'; // �
 import { AccessPassTagging } from '@/components/BusinessCard/AccessPassTagging'; // 태깅 화면 임포트
 
 import { createExchangeSession } from '@/services/exchange';
+import { getPassDetail } from '@/services/pass';
 import { fetchWalletCardDetail } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
@@ -27,6 +28,7 @@ import { useBiometric } from '@/hooks/legacy/useBiometric'; // 생체 인증 훅
 
 // 수정중 (NFC 교환 관련 타입)
 import { MyCardSummary } from '@/types/mycard'
+import { PassDetailResponse } from '@/types/pass';
 import { UserMeResponse } from '@/types/user'
 
 export type ViewType = 'exchange' | 'contacts' | 'chat' | 'biometric' | 'mycards' | 'account' | 'notifications' | 'notices' | 'guide' | 'settings';
@@ -40,6 +42,8 @@ type myExchangeCard = Pick<MyCardSummary, 'cardId'> & Pick<UserMeResponse, 'user
 
 interface Props {
   myCards: Partial<MyCardSummary>[];
+  myPasses: Partial<PassDetailResponse>[];
+  onCreateCard?: () => void;
   onOpenScanner: (myCardId: number) => void;
   onNavigateNFCExchange: (myCardId: number) => void;
   onNewCardExchanged: (card: MyCardSummary) => void;
@@ -59,6 +63,8 @@ const styles = appStyles;
 
 export default function ExchangeFlow({
   myCards,
+  myPasses,
+  onCreateCard,
   onOpenScanner,
   onNavigateNFCExchange,
   onNewCardExchanged,
@@ -76,7 +82,13 @@ export default function ExchangeFlow({
 
   const { fcmReady } = useFCMReady(!!accessToken, accessToken);
   const [exchangeSession, setExchangeSession] = useState<ExchangeSession>({ status: 'idle' });
+  const exchangeSessionRef = useRef<ExchangeSession>(exchangeSession);
+  useEffect(() => {
+    exchangeSessionRef.current = exchangeSession;
+  }, [exchangeSession]);
+  const [walletCards, setWalletCards] = useState<any[]>([]);
   const [activeMyCardIndex, setActiveMyCardIndex] = useState(initialActiveIndex);
+  const [activePassIndex, setActivePassIndex] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // HCE/Reader 모드 상태: reader모드로 시작 위로 스와이프시 reader->hce로 변경
   const [nfcMode, setNfcMode] = useState<'reader' | 'hce'>('reader');
@@ -89,14 +101,90 @@ export default function ExchangeFlow({
   const { authenticate } = useBiometric();
 
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-  // STOMP 연결 상태 모니터링
+  // STOMP 연결 상태 모니터링 및 실시간 알림 수신
   const { isConnected: isStompConnected } = useStompMessaging(
-    () => { }, // setCards 더미 함수
+    () => { }, // setCards 더미 함수 (여기선 전체 목록 갱신 불필요)
     {
       isLoggedIn: !!accessToken,
       accessToken: accessToken,
+      onNotificationReceived: async (notification) => {
+        // [중요] 대기자(HCE) 모드일 때, 교환 성공 알림을 받으면 성공 처리
+        
+        if (exchangeSessionRef.current.status === 'ready' &&
+           (notification.type === 'CARD_EXCHANGED' || notification.type === 'CARD_UPDATED')) {
+          
+          console.log('[ExchangeFlow] 📩 교환 성공 알림 수신:', notification);
+          
+          let targetCardId: number | null = null;
+
+          if (notification.cardId) {
+            const direct = Number(notification.cardId);
+            if (!Number.isNaN(direct)) targetCardId = direct;
+          }
+
+          if (!targetCardId && notification.targetId) {
+            const direct = Number(notification.targetId);
+            if (!Number.isNaN(direct)) targetCardId = direct;
+          }
+
+          if (notification.relatedUrl) {
+            const match = notification.relatedUrl.match(/EXCHANGE:(\d+)/i);
+            if (match && match[1]) {
+              targetCardId = parseInt(match[1], 10);
+            }
+          }
+
+          if (targetCardId) {
+            console.log(`[ExchangeFlow] 🆔 교환된 카드 ID 추출 성공: ${targetCardId} -상세 조회 시도`);
+            
+            // [FIX] DB 트랜잭션 딜레이 고려하여 재시도 로직 추가
+            let retryCount = 0;
+            const maxRetries = 3;
+            
+            while (retryCount < maxRetries) {
+                try {
+                    const cardDetailResponse = await fetchWalletCardDetail(accessToken!, targetCardId);
+                    if (isSuccess(cardDetailResponse)) {
+                        console.log('[ExchangeFlow] 🎉 명함 상세 정보 조회 성공 -> 애니메이션 시작');
+                        setExchangeSession({
+                        status: 'success',
+                        matchedUser: cardDetailResponse.data as any
+                        });
+                        return; // 성공 시 종료
+                    } else {
+                        console.warn(`[ExchangeFlow] ⚠️ 명함 상세 조회 실패 (${retryCount + 1}/${maxRetries}):`, cardDetailResponse.message);
+                    }
+                } catch (error) {
+                    console.error(`[ExchangeFlow] ❌ 명함 상세 조회 중 오류 (${retryCount + 1}/${maxRetries}):`, error);
+                }
+                
+                retryCount++;
+                if (retryCount < maxRetries) {
+                    await wait(800); // 800ms 대기 후 재시도
+                }
+            }
+            console.error('[ExchangeFlow] ❌ 최대 재시도 횟수 초과. 조회 실패.');
+          } else {
+            console.warn('[ExchangeFlow] ⚠️ 알림에서 카드 ID를 추출할 수 없습니다:', notification);
+          }
+        }
+      }
     }
   );
+
+  // FCM fallback (HCE notification loss)
+  useFCMMessaging(walletCards, setWalletCards, {
+    isLoggedIn: !!accessToken,
+    accessToken: accessToken,
+    onCardReceived: (card: any) => {
+      if (exchangeSessionRef.current.status !== 'ready') return;
+      console.log('[ExchangeFlow] FCM exchange message received -> start animation');
+      setExchangeSession({
+        status: 'success',
+        matchedUser: card as any,
+      });
+    },
+  });
 
   // [BugFix] myCards가 비어있을 때 무한 재조회를 유발하는 코드를 제거함.
   // 데이터 로딩은 useMyCards 훅에서 담당해야 함.
@@ -137,6 +225,31 @@ export default function ExchangeFlow({
 
   const handlePeerToken = async (peerToken: string): Promise<void> => {
     console.log('[Exchange] Peer token received:', peerToken);
+
+    // --- DEV ONLY: Simulation Bypass ---
+    if (peerToken === '999:100') {
+      console.log('[Exchange] 🧪 시뮬레이션 토큰 감지! 백엔드 통신 생략하고 성공 처리합니다.');
+
+      // 약간의 딜레이로 리얼함 추가
+      await wait(1000);
+
+      setExchangeSession({
+        status: 'success',
+        matchedUser: {
+          cardId: 99999, // Dummy ID
+          userId: 999,
+          nickname: '테스트 계정',
+          organization: 'SSAFY',
+          position: '교육생',
+          cardEmail: 'simulation@ssafy.com',
+          cardType: 'blue',
+          introduction: '이것은 시뮬레이션된 명함입니다. 실제 데이터가 아닙니다.'
+        } as any
+      });
+      return;
+    }
+    // -----------------------------------
+
     try {
       // peerToken 파싱: "userId:cardId" 형식
       const [peerId, peerCardId] = peerToken.split(':');
@@ -218,6 +331,7 @@ export default function ExchangeFlow({
       console.log('[Exchange] ✅ 명함 조회 완료:', cardDetailResponse.data);
 
       // 성공 애니메이션 표시
+      console.log('[Exchange] 🎉 교환 성공! 애니메이션 시작 (status -> success)');
       setExchangeSession({
         status: 'success',
         matchedUser: cardDetailResponse.data as any // WalletCardDetailResponse → MyCardSummary 호환
@@ -258,12 +372,32 @@ export default function ExchangeFlow({
       case 'red': return '#EF4444';
       case 'brown': return '#92400E';
       case 'purple': return '#7C3AED';
-      default: return '#8B5CF6';
+      case 'graphite': return '#A1A1AA';
+      default: return '#A1A1AA'; // Default to Graphite as requested
     }
   };
   const primaryColor = getPrimaryColor(myCards[activeMyCardIndex]?.cardType);
 
   const myToken = deriveMyToken(myCards[activeMyCardIndex]);
+  const getActivePass = () => {
+    if (!myPasses || myPasses.length === 0) return null;
+    return myPasses[activePassIndex] ?? myPasses[0];
+  };
+  const preparePassToken = async (): Promise<string | null> => {
+    if (!accessToken) return null;
+    const pass = getActivePass();
+    if (!pass) return null;
+    const passId = (pass as any).passId ?? (pass as any).id;
+    if (!passId) {
+      return pass.nfcUuid ?? null;
+    }
+    const detail = await getPassDetail(accessToken, Number(passId));
+    if (!isSuccess(detail)) {
+      console.error('[ExchangeFlow] getPassDetail failed:', detail.message, detail);
+      return null;
+    }
+    return detail.data?.nfcUuid ?? null;
+  };
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" backgroundColor="#000000" />
@@ -273,6 +407,7 @@ export default function ExchangeFlow({
           <ExchangeCard
             initialIndex={activeMyCardIndex}
             cards={myCards}
+            onCreateCard={onCreateCard}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 🔼 스와이프 감지! isStompConnected:', isStompConnected, 'fcmReady:', fcmReady);
               setNfcMode('hce');
@@ -295,6 +430,8 @@ export default function ExchangeFlow({
         ) : (
           <AccessPassCard
             cards={myCards}
+            passes={myPasses}
+            onCreateCard={onCreateCard}
             onSwipeUp={async () => {
               console.log('[ExchangeFlow] 출입증 스와이프 감지 -> 생체 인증 요청');
               const success = await authenticate();
@@ -304,6 +441,7 @@ export default function ExchangeFlow({
             }}
             isReady={false}
             onCardClick={(index) => onSelectMyCard(index)}
+            onCardChange={(index) => setActivePassIndex(index)}
           />
         )}
       </View>
@@ -366,7 +504,11 @@ export default function ExchangeFlow({
       )}
 
       {exchangeSession.status === 'completed' && (
-        <ExchangeComplete card={exchangeSession.matchedUser || null} onClose={handleExchangeComplete} />
+        <ExchangeComplete
+          card={exchangeSession.matchedUser || null}
+          onClose={handleExchangeComplete}
+          onContinueExchange={handleCancelExchange}
+        />
       )}
 
       {/* 출입 인증 태깅 모달 */}
@@ -381,11 +523,15 @@ export default function ExchangeFlow({
             setShowAccessSuccess(true);
           }, 300);
         }}
+        preparePassToken={preparePassToken}
       />
 
       {/* 출입 인증 성공 화면 오버레이 */}
       {showAccessSuccess && (
-        <AccessApproved onClose={() => setShowAccessSuccess(false)} />
+        <AccessApproved
+          onClose={() => setShowAccessSuccess(false)}
+          themeColor={primaryColor}
+        />
       )}
     </View>
   );

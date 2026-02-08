@@ -1,5 +1,6 @@
 package com.tikit.backend.domain.wallet.controller;
 
+import com.tikit.backend.domain.wallet.dto.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,16 +16,6 @@ import com.tikit.backend.common.api.ApiException;
 import com.tikit.backend.common.api.ApiResponse;
 import com.tikit.backend.common.api.ErrorCode;
 import com.tikit.backend.common.api.ErrorResponse;
-import com.tikit.backend.domain.wallet.dto.WalletCardDetailResponse;
-import com.tikit.backend.domain.wallet.dto.WalletCardListResponse;
-import com.tikit.backend.domain.wallet.dto.WalletCardSummary;
-import com.tikit.backend.domain.wallet.dto.WalletDeleteResponse;
-import com.tikit.backend.domain.wallet.dto.WalletGuestbookRequest;
-import com.tikit.backend.domain.wallet.dto.WalletGuestbookResponse;
-import com.tikit.backend.domain.wallet.dto.WalletMetLocationResponse;
-import com.tikit.backend.domain.wallet.dto.WalletRestoreResponse;
-import com.tikit.backend.domain.wallet.dto.WalletSyncResponse;
-import com.tikit.backend.domain.wallet.dto.WalletTrashListResponse;
 import com.tikit.backend.domain.wallet.service.AISearchService;
 import com.tikit.backend.domain.wallet.service.WalletService;
 
@@ -473,5 +464,63 @@ public class WalletController {
             @PathVariable Long cardId) {
         long ownerId = parseUserId(jwt);
         return ApiResponse.ok(walletService.restoreWalletCard(ownerId, cardId));
+    }
+
+    @Operation(
+            summary = "cardID로 userId 조회",
+            description = "cardId로 userID 조회",
+            operationId = "WALL-11",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "OK",
+                    content = @Content(schema = @Schema(implementation = WalletCardOwnerResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "Not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @GetMapping("/cards/{cardId}/owner-id")
+    public ApiResponse<WalletCardOwnerResponse> getWalletCardOwnerId(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId
+    ) {
+        long ownerId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getWalletCardOwnerId(ownerId, cardId));
+    }
+
+    @Operation(
+            summary = "타인 명함 히스토리 조회",
+            description = "지갑에 있는 타인의 명함 히스토리를 조회한다. (공개 여부 체크 포함)",
+            operationId = "WALL-HISTORY-02",
+            security = { @SecurityRequirement(name = "bearerAuth") }
+    )
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "200", description = "성공",
+                    content = @Content(schema = @Schema(implementation = com.tikit.backend.domain.card.dto.CardHistoryResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "403", description = "비공개 명함",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            ),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(
+                    responseCode = "404", description = "명함 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))
+            )
+    })
+    @GetMapping("/cards/{cardId}/history")
+    public ApiResponse<java.util.List<com.tikit.backend.domain.card.dto.CardHistoryResponse>> getWalletCardHistory(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long cardId
+    ) {
+        long userId = parseUserId(jwt);
+        return ApiResponse.ok(walletService.getWalletCardHistory(userId, cardId));
     }
 }

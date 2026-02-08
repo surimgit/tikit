@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -14,36 +14,96 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { accountPageStyles as styles } from '@/styles/components/sidebar/accountPage.styles';
-
+import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/config/toastConfig';
+import { UserInfo } from '@/hooks/legacy/useAuth';
+import { updateMyInfo } from '@/services/user';
+import { isSuccess } from '@/utils/http';
 interface AccountPageProps {
   onBack: () => void;
+  userInfo?: UserInfo | null;
+  accessToken?: string | null;
+  onProfileUpdated?: (next: UserInfo | null) => void;
 }
 
-export function AccountPage({ onBack }: AccountPageProps) {
-  const [name, setName] = useState('홍길동');
+export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }: AccountPageProps) {
+  const [name, setName] = useState(userInfo?.nickname || '홍길동');
   const [email] = useState('user@email.com');
+  const isKakaoUser = (userInfo?.provider || '').toLowerCase() === 'kakao';
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const handleSaveProfile = () => {
-    // TODO: Implement save functionality
-    console.log('Profile saved:', name);
-    Alert.alert('저장 완료', '프로필 정보가 저장되었습니다.');
+  useEffect(() => {
+    setName(userInfo?.nickname || '홍길동');
+  }, [userInfo?.nickname]);
+
+  const handleSaveProfile = async () => {
+    if (!accessToken) {
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '로그인 정보가 없어 저장할 수 없습니다.',
+      });
+      return;
+    }
+
+    const trimmed = name.trim();
+    if (!trimmed) {
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '이름을 입력해주세요.',
+      });
+      return;
+    }
+
+    const response = await updateMyInfo(accessToken, { name: trimmed });
+    if (isSuccess(response)) {
+      const next: UserInfo = {
+        ...(userInfo || {}),
+        name: response.data.name,
+        nickname: response.data.name,
+      };
+      onProfileUpdated?.(next);
+      Toast.show({
+        type: 'success',
+        text1: '저장 완료',
+        text2: '프로필 정보가 저장되었습니다.',
+      });
+    } else {
+      Toast.show({
+        type: 'error',
+        text1: '저장 실패',
+        text2: response.message || '프로필 저장 중 문제가 발생했습니다.',
+      });
+    }
   };
 
   const handlePasswordChange = () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      Alert.alert('알림', '모든 필드를 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '알림',
+        text2: '모든 필드를 입력해주세요.',
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('오류', '새 비밀번호가 일치하지 않습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '새 비밀번호가 일치하지 않습니다.',
+      });
       return;
     }
     if (newPassword.length < 8) {
-        Alert.alert('오류', '비밀번호는 8자 이상이어야 합니다.');
+        Toast.show({
+          type: 'error',
+          text1: '오류',
+          text2: '비밀번호는 8자 이상이어야 합니다.',
+        });
         return;
     }
 
@@ -158,7 +218,12 @@ export function AccountPage({ onBack }: AccountPageProps) {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>비밀번호</Text>
 
-            {!showPasswordChange ? (
+            {isKakaoUser ? (
+              <View style={styles.passwordToggleButton}>
+                <Feather name="lock" size={16} color="white" />
+                <Text style={styles.passwordToggleText}>카카오 계정은 비밀번호 변경 불가</Text>
+              </View>
+            ) : !showPasswordChange ? (
               <TouchableOpacity
                 onPress={() => setShowPasswordChange(true)}
                 style={styles.passwordToggleButton}
@@ -252,6 +317,7 @@ export function AccountPage({ onBack }: AccountPageProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Toast config={toastConfig} />
     </SafeAreaView>
   );
 }

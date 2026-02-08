@@ -131,11 +131,13 @@ export const mapViewStyles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#000000', // Black as requested
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     maxHeight: '80%',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -146,7 +148,7 @@ export const mapViewStyles = StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#FFFFFF', // White text
   },
   closeButton: {
     width: 36,

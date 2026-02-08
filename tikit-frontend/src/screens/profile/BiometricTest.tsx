@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 // Local Authentication 관련 모듈
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -55,12 +56,18 @@ export function BiometricTest({ }: BiometricTestProps) {
   const handleAuthenticate = async () => {
     try {
       if (!isSupported) {
-        Alert.alert('지원 안됨', '이 기기는 생체 인증을 지원하지 않습니다.');
+        Toast.show({
+          type: 'error',
+          text1: '이 기기는 생체 인증을 지원하지 않습니다.',
+        });
         return;
       }
 
       if (!isEnrolled) {
-        Alert.alert('등록 필요', '먼저 기기 설정에서 생체 인증을 등록해주세요.');
+        Toast.show({
+          type: 'error',
+          text1: '먼저 기기 설정에서 생체 인증을 등록해주세요.',
+        });
         return;
       }
 
@@ -75,14 +82,24 @@ export function BiometricTest({ }: BiometricTestProps) {
 
       if (result.success) {
         setAuthResult('✅ 인증 성공!');
-        Alert.alert('성공', '생체 인증이 성공했습니다!');
+        Toast.show({
+          type: 'success',
+          text1: '생체 인증이 성공했습니다!',
+        });
+
       } else {
         setAuthResult(`❌ 인증 실패: ${result.error || '알 수 없는 오류'}`);
-        Alert.alert('실패', `인증에 실패했습니다: ${result.error}`);
+        Toast.show({
+          type: 'error',
+          text1: `인증에 실패했습니다: ${result.error}`,
+        });
       }
     } catch (error: any) {
       setAuthResult(`⚠️ 오류: ${error.message}`);
-      Alert.alert('오류', error.message || '알 수 없는 오류가 발생했습니다.');
+      Toast.show({
+        type: 'error',
+        text1: error.message || '알 수 없는 오류가 발생했습니다.',
+      });
     }
   };
 
@@ -98,7 +115,10 @@ export function BiometricTest({ }: BiometricTestProps) {
 
       if (result.success) {
         setAuthResult('✅ 생체 인증 성공!');
-        Alert.alert('성공', '생체 인증만으로 성공했습니다!');
+        Toast.show({
+          type: 'success',
+          text1: '생체 인증만으로 성공했습니다!',
+        });
       } else {
         setAuthResult(`❌ 실패: ${result.error || '알 수 없음'}`);
       }

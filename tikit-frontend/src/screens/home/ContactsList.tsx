@@ -178,73 +178,85 @@ export function ContactsList({
             </View>
           )}
 
-          <ScrollView style={styles.list}>
-            {filteredCards.map((card, index) => (
-              <TouchableOpacity
-                key={card.cardId ?? `${card.nickname}-${card.organization}-${index}`}
-                style={styles.card}
-                onPress={() => onSelectCard(card)}
-              >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{getInitials(card.nickname || 'N')}</Text>
-                </View>
+          <ScrollView
+            style={styles.list}
+            contentContainerStyle={{ paddingBottom: 120 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {filteredCards.map((card, index) => {
+              return (
+                <TouchableOpacity
+                  key={card.cardId ?? `${card.nickname}-${card.organization}-${index}`}
+                  style={styles.card}
+                  onPress={() => onSelectCard(card)}
+                >
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{getInitials(card.nickname || 'N')}</Text>
+                  </View>
 
-                <View style={styles.cardContent}>
-                  <View style={styles.cardHeader}>
-                    <Text style={styles.cardName}>{card.nickname || '이름 없음'}</Text>
-                    {activeTab === 'active' && onDeleteCard && (
-                      <TouchableOpacity
-                        onPress={() => onDeleteCard(card.cardId!)}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      >
-                        <Feather name="trash-2" size={18} color="#EF4444" />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                  <Text style={styles.cardPosition}>{card.position}</Text>
-                  <View style={styles.cardRow}>
-                    <Feather name="home" size={14} color="#9CA3AF" />
-                    <Text style={styles.cardCompany}>{card.organization}</Text>
-                  </View>
-                  {card.meetPlaceAddr && (
+                  <View style={styles.cardContent}>
+                    <View style={styles.cardHeader}>
+                      <Text style={styles.cardName}>{card.nickname || '이름 없음'}</Text>
+                      {activeTab === 'active' && onDeleteCard && (
+                        <TouchableOpacity
+                          onPress={() => onDeleteCard(card.cardId!)}
+                          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        >
+                          <Feather name="trash-2" size={18} color="#EF4444" />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    <Text style={styles.cardPosition}>{card.position}</Text>
                     <View style={styles.cardRow}>
-                      <Feather name="map-pin" size={14} color="#9CA3AF" />
-                      <Text style={styles.cardLocation}>{card.meetPlaceAddr}</Text>
+                      <Feather name="home" size={14} color="#9CA3AF" />
+                      <Text style={styles.cardCompany}>{card.organization}</Text>
                     </View>
-                  )}
-                  {card.tags && (
-                    <View style={styles.tags}>
-                      {card.tags.split(',').map((tag, i) => (
-                        <View key={i} style={styles.tag}>
-                          <Text style={styles.tagText}>{tag.trim()}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                </View>
-
-                {activeTab === 'trash' && (
-                  <View style={styles.trashButtons}>
-                    {onRestoreCard && (
-                      <TouchableOpacity
-                        style={styles.restoreButton}
-                        onPress={() => onRestoreCard(card.cardId!)}
-                      >
-                        <Feather name="rotate-ccw" size={18} color="#10B981" />
-                      </TouchableOpacity>
+                    {card.address && (
+                      <View style={styles.cardRow}>
+                        <Feather name="map-pin" size={14} color="#9CA3AF" />
+                        <Text style={styles.cardLocation}>{card.address}</Text>
+                      </View>
                     )}
-                    {onPermanentDelete && (
-                      <TouchableOpacity
-                        style={styles.permanentDeleteButton}
-                        onPress={() => onPermanentDelete(card.cardId!)}
-                      >
-                        <Feather name="x" size={18} color="#EF4444" />
-                      </TouchableOpacity>
+                    {card.meetPlaceAddr && (
+                      <View style={styles.cardRow}>
+                        <Feather name="map-pin" size={14} color="#9CA3AF" />
+                        <Text style={styles.cardLocation}>{card.meetPlaceAddr}</Text>
+                      </View>
                     )}
+                    {card.tags && typeof card.tags === 'string' ? (
+                      <View style={styles.tags}>
+                        {card.tags.split(',').map((tag, i) => (
+                          <View key={i} style={styles.tag}>
+                            <Text style={styles.tagText}>{tag.trim()}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
                   </View>
-                )}
-              </TouchableOpacity>
-            ))}
+
+                  {activeTab === 'trash' && (
+                    <View style={styles.trashButtons}>
+                      {onRestoreCard && (
+                        <TouchableOpacity
+                          style={styles.restoreButton}
+                          onPress={() => onRestoreCard(card.cardId!)}
+                        >
+                          <Feather name="rotate-ccw" size={18} color="#10B981" />
+                        </TouchableOpacity>
+                      )}
+                      {onPermanentDelete && (
+                        <TouchableOpacity
+                          style={styles.permanentDeleteButton}
+                          onPress={() => onPermanentDelete(card.cardId!)}
+                        >
+                          <Feather name="x" size={18} color="#EF4444" />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         </>
       )}

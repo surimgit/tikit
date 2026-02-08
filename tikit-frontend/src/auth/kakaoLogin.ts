@@ -1,6 +1,5 @@
 // src/auth/kakaoLogin.ts
 import axios from "axios/dist/browser/axios.cjs";
-import { Alert } from "react-native";
 import { login as kakaoSdkLogin } from "@react-native-kakao/user"; // 사용 중인 SDK에 맞게 import 조정
 
 // --------------------
