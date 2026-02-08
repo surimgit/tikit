@@ -65,6 +65,7 @@ export function ChatRoomScreen({ route, onBack }: ChatRoomScreenProps) {
             setLoading(true);
 
             const serverData = await chatApi.getMessages(roomId, myCardId);
+            console.log('Chat Messages Data:', JSON.stringify(serverData, null, 2));
 
             const formattedData: Message[] = serverData.map((m: any) => ({
                 id: m.id,
