@@ -99,6 +99,6 @@ export interface MetPlaceLocationResponse {
 // 명함 주인 id 찾기 응답
 export interface WalletFindCardOwnerResponse {
 	cardId: number; // int64
-	ownerUserId: number; // int64
+	userId: number; // int64
 	occurredAt: string;
 }
