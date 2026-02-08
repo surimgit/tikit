@@ -7,13 +7,13 @@ import {
     TextInput,
     FlatList,
     ActivityIndicator,
-    Alert,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { userSelectorModalStyles as styles } from '@/styles/components/chat/userSelectorModal.styles';
 import { fetchWalletCardList } from '@/services/wallet';
 import { getAccessToken } from '@/auth/tokenStorage';
 import { WalletCardSummary } from '@/types/wallet';
+import Toast from 'react-native-toast-message';
 
 interface UserSelectorModalProps {
     visible: boolean;
@@ -41,7 +41,11 @@ export function UserSelectorModal({ visible, onClose, onCreate, myCardId }: User
             setLoading(true);
             const token = await getAccessToken();
             if (!token) {
-                Alert.alert('오류', '로그인이 필요합니다.');
+                Toast.show({
+                    type: 'error',
+                    text1: '오류',
+                    text2: '로그인이 필요합니다.',
+                });
                 onClose();
                 return;
             }
@@ -58,7 +62,11 @@ export function UserSelectorModal({ visible, onClose, onCreate, myCardId }: User
             }
         } catch (error) {
             console.error('연락처 로드 실패:', error);
-            Alert.alert('오류', '연락처를 불러오는데 실패했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '오류',
+                text2: '연락처를 불러오는데 실패했습니다.',
+            });
         } finally {
             setLoading(false);
         }

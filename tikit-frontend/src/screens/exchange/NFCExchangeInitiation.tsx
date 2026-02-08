@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
   TextInput,
   KeyboardAvoidingView,
@@ -15,6 +14,7 @@ import { MyCardSummary } from '@/types/mycard';
 import { createExchangeSession, confirmGroupExchange } from '@/services/exchange';
 import { fetchWalletCardDetail } from '@/services/wallet';
 import { nfcExchangeInitiationStyles as styles } from '@/styles/screens/exchange/nfcExchangeInitiation.styles';
+import Toast from 'react-native-toast-message';
 
 interface NFCExchangeInitiationProps {
   myCardId: number | undefined;
@@ -161,7 +161,10 @@ export function NFCExchangeInitiation({
       }
 
       if (!partnerCode.trim()) {
-        Alert.alert('오류', '상대방의 1회 코드를 입력해주세요');
+        Toast.show({
+          type: 'error',
+          text1: '상대방의 1회 코드를 입력해주세요',
+        });
         return;
       }
 
@@ -201,7 +204,10 @@ export function NFCExchangeInitiation({
       }
     } catch (error: any) {
       console.error('교환 확정 실패:', error);
-      Alert.alert('오류', error?.message || '교환 확정에 실패했습니다');
+      Toast.show({
+        type: 'error',
+        text1: error?.message || '교환 확정에 실패했습니다',
+      });
     } finally {
       setIsLoading(false);
     }

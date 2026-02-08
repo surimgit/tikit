@@ -11,7 +11,8 @@ import { cardScannerStyles } from '@/styles/shared/cardScanner.styles';
 import { getAllCardDesigns } from '@/utils/cardDesign';
 import type { CardScanResultResponse, CardScanStatus, CardScanRequest, ScanItem } from '@/types/cardscan';
 import type { ScanPurpose } from '@/app/state/app.types';
-
+import { MyCardSummary } from '@/types';
+import Toast from 'react-native-toast-message';
 const styles = cardScannerStyles;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -87,7 +88,11 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
         } else if (data.status === 'FAILED') {
           console.error('[ScanModal] ❌ 명함 스캔 실패');
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-          Alert.alert('스캔 실패', '명함을 인식하지 못했습니다.');
+          Toast.show({
+            type: 'error',
+            text1: '스캔 실패',
+            text2: '명함을 인식하지 못했습니다.',
+          });
           handleRetry();
         }
       } 
@@ -99,7 +104,11 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
   // 실제 카메라 촬영 및 업로드
   const handleCapture = async () => {
     if (!accessToken) {
-      Alert.alert('오류', '로그인 정보가 없습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '로그인 정보가 없습니다.',
+      });
       return;
     }
     if (!cameraRef.current) return;
@@ -199,7 +208,11 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
 
     } catch (error: any) {
       console.error('[ScanModal] 촬영/업로드 오류:', error);
-      Alert.alert('오류', `명함 촬영 중 오류 발생: ${error?.message || '알 수 없는 오류'}`);
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: `명함 촬영 중 오류 발생: ${error?.message || '알 수 없는 오류'}`,
+      });
       setScanning(false);
     }
   };
@@ -216,10 +229,15 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
   const handleSave = async () => {
       if (!accessToken) return;
       
-      console.log('[ScanModal] 명함 저장 요청:', editForm);
+      const payload = {
+          ...editForm,
+          // Backend CardType enum only accepts GENERAL | PASS.
+          cardType: 'GENERAL',
+      };
+      console.log('[ScanModal] 명함 저장 요청:', payload);
       try {
           // 직접 생성 로직과 동일하게 createMyCard 호출
-          const response = await createMyCard(accessToken, editForm);
+          const response = await createMyCard(accessToken, payload);
           if (isSuccess(response)) {
              // [User Request] Alert를 띄우고, 확인을 누르면 이동 (다시 복구)
              // 이유: 사용자 피드백 "알림도 보내져야지 당연히"에 따라 알림 복구
@@ -236,11 +254,19 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                  }
              ]);
           } else {
-             Alert.alert('저장 실패', '명함을 저장하지 못했습니다.');
+             Toast.show({
+                type: 'error',
+                text1: '저장 실패',
+                text2: '명함을 저장하지 못했습니다.',
+             });
           }
       } catch (e) {
           console.error('[ScanModal] 저장 에러:', e);
-          Alert.alert('오류', '저장 중 오류가 발생했습니다.');
+          Toast.show({
+            type: 'error',
+            text1: '오류',
+            text2: '저장 중 오류가 발생했습니다.',
+          });
       }
   };
 
@@ -384,8 +410,8 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                                             <TouchableOpacity
                                                 key={design.id}
                                                 onPress={() => setEditForm(prev => ({ 
-                                                    ...prev, 
-                                                    cardType: design.id,
+                                                    ...prev,
+                                                    // CardType is backend enum (GENERAL | PASS). Keep it stable.
                                                     designTemplate: idx + 1 
                                                 }))}
                                             >

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
     View, Text, TextInput, ScrollView, TouchableOpacity, 
-    KeyboardAvoidingView, Platform, ActivityIndicator, Image, Alert, 
+    KeyboardAvoidingView, Platform, ActivityIndicator, Image, 
     Modal, StyleSheet, Dimensions, TouchableWithoutFeedback, Animated, Easing 
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -12,6 +12,8 @@ import { chatDetailStyles as styles } from '@/styles/screens/chat/chatDetail.sty
 import { chatApi } from '@/api/chatApi';
 import { getAccessToken } from '@/auth/tokenStorage';
 import { API_BASE_URL } from '@/config/api';
+import Toast from 'react-native-toast-message';
+
 
 // 화면 너비 가져오기 (사이드 메뉴용)
 const { width } = Dimensions.get('window');
@@ -235,7 +237,10 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                 const imageUrl = response.url; 
 
                 if (!imageUrl) {
-                    Alert.alert('업로드 실패', '이미지 주소를 받아오지 못했습니다.');
+                    Toast.show({
+                        type: 'error',
+                        text1: '이미지 주소를 받아오지 못했습니다.',
+                    });
                     return;
                 }
 
@@ -251,12 +256,18 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                         body: JSON.stringify(msg),
                     });
                 } else {
-                    Alert.alert('연결 끊김', '채팅 서버와 연결되어 있지 않습니다.');
+                    Toast.show({
+                        type: 'error',
+                        text1: '채팅 서버와 연결되어 있지 않습니다.',
+                    });
                 }
             }
         } catch (e) {
             console.error('이미지 전송 에러:', e);
-            Alert.alert('오류', '이미지를 전송할 수 없습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '이미지를 전송할 수 없습니다.',
+            });
         }
     };
 
@@ -278,6 +289,10 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
             setMessage('');
         } catch (error) {
             console.error('[Chat] 전송 실패:', error);
+            Toast.show({
+                type: 'error',
+                text1: '메시지 전송에 실패했습니다.',
+            });
         }
     };
 

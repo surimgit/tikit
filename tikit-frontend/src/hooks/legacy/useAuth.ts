@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLoginApi, logout as logoutApi, exchangeKakaoToken } from '@/services/auth';
 import { getMyInfo, updateMyInfo } from '@/services/user';
@@ -82,6 +82,11 @@ export const useAuth = () => {
     const registerFCMToken = async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceUuid: string) => {
         if (!accessToken) {
             console.warn('액세스 토큰이 없어 FCM 토큰을 등록할 수 없습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '오류',
+                text2: '액세스 토큰이 없어 FCM 토큰을 등록할 수 없습니다.',
+            });
             return;
         }
 
@@ -106,6 +111,11 @@ export const useAuth = () => {
             const response = await logoutApi();
             if (!isSuccess(response)) {
                 console.warn('기존 토큰 만료 처리 실패:', response.message);
+                Toast.show({
+                    type: 'error',
+                    text1: '오류',
+                    text2: '기존 토큰 만료 처리에 실패했습니다.',
+                });
             }
         } catch (error) {
             console.warn('기존 토큰 만료 처리 실패:', error);
@@ -201,11 +211,19 @@ export const useAuth = () => {
             setIsLoggedIn(true);
             setLoginType('kakao');
 
-            Alert.alert('로그인 성공', '카카오 로그인에 성공했습니다.', [{ text: '확인' }]);
+            Toast.show({
+                type: 'success',
+                text1: '로그인 성공',
+                text2: '카카오 로그인에 성공했습니다.',
+            });
             return true;
         } catch (error: any) {
             console.error('❌ [카카오 로그인] 실패:', error);
-            Alert.alert('로그인 실패', error.message || '로그인 중 오류가 발생했습니다.', [{ text: '확인' }]);
+            Toast.show({
+                type: 'error',
+                text1: '로그인 실패',
+                text2: error.message || '로그인 중 오류가 발생했습니다.',
+            });
             return false;
         } finally {
             setIsLoading(false);
@@ -250,22 +268,30 @@ export const useAuth = () => {
                     resolvedUserInfo = await loadMyInfo(responseData.accessToken);
                 } catch (err) {
                     console.error('내 정보 조회 실패 (handleNormalLogin):', err);
-                    Alert.alert('경고', '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.');
+                    Toast.show({
+                        type: 'error',
+                        text1: '경고',
+                        text2: '사용자 정보를 불러올 수 없습니다. 일부 기능이 제한될 수 있습니다.',
+                    });
                 }
             }
 
             setIsLoggedIn(true);
             setLoginType('normal');
 
-            Alert.alert(
-                '로그인 성공',
-                `${resolvedUserInfo?.nickname || resolvedUserInfo?.name || '사용자'}님, 환영합니다!`,
-                [{ text: '확인' }],
-            );
+            Toast.show({
+                type: 'success',
+                text1: '로그인 성공',
+                text2: `${resolvedUserInfo?.nickname || resolvedUserInfo?.name || '사용자'}님, 환영합니다!`,
+            });
             return true;
         } catch (error: any) {
             console.error('일반 로그인 실패:', error);
-            Alert.alert('로그인 실패', error.message || '로그인 중 오류가 발생했습니다.', [{ text: '확인' }]);
+            Toast.show({
+                type: 'error',
+                text1: '로그인 실패',
+                text2: error.message || '로그인 중 오류가 발생했습니다.',
+            });
             return false;
         } finally {
             setIsLoading(false);
@@ -301,12 +327,20 @@ export const useAuth = () => {
             setRefreshToken(null);
             await clearTokens();
 
-            Alert.alert('로그아웃', '로그아웃되었습니다.', [{ text: '확인' }]);
+            Toast.show({
+                type: 'success',
+                text1: '로그아웃',
+                text2: '로그아웃되었습니다.',
+            });
 
             return true;
         } catch (error: any) {
             console.error('로그아웃 실패:', error);
-            Alert.alert('로그아웃 실패', error.message || '로그아웃 중 오류가 발생했습니다.', [{ text: '확인' }]);
+            Toast.show({
+                type: 'error',
+                text1: '로그아웃 실패',
+                text2: error.message || '로그아웃 중 오류가 발생했습니다.',
+            });
             return false;
         } finally {
             setIsLoading(false);

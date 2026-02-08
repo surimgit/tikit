@@ -14,7 +14,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { accountPageStyles as styles } from '@/styles/components/sidebar/accountPage.styles';
-
+import Toast from 'react-native-toast-message';
 interface AccountPageProps {
   onBack: () => void;
 }
@@ -30,20 +30,36 @@ export function AccountPage({ onBack }: AccountPageProps) {
   const handleSaveProfile = () => {
     // TODO: Implement save functionality
     console.log('Profile saved:', name);
-    Alert.alert('저장 완료', '프로필 정보가 저장되었습니다.');
+    Toast.show({
+      type: 'success',
+      text1: '저장 완료',
+      text2: '프로필 정보가 저장되었습니다.',
+    });
   };
 
   const handlePasswordChange = () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      Alert.alert('알림', '모든 필드를 입력해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '알림',
+        text2: '모든 필드를 입력해주세요.',
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('오류', '새 비밀번호가 일치하지 않습니다.');
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '새 비밀번호가 일치하지 않습니다.',
+      });
       return;
     }
     if (newPassword.length < 8) {
-        Alert.alert('오류', '비밀번호는 8자 이상이어야 합니다.');
+        Toast.show({
+          type: 'error',
+          text1: '오류',
+          text2: '비밀번호는 8자 이상이어야 합니다.',
+        });
         return;
     }
 

@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { getMyDevices } from '@/services/device';
 import { issueAdminPass } from '@/services/adminpass';
 import { isSuccess } from '@/utils/http';
-
+import Toast from 'react-native-toast-message';
 interface IssuePassModalProps {
     visible: boolean;
     onClose: () => void;
@@ -48,11 +48,19 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
 
     const handleIssue = async () => {
         if (!selectedDeviceId) {
-            Alert.alert('장비 선택', '출입 권한을 부여할 장비를 선택해주세요.');
+            Toast.show({
+                type: 'error',
+                text1: '장비 선택',
+                text2: '출입 권한을 부여할 장비를 선택해주세요.',
+            });
             return;
         }
         if (!manualUserId) {
-            Alert.alert('ID 입력', '대상 사용자의 ID를 입력해주세요.');
+            Toast.show({
+                type: 'error',
+                text1: 'ID 입력',
+                text2: '대상 사용자의 ID를 입력해주세요.',
+            });
             return;
         }
 
@@ -79,24 +87,21 @@ export function IssuePassModal({ visible, onClose, targetUserName, targetUserId,
             // 1.5초 지연 후 성공 처리
             setTimeout(() => {
                 setLoading(false);
-                Alert.alert('발급 성공', `${targetUserName}님에게 출입증이 발급되었습니다.\n(Demo: 실제 서버 반영 안됨)`);
+                Toast.show({
+                    type: 'success',
+                    text1: '발급 성공',
+                    text2: `${targetUserName}님에게 출입증이 발급되었습니다.\n(Demo: 실제 서버 반영 안됨)`,
+                });
                 onClose();
             }, 1500);
 
-            /*
-            // 실제 서버 API 호출
-            const response = await issueAdminPass(accessToken, payload);
-
-            if (isSuccess(response)) {
-                Alert.alert('발급 성공', `${targetUserName}님에게 출입증이 발급되었습니다.`);
-                onClose();
-            } else {
-                Alert.alert('발급 실패', response.message || '오류가 발생했습니다.');
-            }
-            */
         } catch (e: any) {
             console.error('Issue pass error', e);
-            Alert.alert('오류', '발급 중 문제가 발생했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '오류',
+                text2: '발급 중 문제가 발생했습니다.',
+            });
         } finally {
             setLoading(false);
         }

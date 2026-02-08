@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { signUp } from '@/services/auth';
 import { isSuccess } from '@/utils/http';
 import { signupModalStyles as styles } from '@/styles/screens/auth/signupModal.styles';
+import Toast from 'react-native-toast-message';
 
 interface SignupPageProps {
   onBack: () => void;
@@ -22,27 +23,42 @@ export function SignupPage({ onBack, onSignupSuccess }: SignupPageProps) {
 
   const handleSignup = async () => {
     if (!loginId || !password || !name || !email || !phoneNumber) {
-      console.warn('모든 필드를 입력해주세요');
+      Toast.show({
+        type: 'error',
+        text1: '모든 필드를 입력해주세요',
+      });
       return;
     }
 
     if (password !== confirmPassword) {
-      console.warn('비밀번호가 일치하지 않습니다');
+      Toast.show({
+        type: 'error',
+        text1: '비밀번호가 일치하지 않습니다',
+      });
       return;
     }
 
     if (password.length < 8) {
-      console.warn('비밀번호는 최소 8자 이상이어야 합니다');
+      Toast.show({
+        type: 'error',
+        text1: '비밀번호는 최소 8자 이상이어야 합니다',
+      });
       return;
     }
 
     if (!email.includes('@')) {
-      console.warn('올바른 이메일 형식이 아닙니다');
+      Toast.show({
+        type: 'error',
+        text1: '올바른 이메일 형식이 아닙니다',
+      });
       return;
     }
 
     if (phoneNumber.length < 10 || phoneNumber.length > 11) {
-      console.warn('올바른 휴대폰 번호를 입력해주세요');
+      Toast.show({
+        type: 'error',
+        text1: '올바른 휴대폰 번호를 입력해주세요',
+      });
       return;
     }
 
@@ -64,6 +80,10 @@ export function SignupPage({ onBack, onSignupSuccess }: SignupPageProps) {
         onBack();
       } else {
         console.error('회원가입 실패:', response.message);
+        Toast.show({
+          type: 'error',
+          text1: '회원가입에 실패했습니다',
+        });
       }
     } catch (error: any) {
       console.error('회원가입 중 오류:', error);

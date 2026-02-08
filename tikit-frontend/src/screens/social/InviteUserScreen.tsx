@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, Alert, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, SafeAreaView } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { chatApi } from '@/api/chatApi';
+import Toast from 'react-native-toast-message';
 
 interface InviteUserScreenProps {
     roomId: number;
@@ -40,7 +41,10 @@ export function InviteUserScreen({ roomId, myCardId, onBack }: InviteUserScreenP
             }
         } catch (error) {
             console.error('초대 가능 목록 조회 실패:', error);
-            Alert.alert('오류', '초대 가능한 명함 목록을 불러오지 못했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '초대 가능한 명함 목록을 불러오지 못했습니다.',
+            });
         } finally {
             setLoading(false);
         }
@@ -64,7 +68,10 @@ export function InviteUserScreen({ roomId, myCardId, onBack }: InviteUserScreenP
             onBack();
         } catch (error) {
             console.error('초대 실패:', error);
-            Alert.alert('실패', '사용자를 초대하지 못했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '사용자를 초대하지 못했습니다.',
+            });
         }
     };
 

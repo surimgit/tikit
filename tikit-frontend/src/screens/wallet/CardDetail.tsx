@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, Animated, ImageBackground } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Animated, ImageBackground } from 'react-native';
 import { fetchWalletCardHistory } from '@/api/card';
 import { CardHistoryResponse } from '@/types/history';
 import { Feather } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { UserInfo } from '@/hooks/legacy/useAuth';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getCardDesign } from '@/utils/cardDesign';
 import PhoneCallButton from '@/components/PhoneCallButton';
+import Toast from 'react-native-toast-message';
 
 interface CardDetailProps {
   card: BusinessCard;
@@ -406,7 +407,6 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
                                     meetPlaceAddr: placeData?.address ?? (card as any).meetPlaceAddr,
                                     location: placeData ? { address: placeData.address, lat: placeData.lat, lng: placeData.lng } : (card as any).location
                                 });
-                                // Alert removed per user request
                                 setIsEditingMemo(false);
                             }
                         }}
@@ -446,7 +446,11 @@ export function CardDetail({ card, onBack, onUpdate, userInfo, accessToken }: Ca
         onClose={() => setShowPlaceModal(false)}
         onSelect={(place: { name: string; address: string; lat: number; lng: number }) => {
           setPlaceData(place);
-          Alert.alert('장소 선택', `${place.name}으로 장소가 변경되었습니다.`);
+          Toast.show({
+            type: 'success',
+            text1: '장소 선택',
+            text2: `${place.name}으로 장소가 변경되었습니다.`,
+          });
         }}
       />
 

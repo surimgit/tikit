@@ -81,7 +81,6 @@ export function useStompMessaging(setCards: (cards: any[]) => void, options?: Us
             connectHeaders: { Authorization: `Bearer ${options.accessToken}` },
 
             onConnect: () => {
-                // Alert.alert('[STOMP] 연결 성공');
                 setIsConnected(true);
                 console.log('[STOMP] ✅ 연결 성공');
 

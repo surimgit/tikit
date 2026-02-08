@@ -7,6 +7,7 @@ import { chatApi } from '@/api/chatApi';
 import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/shared/createCardForm.styles';
 import type { MyCardSummary } from '@/types/mycard';
+import Toast from 'react-native-toast-message';
 
 const styles = createCardFormStyles;
 
@@ -36,7 +37,11 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     
     if (permissionResult.granted === false) {
-      Alert.alert("권한 거부", "사진 접근 권한이 필요합니다.");
+      Toast.show({
+        type: 'error',
+        text1: '권한 거부',
+        text2: '이미지 접근 권한이 필요합니다.',
+      });
       return;
     }
 
@@ -56,7 +61,11 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
     console.log('[CreateCardForm] 명함 저장 시작');
     
     if (!name) {
-      Alert.alert('알림', '이름은 필수 입력 항목입니다.');
+      Toast.show({
+        type: 'error',
+        text1: '알림',
+        text2: '이름은 필수 입력 항목입니다.',
+      });
       return;
     }
 
@@ -98,7 +107,11 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
 
     } catch (error: any) {
         console.error('[CreateCardForm] 저장 중 오류 발생:', error);
-        Alert.alert('오류', '저장 중 문제가 발생했습니다: ' + (error.message || '알 수 없는 오류'));
+        Toast.show({
+          type: 'error',
+          text1: '오류',
+          text2: '저장 중 문제가 발생했습니다: ' + (error.message || '알 수 없는 오류'),
+        });
     } finally {
         setIsUploading(false);
     }

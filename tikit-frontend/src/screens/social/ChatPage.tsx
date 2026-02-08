@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert } from 'react-native';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
@@ -8,6 +8,8 @@ import { chatApi } from '@/api/chatApi';
 import { UserSelectorModal } from '@/components/chat/UserSelectorModal';
 import { API_BASE_URL } from '@/config/api';
 import { getAccessToken } from '@/auth/tokenStorage';
+import Toast from 'react-native-toast-message';
+
 
 // 백엔드 데이터 타입에 맞춤
 interface ChatRoom {
@@ -200,7 +202,10 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
 
         } catch (error) {
             console.error('[ChatPage] 방 생성/초대 실패:', error);
-            Alert.alert('오류', '채팅방 생성 중 문제가 발생했습니다.');
+            Toast.show({
+                type: 'error',
+                text1: '채팅방 생성 중 문제가 발생했습니다.',
+            });
         }
     };
     
