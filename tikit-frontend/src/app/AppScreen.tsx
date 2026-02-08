@@ -63,6 +63,7 @@ interface AppScreenProps {
     onMarkAllAsRead: () => void;
     onLoginSuccess: (accessToken?: string, refreshToken?: string, userData?: any) => Promise<void>;
     onRefreshMyCards: () => void;
+    onProfileUpdated?: (nextUserInfo: UserInfo | null) => void;
     // incoming changes 검증 필요
     handleLogout: () => Promise<boolean>;
     activeTab?: 'card' | 'pass';
@@ -97,6 +98,7 @@ export const AppScreen: React.FC<AppScreenProps> = ({
     onMarkAllAsRead,
     onLoginSuccess,
     onRefreshMyCards,
+    onProfileUpdated,
     activeTab,
     onActiveCardIndexChange,
     activeCardIndex,
@@ -292,7 +294,14 @@ export const AppScreen: React.FC<AppScreenProps> = ({
             return <BiometricTest />;
 
         case 'account':
-            return <AccountPage userInfo={userInfo} onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;
+            return (
+                <AccountPage
+                    userInfo={userInfo}
+                    accessToken={accessToken}
+                    onProfileUpdated={onProfileUpdated}
+                    onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })}
+                />
+            );
 
         case 'notices':
             return <NoticesPage onBack={() => dispatch({ type: 'NAVIGATE', view: 'exchange' })} />;

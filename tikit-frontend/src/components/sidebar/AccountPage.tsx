@@ -17,12 +17,16 @@ import { accountPageStyles as styles } from '@/styles/components/sidebar/account
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '@/config/toastConfig';
 import { UserInfo } from '@/hooks/legacy/useAuth';
+import { updateMyInfo } from '@/services/user';
+import { isSuccess } from '@/utils/http';
 interface AccountPageProps {
   onBack: () => void;
   userInfo?: UserInfo | null;
+  accessToken?: string | null;
+  onProfileUpdated?: (next: UserInfo | null) => void;
 }
 
-export function AccountPage({ onBack, userInfo }: AccountPageProps) {
+export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }: AccountPageProps) {
   const [name, setName] = useState(userInfo?.nickname || '홍길동');
   const [email] = useState('user@email.com');
   const [showPasswordChange, setShowPasswordChange] = useState(false);
@@ -34,14 +38,46 @@ export function AccountPage({ onBack, userInfo }: AccountPageProps) {
     setName(userInfo?.nickname || '홍길동');
   }, [userInfo?.nickname]);
 
-  const handleSaveProfile = () => {
-    // TODO: Implement save functionality
-    console.log('Profile saved:', name);
-    Toast.show({
-      type: 'success',
-      text1: '저장 완료',
-      text2: '프로필 정보가 저장되었습니다.',
-    });
+  const handleSaveProfile = async () => {
+    if (!accessToken) {
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '로그인 정보가 없어 저장할 수 없습니다.',
+      });
+      return;
+    }
+
+    const trimmed = name.trim();
+    if (!trimmed) {
+      Toast.show({
+        type: 'error',
+        text1: '오류',
+        text2: '이름을 입력해주세요.',
+      });
+      return;
+    }
+
+    const response = await updateMyInfo(accessToken, { name: trimmed });
+    if (isSuccess(response)) {
+      const next: UserInfo = {
+        ...(userInfo || {}),
+        name: response.data.name,
+        nickname: response.data.name,
+      };
+      onProfileUpdated?.(next);
+      Toast.show({
+        type: 'success',
+        text1: '저장 완료',
+        text2: '프로필 정보가 저장되었습니다.',
+      });
+    } else {
+      Toast.show({
+        type: 'error',
+        text1: '저장 실패',
+        text2: response.message || '프로필 저장 중 문제가 발생했습니다.',
+      });
+    }
   };
 
   const handlePasswordChange = () => {
