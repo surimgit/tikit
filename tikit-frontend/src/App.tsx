@@ -128,6 +128,20 @@ export default function App() {
     markAsRead,
     markAllAsRead,
   });
+
+  const handleProfileUpdated = async (nextUserInfo: any) => {
+    if (accessToken) {
+      try {
+        await loadMyInfo(accessToken);
+        return;
+      } catch (e) {
+        console.warn('[App] 프로필 갱신 실패, fallback to local update:', e);
+      }
+    }
+    if (nextUserInfo) {
+      setUserInfo(nextUserInfo);
+    }
+  };
   
   const handleCompleteNFCExchange = (): void => {
     dispatch({ type: 'CLOSE_MODAL' });
@@ -226,6 +240,7 @@ export default function App() {
               loadMyCards(accessToken);
             }
           }}
+          onProfileUpdated={handleProfileUpdated}
           activeTab={activeTab}
           onActiveCardIndexChange={setActiveCardIndex}
           activeCardIndex={activeCardIndex}
@@ -236,7 +251,7 @@ export default function App() {
         <BottomNav currentView={state.screen.currentView} onViewChange={handleViewChange} />
       )}
 
-      <AppModals
+        <AppModals
         state={state}
         dispatch={dispatch}
         myCards={myCards}
@@ -244,6 +259,7 @@ export default function App() {
         notifications={notifications}
         userInfo={userInfo}
         accessToken={accessToken}
+        onProfileUpdated={handleProfileUpdated}
         isRefreshingMyInfo={state.isRefreshingMyInfo}
         onScanComplete={handleScanComplete}
         onCreateCard={handleCreateCard}

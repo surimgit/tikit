@@ -6,6 +6,7 @@ import { createMyCard, updateMyCard, deleteMyCard, fetchMyCardList } from '@/ser
 import { deleteWalletCard, restoreWalletCard, deleteWalletTrashCard } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
 import { AppState, ViewType } from './state/app.types';
+import Toast from 'react-native-toast-message';
 
 interface HandlersInput {
   state: AppState;
@@ -137,8 +138,18 @@ export function useAppHandlers(input: HandlersInput) {
           // 타입 강제 변환 (로컬 모드일 때만)
           updatedCards[state.screen.editingMyCardIndex] = cardData as Partial<MyCardSummary>;
           setMyCards(updatedCards);
+          Toast.show({
+            type: 'success',
+            text1: '저장 완료',
+            text2: '명함이 수정되었습니다.',
+          });
         } else {
           setMyCards([...cardsArray, cardData as Partial<MyCardSummary>]);
+          Toast.show({
+            type: 'success',
+            text1: '저장 완료',
+            text2: '명함이 생성되었습니다.',
+          });
         }
       } else {
         // 토큰이 있으면 서버 반영
@@ -153,6 +164,11 @@ export function useAppHandlers(input: HandlersInput) {
           const result = await updateMyCard(accessToken, Number(id), payload as any);
           if (isSuccess(result)) {
             console.log('명함 수정 성공:', result.data);
+            Toast.show({
+              type: 'success',
+              text1: '저장 완료',
+              text2: '명함이 수정되었습니다.',
+            });
           } else {
             throw new Error(result.message || '명함 수정 실패');
           }
@@ -161,6 +177,11 @@ export function useAppHandlers(input: HandlersInput) {
           const result = await createMyCard(accessToken, payload as any);
           if (isSuccess(result)) {
             console.log('명함 생성 성공:', result.data);
+            Toast.show({
+              type: 'success',
+              text1: '저장 완료',
+              text2: '명함이 생성되었습니다.',
+            });
           } else {
             throw new Error(result.message || '명함 생성 실패');
           }
@@ -176,7 +197,11 @@ export function useAppHandlers(input: HandlersInput) {
       }
     } catch (e: any) {
       console.error('명함 저장 실패:', e);
-      console.log('명함 저장 실패', e?.message || '잠시 후 다시 시도해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '저장 실패',
+        text2: e?.message || '잠시 후 다시 시도해주세요.',
+      });
     } finally {
       dispatch({ type: 'CLEAR_EDIT_INDEX' });
       dispatch({ type: 'CLOSE_MODAL' });
@@ -363,7 +388,12 @@ export function useAppHandlers(input: HandlersInput) {
         const result = await deleteMyCard(accessToken, id);
         if (isSuccess(result)) {
           console.log('✅ 서버 삭제 성공');
-          
+          Toast.show({
+            type: 'success',
+            text1: '삭제 완료',
+            text2: '명함이 삭제되었습니다.',
+          });
+
           // 서버 반영 성공 후 최신 리스트 동기화 (선택적)
           const freshResult = await fetchMyCardList(accessToken);
           if (isSuccess(freshResult)) {
@@ -374,6 +404,12 @@ export function useAppHandlers(input: HandlersInput) {
           setMyCards(previousCards);
           throw new Error(result.message || '명함 삭제 실패');
         }
+      } else {
+        Toast.show({
+          type: 'success',
+          text1: '삭제 완료',
+          text2: '명함이 삭제되었습니다.',
+        });
       }
     } catch (e: any) {
       console.error('❌ 명함 삭제 실패:', e);
@@ -381,7 +417,11 @@ export function useAppHandlers(input: HandlersInput) {
       if (accessToken) {
          setMyCards(previousCards);
       }
-      console.log('명함 삭제 실패', e?.message || '잠시 후 다시 시도해주세요.');
+      Toast.show({
+        type: 'error',
+        text1: '삭제 실패',
+        text2: e?.message || '잠시 후 다시 시도해주세요.',
+      });
     }
   }, [myCards, setMyCards, accessToken]);
 
