@@ -36,6 +36,10 @@ import { NativeModules, Platform } from "react-native";
 
 
 const styles = appStyles;
+import { toastConfig } from '@/config/toastConfig';
+import Toast from 'react-native-toast-message';
+
+
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -299,6 +303,8 @@ export default function App() {
           }}
         />
       )}
+      <Toast config={toastConfig} />
+
     </View>
   );
 }
