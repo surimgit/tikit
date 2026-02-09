@@ -294,8 +294,10 @@ function parseNdefTextRecord(bytes: number[]): string | null {
   const activateReaderMode = async () => {
     let retryCount = 0;
     const MAX_RETRIES = 10;
+    const MAX_WAIT_MS = 30000;
+    const startAt = Date.now();
 
-    while (isActiveRef.current && retryCount < MAX_RETRIES) {
+    while (isActiveRef.current && retryCount < MAX_RETRIES && Date.now() - startAt < MAX_WAIT_MS) {
       try {
         triggerShake(); // Visual feedback that we are "trying"
         await NfcManager.requestTechnology(NfcTech.IsoDep, {
