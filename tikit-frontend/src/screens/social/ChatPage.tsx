@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, FlatList } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, FlatList } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
@@ -11,20 +11,21 @@ import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { API_BASE_URL } from '@/config/api';
 import { getAccessToken } from '@/auth/tokenStorage';
 import Toast from 'react-native-toast-message';
+import { fetchMyCardList } from '@/services/mycard';
+import { MyCardSummary } from '@/types/mycard';
+import { CardSelectorModal } from '@/components/chat/CardSelectorModal';
 
-
-// 백엔드 데이터 타입에 맞춤
 interface ChatRoom {
     roomId: number;
     name: string;
     unreadCount: number;
     lastMessage: string | null;
-    lastMessageTime: string | null; // 시간 필드 추가
+    lastMessageTime: string | null;
 }
 
 interface ChatPageProps {
     myCardId: number;
-    myUserId?: number; // 🔥 알림 구독용 User ID
+    myUserId?: number;
     onSelectRoom: (roomId: number, partnerName: string) => void;
 }
 
@@ -33,10 +34,35 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [modalVisible, setModalVisible] = useState(false);
-    const [leaveModalVisible, setLeaveModalVisible] = useState(false);
+    
+    // 모달 상태
+    const [modalVisible, setModalVisible] = useState(false); // 친구 선택 모달
+    const [cardSelectorVisible, setCardSelectorVisible] = useState(false); // 내 명함 선택 모달
+    const [leaveModalVisible, setLeaveModalVisible] = useState(false); // 나가기 확인 모달
+    
     const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
+    const [myCards, setMyCards] = useState<MyCardSummary[]>([]);
+    const [senderCardId, setSenderCardId] = useState<number>(myCardId); 
+
     const stompClient = useRef<Client | null>(null);
+
+    // 내 명함 목록 로드
+    const loadMyCards = useCallback(async () => {
+        try {
+            const token = await getAccessToken();
+            if (!token) return;
+            const response = await fetchMyCardList(token);
+            if (response.success && response.data) {
+                setMyCards(response.data.cards);
+            }
+        } catch (error) {
+            console.error('내 명함 목록 로드 실패:', error);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadMyCards();
+    }, [loadMyCards]);
 
     const handleLeaveConfirm = async () => {
         if (!selectedRoomId || !myCardId) return;
@@ -83,13 +109,10 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                     name: r.name || r.roomName || '알 수 없는 방',
                     unreadCount: r.unreadCount || 0,
                     lastMessage: r.lastMessage || '',
-                    // 백엔드에서 주는 시간 필드명이 createdAt 혹은 updatedAt 혹은 lastMessageTime 인지 확인 필요
-                    // 일단 가능한 모든 경우의 수를 체크
                     lastMessageTime: r.lastMessageTime || r.lastMessageCreatedAt || r.createdAt || r.updatedAt || r.sentAt || null, 
                 }))
                 : [];
             
-            // 최신순 정렬 (시간이 없으면 맨 뒤로)
             mappedRooms.sort((a, b) => {
                 const timeA = a.lastMessageTime ? new Date(a.lastMessageTime).getTime() : 0;
                 const timeB = b.lastMessageTime ? new Date(b.lastMessageTime).getTime() : 0;
@@ -110,7 +133,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
         fetchRooms();
     }, [fetchRooms]);
 
-    // 🔥 실시간 알림 구독 (채팅방 목록 갱신)
+    // 실시간 알림 구독
     useEffect(() => {
         if (!myUserId) return;
 
@@ -126,19 +149,14 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
             client = new Client({
                 webSocketFactory: () => new SockJS(wsUrl),
                 connectHeaders: { Authorization: `Bearer ${token}` },
-                debug: (str) => { /* console.log('[List Debug]', str) */ },
+                debug: (str) => { },
                 
                 onConnect: () => {
                     console.log('[ChatPage] ✅ 목록 갱신용 소켓 연결 성공');
                     
-                    // 내 User ID로 오는 알림 구독
-                    // 예: /sub/account/1
                     client?.subscribe(`/sub/account/${myUserId}`, (msg) => {
                         try {
-                            console.log('[ChatPage] 🔔 알림 수신:', msg.body);
                             const payload = JSON.parse(msg.body);
-
-                            // 채팅 알림인지 확인 (unreadCountIncrement가 있으면 채팅임)
                             if (payload.unreadCountIncrement !== undefined) {
                                 handleListUpdate(payload);
                             }
@@ -165,9 +183,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
         };
     }, [myUserId]);
 
-    // 목록 UI 갱신 로직 (handleListUpdate)
     const handleListUpdate = (updateData: any) => {
-        // 내 명함으로 온 알림인지 확인
         if (updateData.targetCardId && Number(updateData.targetCardId) !== myCardId) return;
 
         setRooms((prevRooms) => {
@@ -177,26 +193,20 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
             let updatedRoom: ChatRoom;
 
             if (roomIndex !== -1) {
-                // 기존 방이 있으면 가져와서 업데이트
                 updatedRoom = { ...newRooms[roomIndex] };
-                // 기존 위치에서 제거
                 newRooms.splice(roomIndex, 1);
             } else {
-                // 방이 없으면 새로고침 (혹은 새 객체 생성)
                 fetchRooms();
                 return prevRooms;
             }
 
-            // 내용 업데이트 및 맨 앞으로 이동
             updatedRoom.lastMessage = updateData.lastMessage;
             updatedRoom.unreadCount += (updateData.unreadCountIncrement || 0);
             
-            // 소켓 메시지에 있는 createdAt 사용 ('2026-02-04T23:15:30...')
             if (updateData.createdAt) {
                 updatedRoom.lastMessageTime = updateData.createdAt;
             }
 
-            // 맨 앞에 추가 (단순 최신순 정렬 효과)
             newRooms.unshift(updatedRoom);
             return newRooms;
         });
@@ -207,15 +217,31 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
         fetchRooms();
     };
 
+    // + 버튼 클릭 시 로직
+    const handlePlusPress = () => {
+        if (myCards.length > 1) {
+            setCardSelectorVisible(true);
+        } else {
+            setSenderCardId(myCardId);
+            setModalVisible(true);
+        }
+    };
+
+    // 명함 선택 완료 시 로직
+    const handleCardSelected = (cardId: number) => {
+        setSenderCardId(cardId);
+        setCardSelectorVisible(false);
+        setTimeout(() => setModalVisible(true), 300);
+    };
+
     const handleCreateChat = async (selectedIds: number[], names: string[]) => {
-        if (!myCardId) return;
+        if (!senderCardId) return;
 
         try {
             const roomName = names.join(', ');
+            console.log(`[ChatPage] 1. 방 생성 시도: ${roomName} (Sender: ${senderCardId})`);
 
-            console.log(`[ChatPage] 1. 방 생성 시도: ${roomName}`);
-
-            const newRoom = await chatApi.createRoom(roomName, myCardId);
+            const newRoom = await chatApi.createRoom(roomName, senderCardId);
             
             if (!newRoom || !newRoom.roomId) {
                 throw new Error('방 생성 후 ID를 받지 못했습니다.');
@@ -224,13 +250,12 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
             console.log(`[ChatPage] 2. 방 생성 완료 (ID: ${newRoom.roomId}), 초대 시작...`);
 
             if (selectedIds.length > 0) {
-                await chatApi.inviteUsers(newRoom.roomId, myCardId, selectedIds);
+                await chatApi.inviteUsers(newRoom.roomId, senderCardId, selectedIds);
                 console.log('[ChatPage] 3. 유저 초대 완료');
             }
 
-            // 마무리
             setModalVisible(false);
-            fetchRooms(); // 목록 갱신
+            fetchRooms();
             
             onSelectRoom(newRoom.roomId, newRoom.name);
 
@@ -243,9 +268,6 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
         }
     };
     
-    // 시간 포맷함수 (ChatList용)
-    // ChatPage.tsx 내부 formatListTime 함수 (최종_리스트용.ts)
-
     const formatListTime = (dateStr: string | null) => {
         if (!dateStr) return '';
         try {
@@ -259,21 +281,18 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                             inputDate.getDate() === now.getDate();
 
             if (isToday) {
-                // ChatDetail.tsx와 동일한 옵션 사용
                 return new Intl.DateTimeFormat('ko-KR', {
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: true,
                 }).format(inputDate);
             } else {
-                // 날짜 포맷 (MM월 DD일)
                 return `${inputDate.getMonth() + 1}월 ${inputDate.getDate()}일`;
             }
         } catch (e) {
             return '';
         }
     };
-
 
     const filteredRooms = rooms.filter((room) => room.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
@@ -304,11 +323,6 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                 renderItem={({ item }) => (
                     <Swipeable
                         renderRightActions={(progress, dragX) => {
-                            const scale = dragX.interpolate({
-                                inputRange: [-100, 0],
-                                outputRange: [1, 0],
-                                extrapolate: 'clamp',
-                            });
                             return (
                                 <TouchableOpacity
                                     style={{
@@ -356,7 +370,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                         </TouchableOpacity>
                     </Swipeable>
                 )}
-                contentContainerStyle={{ paddingBottom: 100 }} // 하단 짤림 방지 (FAB 및 탭바 공간 확보)
+                contentContainerStyle={{ paddingBottom: 100 }}
                 style={styles.chatList}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
                 ListEmptyComponent={
@@ -367,21 +381,28 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                 }
             />
 
-
-            {/* 채팅방 생성 플로팅 버튼 (왼쪽 하단) */}
+            {/* 채팅방 생성 플로팅 버튼 */}
             <TouchableOpacity
                 style={styles.floatingButton}
-                onPress={() => setModalVisible(true)}
+                onPress={handlePlusPress}
             >
                 <Feather name="plus" size={32} color="#FFFFFF" />
             </TouchableOpacity>
+
+            {/* 내 명함 선택 모달 */}
+            <CardSelectorModal
+                visible={cardSelectorVisible}
+                onClose={() => setCardSelectorVisible(false)}
+                myCards={myCards}
+                onSelect={handleCardSelected}
+            />
 
             {/* 유저 선택 모달 */}
             <UserSelectorModal
                 visible={modalVisible}
                 onClose={() => setModalVisible(false)}
                 onCreate={handleCreateChat}
-                myCardId={myCardId}
+                myCardId={senderCardId}
             />
 
             {/* 나가기 확인 모달 */}
