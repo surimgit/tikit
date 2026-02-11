@@ -18,12 +18,12 @@ import { GlobalHeader } from '@/components/layout/GlobalHeader';
 import { SplashScreen } from '@/screens/auth/SplashScreen';
 
 // Hooks
-import { useAuth } from '@/hooks/legacy/useAuth';
-import { useMyCards } from '@/hooks/legacy/useMyCards';
-import { useMyPasses } from './hooks/legacy/usePass';
-import { useWalletCards } from '@/hooks/legacy/useWalletCards';
-import { useLoginHandler } from '@/hooks/legacy/useLoginHandler';
-import { useLogoutHandler } from '@/hooks/legacy/useLogoutHandler';
+import { useAuth } from '@/hooks/useAuth';
+import { useMyCards } from '@/hooks/useMyCards';
+import { useMyPasses } from './hooks/usePass';
+import { useWalletCards } from '@/hooks/useWalletCards';
+import { useLoginHandler } from '@/hooks/useLoginHandler';
+import { useLogoutHandler } from '@/hooks/useLogoutHandler';
 import { initializeKakaoSDK } from '@react-native-kakao/core';
 import { appStyles } from '@/styles/components/app.styles';
 
