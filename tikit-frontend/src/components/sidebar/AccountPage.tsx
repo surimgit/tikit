@@ -19,6 +19,9 @@ import { toastConfig } from '@/config/toastConfig';
 import { UserInfo } from '@/hooks/legacy/useAuth';
 import { updateMyInfo } from '@/services/user';
 import { isSuccess } from '@/utils/http';
+import * as ImagePicker from 'expo-image-picker';
+import { chatApi } from '@/api/chatApi';
+import { Image } from 'react-native';
 interface AccountPageProps {
   onBack: () => void;
   userInfo?: UserInfo | null;
@@ -29,6 +32,8 @@ interface AccountPageProps {
 export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }: AccountPageProps) {
   const [name, setName] = useState(userInfo?.nickname || '홍길동');
   const [email] = useState('user@email.com');
+  const [profileImage, setProfileImage] = useState<string | null>(userInfo?.profileImageUrl || null);
+  const [isUploading, setIsUploading] = useState(false);
   const isKakaoUser = (userInfo?.provider || '').toLowerCase() === 'kakao';
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -37,7 +42,32 @@ export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }:
 
   useEffect(() => {
     setName(userInfo?.nickname || '홍길동');
-  }, [userInfo?.nickname]);
+    setProfileImage(userInfo?.profileImageUrl || null);
+  }, [userInfo?.nickname, userInfo?.profileImageUrl]);
+
+  const pickImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    if (permissionResult.granted === false) {
+      Toast.show({
+        type: 'error',
+        text1: '권한 거부',
+        text2: '이미지 접근 권한이 필요합니다.',
+      });
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setProfileImage(result.assets[0].uri);
+    }
+  };
 
   const handleSaveProfile = async () => {
     if (!accessToken) {
@@ -59,25 +89,52 @@ export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }:
       return;
     }
 
-    const response = await updateMyInfo(accessToken, { name: trimmed });
-    if (isSuccess(response)) {
-      const next: UserInfo = {
-        ...(userInfo || {}),
-        name: response.data.name,
-        nickname: response.data.name,
-      };
-      onProfileUpdated?.(next);
-      Toast.show({
-        type: 'success',
-        text1: '저장 완료',
-        text2: '프로필 정보가 저장되었습니다.',
-      });
-    } else {
-      Toast.show({
-        type: 'error',
-        text1: '저장 실패',
-        text2: response.message || '프로필 저장 중 문제가 발생했습니다.',
-      });
+    try {
+        setIsUploading(true);
+        let finalImageUrl = profileImage;
+
+        // 이미지가 변경되었고, 로컬 파일인 경우 업로드 수행
+        if (profileImage && (profileImage.startsWith('file://') || profileImage.startsWith('content://'))) {
+             console.log('[AccountPage] 이미지 업로드 시작...');
+             const uploadResult = await chatApi.uploadImage({ uri: profileImage });
+             
+             if (uploadResult && uploadResult.url) {
+                 finalImageUrl = uploadResult.url;
+             } else {
+                 throw new Error('이미지 업로드 실패');
+             }
+        }
+
+        const response = await updateMyInfo(accessToken, { 
+            name: trimmed,
+            profileImageUrl: finalImageUrl || undefined
+        });
+
+        if (isSuccess(response)) {
+          const next: UserInfo = {
+            ...(userInfo || {}),
+            name: response.data.name,
+            nickname: response.data.name,
+            profileImageUrl: response.data.profileImageUrl,
+          };
+          onProfileUpdated?.(next);
+          Toast.show({
+            type: 'success',
+            text1: '저장 완료',
+            text2: '프로필 정보가 저장되었습니다.',
+          });
+        } else {
+            throw new Error(response.message || '저장 실패');
+        }
+    } catch (error: any) {
+        console.error('Profile save error:', error);
+        Toast.show({
+            type: 'error',
+            text1: '저장 실패',
+            text2: error.message || '프로필 저장 중 문제가 발생했습니다.',
+        });
+    } finally {
+        setIsUploading(false);
     }
   };
 
@@ -161,13 +218,17 @@ export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }:
           {/* Profile Photo Section */}
           <View style={styles.profileSection}>
             <View style={styles.profileImageContainer}>
-              <LinearGradient
-                colors={['#7C3AED', '#8B5CF6']} // Violet-600 to Purple-500
-                style={styles.profileImage}
-              >
-                <Feather name="user" size={40} color="white" />
-              </LinearGradient>
-              <TouchableOpacity style={styles.cameraButton}>
+              {profileImage ? (
+                <Image source={{ uri: profileImage }} style={{ width: 80, height: 80, borderRadius: 40 }} />
+              ) : (
+                <LinearGradient
+                    colors={['#7C3AED', '#8B5CF6']}
+                    style={styles.profileImage}
+                >
+                    <Feather name="user" size={40} color="white" />
+                </LinearGradient>
+              )}
+              <TouchableOpacity style={styles.cameraButton} onPress={pickImage}>
                 <Feather name="camera" size={16} color="white" />
               </TouchableOpacity>
             </View>
@@ -209,7 +270,7 @@ export function AccountPage({ onBack, userInfo, accessToken, onProfileUpdated }:
                 end={{ x: 1, y: 0 }}
                 style={styles.saveButton}
               >
-                <Text style={styles.saveButtonText}>저장</Text>
+                <Text style={styles.saveButtonText}>{isUploading ? '저장 중...' : '저장'}</Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>

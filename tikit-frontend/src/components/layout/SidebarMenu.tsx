@@ -10,6 +10,7 @@ import {
   SafeAreaView,
   Platform,
   Alert,
+  Image,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,6 +27,7 @@ interface SidebarMenuProps {
   onLogout?: () => void;
   userName?: string;
   userEmail?: string;
+  profileImageUrl?: string;
 }
 
 export function SidebarMenu({
@@ -39,6 +41,7 @@ export function SidebarMenu({
   onLogout,
   userName = '사용자',
   userEmail = '',
+  profileImageUrl,
 }: SidebarMenuProps) {
   const slideAnim = useRef(new Animated.Value(-SIDEBAR_WIDTH)).current; // 시작 위치 (화면 왼쪽 밖)
   const fadeAnim = useRef(new Animated.Value(0)).current; // 배경 어두워짐 효과
@@ -121,7 +124,11 @@ export function SidebarMenu({
               <View style={styles.profileSection}>
                 <View style={styles.profileRow}>
                   <View style={styles.avatarContainer}>
-                    <Feather name="user" size={32} color="#fff" />
+                    {profileImageUrl ? (
+                        <Image source={{ uri: profileImageUrl }} style={{ width: 64, height: 64, borderRadius: 32 }} />
+                    ) : (
+                        <Feather name="user" size={32} color="#fff" />
+                    )}
                     <View style={styles.statusDot} />
                   </View>
                   <View style={styles.userInfo}>

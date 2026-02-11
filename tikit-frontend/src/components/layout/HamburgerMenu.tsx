@@ -1,6 +1,6 @@
 import React from 'react';
 // Force HMR update 2
-import { View, TouchableOpacity, Text, ScrollView, Dimensions } from 'react-native';
+import { View, TouchableOpacity, Text, ScrollView, Dimensions, Image } from 'react-native';
 import { appStyles } from '@/styles/components/app.styles';
 import { UserInfo } from '@/hooks/legacy/useAuth';
 import { Ionicons } from '@expo/vector-icons';
@@ -57,7 +57,13 @@ export default function HamburgerMenu({
         <View style={styles.profileSection}>
           <View style={styles.profileLeft}>
             <View style={styles.avatarContainer}>
-              <Ionicons name="person" size={32} color="#FFFFFF" />
+              {userInfo?.profileImageUrl ? (
+                <Image source={{ uri: userInfo.profileImageUrl }} style={{ width: 64, height: 64, borderRadius: 32 }} />
+              ) : (
+                <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#374151', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="person" size={32} color="#FFFFFF" />
+                </View>
+              )}
               <View style={styles.onlineIndicator} />
             </View>
             <View style={styles.profileInfo}>

@@ -47,6 +47,7 @@ public class MeService {
                 user.getMainCardId(),
                 user.getDeviceUuid(),
                 user.isAdmin(),
+                user.getProfileImageUrl(),
                 Instant.now().toString()
         );
     }
@@ -89,10 +90,16 @@ public class MeService {
             user.changeDeviceUuid(deviceUuid);
         }
 
+        if (req.profileImageUrl() != null) {
+            String profileImageUrl = req.profileImageUrl().trim();
+            user.changeProfileImageUrl(profileImageUrl);
+        }
+
         return new UserMePatchResponse(
                 user.getUserId(),
                 user.getName(),
                 user.getPhoneNumber(),
+                user.getProfileImageUrl(),
                 Instant.now().toString()
         );
 
