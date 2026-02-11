@@ -41,12 +41,12 @@
       [
         "@react-native-kakao/core",
         {
-          "nativeAppKey": "40e324718f1442e99f2637b1388645ae",
+          "nativeAppKey": "YOUR_KAKAO_SDK_KEY",
           "ios": {
-            "appKey": "40e324718f1442e99f2637b1388645ae"
+            "appKey": "YOUR_KAKAO_SDK_KEY"
           },
           "android": {
-            "nativeAppKey": "40e324718f1442e99f2637b1388645ae"
+            "nativeAppKey": "YOUR_KAKAO_SDK_KEY"
           }
         }
       ],

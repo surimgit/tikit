@@ -6,11 +6,13 @@ import { issueAdminPass } from '@/services/adminpass';
 import { isSuccess } from '@/utils/http';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+
 interface IssuePassModalProps {
     visible: boolean;
     onClose: () => void;
     targetUserName: string;
-    targetUserId?: number; // 없을 수 있음 (데모용 수동 입력)
+    targetUserId?: number;
     targetCardId: number;
     accessToken: string;
 }
