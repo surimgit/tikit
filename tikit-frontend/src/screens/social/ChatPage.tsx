@@ -215,9 +215,8 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const formatListTime = (dateStr: string | null) => {
         if (!dateStr) return '';
         try {
-            const targetDateStr = dateStr.endsWith('Z') ? dateStr : dateStr + 'Z';
-
-            const inputDate = new Date(targetDateStr);
+            const inputDate = new Date(dateStr);
+            
             if (isNaN(inputDate.getTime())) return '';
 
             const now = new Date();
