@@ -25,6 +25,7 @@ export interface WalletTrashListResponse {
 	occurredAt: string;
 }
 
+
 // 명함첩 동기화 응답
 // ApiResponse<WalletSyncResponse>의 data 필드
 export interface WalletSyncResponse {

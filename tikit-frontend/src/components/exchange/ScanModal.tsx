@@ -123,53 +123,6 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
       if (!photo) return;
       
       let finalUri = photo.uri;
-
-      // --- Crop Process (Safe) ---
-      // try {
-      //   const originW = photo.width;
-      //   const originH = photo.height;
-        
-      //   console.log(`[ScanModal] Original Size: ${originW}x${originH}`);
-
-      //   if (originW > 0 && originH > 0) {
-      //       // 사용자가 맞추는 가이드라인은 가로가 길고 세로가 짧은 직사각형 (10:6 비율)
-      //       // 화면상 UI 비율에 맞춰 크롭 영역 계산
-      //       const minDimension = Math.min(originW, originH);
-      //       const cropWidth = minDimension * 0.8;
-      //       const cropHeight = cropWidth * 0.6; // 명함 비율 10:6
-
-      //       // 시작 좌표 계산 (음수 방지 및 정수 변환)
-      //       // 중앙 정렬
-      //       let cropX = Math.max(0, (originW - cropWidth) / 2);
-      //       let cropY = Math.max(0, (originH - cropHeight) / 2);
-
-      //       // 범위 초과 방지 (이미지 크기를 넘지 않도록)
-      //       if (cropX + cropWidth > originW) cropX = originW - cropWidth;
-      //       if (cropY + cropHeight > originH) cropY = originH - cropHeight;
-            
-      //       console.log(`[ScanModal] Crop Rect: x=${cropX}, y=${cropY}, w=${cropWidth}, h=${cropHeight}`);
-
-      //       const manipResult = await manipulateAsync(
-      //           photo.uri,
-      //           [{
-      //               crop: {
-      //                   originX: cropX,
-      //                   originY: cropY,
-      //                   width: cropWidth,
-      //                   height: cropHeight,
-      //               }
-      //           }],
-      //           { compress: 0.8, format: SaveFormat.JPEG }
-      //       );
-      //       finalUri = manipResult.uri;
-      //       console.log('[ScanModal] Crop Success');
-      //   }
-      // } catch (cropError) {
-      //     console.error('[ScanModal] Crop Failed, using original image:', cropError);
-      //     // 크롭 실패 시 원본 사용 (앱 종료 방지)
-      //     finalUri = photo.uri; 
-      // }
-
       setCapturedImageUri(finalUri);
       setScanning(true);
       setStatus('IN_PROGRESS');

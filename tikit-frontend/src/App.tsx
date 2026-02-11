@@ -9,7 +9,6 @@ import { appReducer, initialState } from '@/app/state/app.reducer';
 import { useAppHandlers } from '@/app/useAppHandlers';
 import { useNotificationFlow } from '@/app/useNotificationFlow';
 
-
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
 import { AppModals } from '@/app/AppModals';
@@ -29,7 +28,7 @@ import { initializeKakaoSDK } from '@react-native-kakao/core';
 import { appStyles } from '@/styles/components/app.styles';
 
 // Initialize Kakao SDK
-initializeKakaoSDK('40e324718f1442e99f2637b1388645ae');
+initializeKakaoSDK('YOUR_KAKAO_SDK_KEY');
 
 // test
 import { NativeModules, Platform } from "react-native";
@@ -38,7 +37,6 @@ import { NativeModules, Platform } from "react-native";
 const styles = appStyles;
 import { toastConfig } from '@/config/toastConfig';
 import Toast from 'react-native-toast-message';
-
 
 
 export default function App() {
@@ -197,21 +195,11 @@ export default function App() {
   useLogoutHandler({ isLoggedIn, state, dispatch });
   
   const Hce = NativeModules.HceModule;
-  // App 시작 (로드 완료 시) - useLoginHandler에서 처리하므로 자동 시작 제거
-  // useEffect(() => {
-    //     if (!state.screen.hasStarted) {
-      //         dispatch({ type: 'START_APP' });
-      //     }
-      // }, []);
-      
       // 로그인 시 출입증 목록 로드
       useEffect(() => {
         if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
         loadMyPasses(accessToken, userInfo.userId);
       }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
-      
-
-
 
       // 스플래시 화면 표시
       if (showSplash) {

@@ -95,7 +95,26 @@ export interface MyCardCreateResponse {
 export interface CardHistoryResponse {
 	historyId: number;
 	fieldName: string;
-	oldValue: string;
-	newValue: string;
+	oldValue: string | null;
+	newValue: string | null;
 	createdAt: string;
+}
+
+
+// ============================================
+// 명함 히스토리 API Response 타입들
+// (모두 ApiResponse<T>의 data 필드 타입)
+// ============================================
+export interface ExchangeHistoryItem {
+  relationId: number;
+  name: string;
+  position?: string;
+  company?: string;
+  profileImageUrl?: string;
+  date: string;
+  location?: string;
+}
+
+export interface WalletExchangeHistoryResponse {
+  history: ExchangeHistoryItem[];
 }
