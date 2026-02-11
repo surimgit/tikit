@@ -31,6 +31,7 @@ public class UserMapper {
                 user.getMainCardId(),
                 user.getDeviceUuid(),
                 user.isAdmin(),
+                user.getProfileImageUrl(),
                 nowUtc()
         );
     }
@@ -43,6 +44,7 @@ public class UserMapper {
                 user.getUserId(),
                 user.getName(),
                 user.getPhoneNumber(),
+                user.getProfileImageUrl(),
                 nowUtc()
         );
     }

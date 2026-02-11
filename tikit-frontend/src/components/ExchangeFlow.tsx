@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { UserInfo } from '@/hooks/legacy/useAuth';
 
 // 스타일 및 UI 컴포넌트 임포트
 import { appStyles } from '@/styles/components/app.styles';
@@ -51,6 +52,7 @@ interface Props {
   setCurrentView: (view: ViewType) => void;
   onSelectMyCard: (index: number) => void;
   myUserId?: number;
+  userInfo?: UserInfo | null;
   accessToken?: string;
   onLogout?: () => Promise<boolean>;
   onRefreshMyCards?: () => void;
@@ -72,6 +74,7 @@ export default function ExchangeFlow({
   setCurrentView,
   onSelectMyCard,
   myUserId,
+  userInfo,
   accessToken,
   onLogout,
   onRefreshMyCards,
@@ -458,8 +461,9 @@ export default function ExchangeFlow({
         onGuideClick={() => setCurrentView('guide')}
         onSettingsClick={() => setCurrentView('settings')}
         onLogout={onLogout || (async () => false)}
-        userName={myCards[activeMyCardIndex]?.nickname || '사용자'}
-        userEmail={myCards[activeMyCardIndex]?.cardEmail || ''}
+        userName={userInfo?.nickname || userInfo?.name || '사용자'}
+        userEmail={userInfo?.email || ''}
+        profileImageUrl={userInfo?.profileImageUrl}
       />
 
       {exchangeSession.status === 'ready' && nfcMode === 'hce' && (

@@ -16,6 +16,9 @@ public record UserMePatchResponse(
         @Schema(description = "휴대폰 번호", example = "01099998888")
         String phoneNumber,
 
+        @Schema(description = "프로필 이미지 URL", example = "https://...")
+        String profileImageUrl,
+
         @Schema(description = "응답 발생 시각(UTC)", example = "2026-01-15T01:20:00Z", requiredMode =
                 Schema.RequiredMode.REQUIRED)
         String occurredAt
