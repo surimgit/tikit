@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { AppState } from './state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
@@ -9,7 +9,7 @@ import { MainLandingPage } from '@/pages/landing/MainLandingPage';
 import { SignupPage } from '@/pages/auth/SignupPage';
 import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
-import { BiometricTest } from '@/screens/profile/BiometricTest';
+import { BiometricTest } from '@/screens/profile/Biometric';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
 
 

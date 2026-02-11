@@ -83,10 +83,6 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         screen: {
           ...state.screen,
-          // payload에 editingIndex가 있으면 설정
-          // editingMyCardIndex: action.payload?.editingIndex ?? state.screen.editingMyCardIndex,
-
-          // 아래는 gpt코드 - 윤성
           // payload에 editingIndex가 있으면 설정, 새 명함 만들기면 초기화
           editingMyCardIndex:
             action.payload?.editingIndex ??
