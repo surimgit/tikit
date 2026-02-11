@@ -36,6 +36,9 @@ public record UserMeResponse(
         @Schema(description = "관리자 여부", example = "false", requiredMode = Schema.RequiredMode.REQUIRED)
         boolean isAdmin,
 
+        @Schema(description = "프로필 이미지 URL", example = "https://...")
+        String profileImageUrl,
+
         @Schema(description = "응답 발생 시각(UTC)", example = "2026-01-15T01:20:00Z", requiredMode =
                 Schema.RequiredMode.REQUIRED)
         String occurredAt
