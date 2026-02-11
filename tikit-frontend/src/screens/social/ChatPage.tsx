@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, FlatList } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, FlatList, Image } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
@@ -21,6 +21,7 @@ interface ChatRoom {
     unreadCount: number;
     lastMessage: string | null;
     lastMessageTime: string | null;
+    profileImageUrl?: string | null; // 프로필 이미지 추가
 }
 
 interface ChatPageProps {
@@ -110,6 +111,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                     unreadCount: r.unreadCount || 0,
                     lastMessage: r.lastMessage || '',
                     lastMessageTime: r.lastMessageTime || r.lastMessageCreatedAt || r.createdAt || r.updatedAt || r.sentAt || null, 
+                    profileImageUrl: r.profileImageUrl || null, // 이미지 매핑
                 }))
                 : [];
             
@@ -348,7 +350,18 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                             activeOpacity={0.7}
                         >
                             <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
+                                {item.profileImageUrl ? (
+                                    <View style={{ width: 56, height: 56, borderRadius: 28, overflow: 'hidden' }}>
+                                        {/* @ts-ignore */}
+                                        <Image 
+                                            source={{ uri: item.profileImageUrl }} 
+                                            style={{ width: '100%', height: '100%' }}
+                                            resizeMode="cover"
+                                        />
+                                    </View>
+                                ) : (
+                                    <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
+                                )}
                                 {item.unreadCount > 0 && (
                                     <View style={styles.unreadBadge}>
                                         <Text style={styles.unreadText}>{item.unreadCount}</Text>
