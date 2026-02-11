@@ -1,11 +1,13 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl, Alert, FlatList } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { chatPageStyles as styles } from '@/styles/screens/chat/chatPage.styles';
 import { chatApi } from '@/api/chatApi';
 import { UserSelectorModal } from '@/components/chat/UserSelectorModal';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { API_BASE_URL } from '@/config/api';
 import { getAccessToken } from '@/auth/tokenStorage';
 import Toast from 'react-native-toast-message';
@@ -32,7 +34,39 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
+    const [leaveModalVisible, setLeaveModalVisible] = useState(false);
+    const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
     const stompClient = useRef<Client | null>(null);
+
+    const handleLeaveConfirm = async () => {
+        if (!selectedRoomId || !myCardId) return;
+
+        try {
+            await chatApi.leaveRoom(selectedRoomId, myCardId);
+            Toast.show({
+                type: 'success',
+                text1: '채팅방을 나갔습니다.',
+            });
+            // 목록에서 제거
+            setRooms(prev => prev.filter(r => r.roomId !== selectedRoomId));
+        } catch (err) {
+            console.error('방 나가기 실패:', err);
+            Toast.show({
+                type: 'error',
+                text1: '방 나가기 실패',
+                text2: '잠시 후 다시 시도해주세요.',
+            });
+        } finally {
+            setLeaveModalVisible(false);
+            setSelectedRoomId(null);
+        }
+    };
+
+    const handleLeavePress = (roomId: number) => {
+        if (!myCardId) return;
+        setSelectedRoomId(roomId);
+        setLeaveModalVisible(true);
+    };
 
     const fetchRooms = useCallback(async () => {
         if (!myCardId) {
@@ -264,47 +298,74 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                 />
             </View>
 
-            <ScrollView
-                style={styles.chatList}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
-            >
-                {filteredRooms.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <Feather name="message-circle" size={48} color="#6B7280" />
-                        <Text style={styles.emptyText}>참여 중인 채팅방이 없습니다</Text>
-                    </View>
-                ) : (
-                    filteredRooms.map((room) => (
+            <FlatList
+                data={filteredRooms}
+                keyExtractor={(item) => item.roomId.toString()}
+                renderItem={({ item }) => (
+                    <Swipeable
+                        renderRightActions={(progress, dragX) => {
+                            const scale = dragX.interpolate({
+                                inputRange: [-100, 0],
+                                outputRange: [1, 0],
+                                extrapolate: 'clamp',
+                            });
+                            return (
+                                <TouchableOpacity
+                                    style={{
+                                        backgroundColor: '#EF4444',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        width: 80,
+                                        height: '100%',
+                                    }}
+                                    onPress={() => handleLeavePress(item.roomId)}
+                                >
+                                    <View style={{ alignItems: 'center' }}>
+                                            <Feather name="log-out" size={24} color="#FFFFFF" />
+                                            <Text style={{ color: '#FFFFFF', fontSize: 12, marginTop: 4, fontWeight: '600' }}>나가기</Text>
+                                    </View>
+                                </TouchableOpacity>
+                            );
+                        }}
+                    >
                         <TouchableOpacity
-                            key={room.roomId}
                             style={styles.chatRoom}
-                            onPress={() => onSelectRoom(room.roomId, room.name)}
+                            onPress={() => onSelectRoom(item.roomId, item.name)}
+                            activeOpacity={0.7}
                         >
                             <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>{room.name.charAt(0)}</Text>
-                                {room.unreadCount > 0 && (
+                                <Text style={styles.avatarText}>{item.name.charAt(0)}</Text>
+                                {item.unreadCount > 0 && (
                                     <View style={styles.unreadBadge}>
-                                        <Text style={styles.unreadText}>{room.unreadCount}</Text>
+                                        <Text style={styles.unreadText}>{item.unreadCount}</Text>
                                     </View>
                                 )}
                             </View>
 
                             <View style={styles.chatInfo}>
                                 <View style={styles.chatHeader}>
-                                    <Text style={styles.chatName}>{room.name}</Text>
-                                    {/* 시간 표시 추가 */}
+                                    <Text style={styles.chatName}>{item.name}</Text>
                                     <Text style={[styles.chatLastMessage, { fontSize: 11, color: '#9CA3AF' }]}>
-                                        {formatListTime(room.lastMessageTime)}
+                                        {formatListTime(item.lastMessageTime)}
                                     </Text>
                                 </View>
                                 <Text style={styles.chatLastMessage} numberOfLines={1}>
-                                    {room.lastMessage || '(대화 없음)'}
+                                    {item.lastMessage || '(대화 없음)'}
                                 </Text>
                             </View>
                         </TouchableOpacity>
-                    ))
+                    </Swipeable>
                 )}
-            </ScrollView>
+                contentContainerStyle={{ paddingBottom: 100 }} // 하단 짤림 방지 (FAB 및 탭바 공간 확보)
+                style={styles.chatList}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
+                ListEmptyComponent={
+                    <View style={styles.emptyContainer}>
+                        <Feather name="message-circle" size={48} color="#6B7280" />
+                        <Text style={styles.emptyText}>참여 중인 채팅방이 없습니다</Text>
+                    </View>
+                }
+            />
 
 
             {/* 채팅방 생성 플로팅 버튼 (왼쪽 하단) */}
@@ -321,6 +382,17 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                 onClose={() => setModalVisible(false)}
                 onCreate={handleCreateChat}
                 myCardId={myCardId}
+            />
+
+            {/* 나가기 확인 모달 */}
+            <ConfirmationModal
+                visible={leaveModalVisible}
+                onClose={() => setLeaveModalVisible(false)}
+                onConfirm={handleLeaveConfirm}
+                title="채팅방 나가기"
+                message="정말 이 채팅방을 나가시겠습니까? 대화 내용이 모두 사라집니다."
+                confirmText="나가기"
+                confirmButtonColor="#EF4444"
             />
         </View>
     );
