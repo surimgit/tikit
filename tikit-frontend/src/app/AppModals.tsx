@@ -1,27 +1,15 @@
-import React, { useEffect, Dispatch, SetStateAction } from 'react';
-import { View, Modal, StyleSheet } from 'react-native';
+import React from 'react';
+import { Modal } from 'react-native';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
-import { AppState } from './state/app.types';
-import { fetchMyCardDetail } from '@/services/mycard';
-import { isSuccess } from '@/utils/http';
 
 // 모달 컴포넌트들
 import { CreateCardModal } from '@/components/BusinessCard/CreateCardModal';
-// import { CreateCard } from '@/components/BusinessCard/CreateCard';
 import { CreateCardForm } from '@/components/BusinessCard/CreateCardForm';
-import { EditCardForm } from '@/components/BusinessCard/EditCardForm';
-import { NotificationCenter } from '@/screens/social/NotificationCenter';
-// import { MyCardDetail } from '@/components/MyCardDetail';
 import { MyCardDetail } from '@/screens/wallet/MyCardDetail';
-// import { SharedWithList } from '@/components/SharedWithList';
-import { CardTimeline } from '@/components/BusinessCard/CardTimeline';
-// import { NFCExchangeModal } from '@/screens/exchange/NFCExchangeModal';
 import { NFCScreen } from '@/screens/exchange/NFCScreen';
-// import { ScanModal } from '@/components/ScanModal';
 import { ScanModal } from '@/components/exchange/ScanModal';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
-// import { MyInfoScreen } from '@/screens/MyInfoScreen';
 import { MyInfoScreen } from '@/screens/profile/MyInfoScreen';
 import { SharedCardList } from '@/screens/wallet/SharedCardList';
 import { TimelinePage } from '@/screens/wallet/TimelinePage';
@@ -76,87 +64,6 @@ export function AppModals({
   onRefreshMyInfo,
   onDeleteMyCard,
   onProfileUpdated,
-  // }) => {
-  //   const { screen, modal } = state;
-
-  //   // 명함 상세 정보를 로드 (필요시 API에서)
-  //   useEffect(() => {
-  //     const loadCardDetail = async () => {
-  //       try {
-  //         if (!['MYCARD_DETAIL', 'EDIT_FORM'].includes(modal.type)) return;
-  //         if (!screen.selectedMyCard) return;
-
-  //         const card = screen.selectedMyCard.card;
-  //         const cardIndex = screen.selectedMyCard.index;
-
-  //         // 현재 데이터가 기본 필드를 가지고 있으면 사용
-  //         if (card && (card.nickname || card.cardId)) {
-  //           return; // 데이터가 충분하면 더 이상 로드 안 함
-  //         }
-
-  //         // 데이터가 비어있으면 myCards에서 다시 꺼내기
-  //         if (cardIndex !== undefined && myCards[cardIndex]) {
-  //           dispatch({ 
-  //             type: 'SELECT_MY_CARD', 
-  //             card: myCards[cardIndex], 
-  //             index: cardIndex 
-  //           });
-  //           return;
-  //         }
-
-  //         // 그것도 없으면 cardId로 API 호출
-  //         const cardId = card?.cardId;
-  //         if (cardId && accessToken) {
-  //           const result = await fetchMyCardDetail(accessToken, cardId);
-  //           if (isSuccess(result)) {
-  //             dispatch({ 
-  //               type: 'SELECT_MY_CARD', 
-  //               card: result.data, 
-  //               index: cardIndex 
-  //             });
-  //           } else {
-  //             console.warn('명함 상세 조회 실패:', result.errors);
-  //           }
-  //         }
-  //       } catch (e) {
-  //         console.warn('명함 로드 오류:', e);
-  //       }
-  //     };
-  //     loadCardDetail();
-  //   }, [modal.type, accessToken, myCards]);
-
-  //   // Fetch history when opening timeline
-  //   const [timelineHistory, setTimelineHistory] = React.useState([] as any[]);
-  //   useEffect(() => {
-  //     const loadHistory = async () => {
-  //       if (modal.type !== 'TIMELINE') return;
-  //       const id = (screen.selectedMyCard?.card as any)?.cardId as number | undefined;
-  //       if (!id || !accessToken) {
-  //         setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
-  //         return;
-  //       }
-  //       // TODO: history API가 아직 services/mycard에 없음 - 필요시 추가
-  //       console.warn('변경 이력 조회 API 미구현 - 로컬 history 사용');
-  //       setTimelineHistory((screen.selectedMyCard?.card as any)?.history || []);
-  //     };
-  //     loadHistory();
-  //   }, [modal.type, accessToken, screen.selectedMyCard?.card]);
-
-  //   return (
-  //     <>
-  //       {/* ============================================ */}
-  //       {/* 1. 단일 스캔 모달 (AppModals에서만 관리) */}
-  //       {/* ============================================ */}
-  //       <Modal visible={modal.type === 'SCANNER'} animationType="slide" transparent={false}>
-  //         {modal.type === 'SCANNER' && modal.payload?.purpose && (
-  //           <ScanModal
-  //             purpose={modal.payload.purpose}
-  //             accessToken={accessToken}
-  //             onScanComplete={(card) => {
-  //               const purpose = modal.payload?.purpose;
-  //               onScanComplete(card, purpose === 'ADD_CARD' ? 'add_card' : undefined);
-  //             }}
-  //             onClose={() => dispatch({ type: 'CLOSE_SCAN_MODAL' })}
   onCompleteNFCExchange,
 }: AppModalsProps) {
 

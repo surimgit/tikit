@@ -7,6 +7,9 @@ import type {
     MyCardCreateRequest,
     MyCardPatchResponse,
     MyCardCreateResponse,
+    ExchangeHistoryItem,
+    WalletExchangeHistoryResponse,
+    CardHistoryResponse
  } from "@/types/mycard";
 
 
@@ -58,4 +61,20 @@ export const setMyCardAsMain = (accessToken: string, mainCardId: number) =>
     method: "PUT",
     accessToken,
     body: { mainCardId },
+  });
+
+
+// 명함 수정 내역 응답
+export const fetchCardHistory = (accessToken: string, cardId: number) =>
+  apiFetch<CardHistoryResponse[]>(`/api/v1/my-cards/${cardId}/history`, {
+    method: "GET",
+    accessToken,
+  });
+
+
+// 교환한 명함 내역 조회
+export const fetchExchangeHistory = (accessToken: string) =>
+  apiFetch<WalletExchangeHistoryResponse>(`/api/v1/my-cards/exchange-history`, {
+    method: "GET",
+    accessToken,
   });
