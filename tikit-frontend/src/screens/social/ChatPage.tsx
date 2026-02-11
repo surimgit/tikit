@@ -62,6 +62,12 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
         }
     };
 
+    const handleLeavePress = (roomId: number) => {
+        if (!myCardId) return;
+        setSelectedRoomId(roomId);
+        setLeaveModalVisible(true);
+    };
+
     const fetchRooms = useCallback(async () => {
         if (!myCardId) {
             setLoading(false);
@@ -312,11 +318,7 @@ export function ChatPage({ myCardId, myUserId, onSelectRoom }: ChatPageProps) {
                                         width: 80,
                                         height: '100%',
                                     }}
-                                    onPress={() => {
-                                        if (!myCardId) return;
-                                        setSelectedRoomId(item.roomId);
-                                        setLeaveModalVisible(true);
-                                    }}
+                                    onPress={() => handleLeavePress(item.roomId)}
                                 >
                                     <View style={{ alignItems: 'center' }}>
                                             <Feather name="log-out" size={24} color="#FFFFFF" />

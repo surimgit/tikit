@@ -371,7 +371,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
             <FlatList
                 ref={scrollRef}
                 data={messages}
-                keyExtractor={(item, index) => `${item.messageId}_${index}`}
+                keyExtractor={(item) => item.messageId.toString()}
                 renderItem={({ item: msg, index }) => {
                     const isSameSender = index > 0 
                         && messages[index - 1].senderName === msg.senderName 
