@@ -46,7 +46,7 @@ class MainApplication : Application(), ReactApplication {
     Log.d("TIKIT_DEBUG", "➡️ MainApplication onCreate 진입")
     
     // 카카오 SDK 초기화
-    KakaoSdk.init(this, "40e324718f1442e99f2637b1388645ae")
+    KakaoSdk.init(this, "YOUR_KAKAO_SDK_KEY")
 
     SoLoader.init(this, false)
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {

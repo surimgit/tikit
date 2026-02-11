@@ -13,13 +13,7 @@ import { BiometricTest } from '@/screens/profile/BiometricTest';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
 
 
-import { MyCardsCollection } from '@/screens/MyCardsCollection';
 import { MyCardsPage } from '@/pages/cards/MyCardsPage';
-import { ChatRoomScreen } from '@/screens/ChatRoomScreen';
-
-import { MyInfoScreen } from '@/screens/profile/MyInfoScreen';
-import { FindIdScreen } from '@/screens/auth/FindIdScreen';
-
 import { ContactsList } from '@/screens/home/ContactsList';
 import ExchangeFlow from '@/components/ExchangeFlow';
 import MapView from '@/screens/map/MapView';

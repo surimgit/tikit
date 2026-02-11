@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Toast from 'react-native-toast-message';
 import { login as kakaoLogin, logout as kakaoLogout } from '@react-native-kakao/user';
 import { login as normalLoginApi, logout as logoutApi, exchangeKakaoToken } from '@/services/auth';
@@ -81,7 +81,7 @@ export const useAuth = () => {
         return mapped;
     };
 
-    const registerFCMToken = async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceUuid: string) => {
+    const registerFCMToken = useCallback(async (fcmToken: string, platform: 'ANDROID' | 'IOS', deviceUuid: string) => {
         if (!accessToken) {
             console.warn('액세스 토큰이 없어 FCM 토큰을 등록할 수 없습니다.');
             Toast.show({
@@ -104,7 +104,7 @@ export const useAuth = () => {
         } catch (error: any) {
             console.error('FCM 토큰 등록 실패:', error);
         }
-    };
+    }, [accessToken]);
 
     const expireExistingSession = async () => {
         if (!accessToken) return;
