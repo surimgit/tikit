@@ -2,20 +2,20 @@ import React from 'react';
 import { AppState } from './state/app.types';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 
 // 화면 컴포넌트들
-import { MainLandingPage } from '@/pages/landing/MainLandingPage';
-import { SignupPage } from '@/pages/auth/SignupPage';
+import { MainLandingPage } from '@/screens/landing/MainLandingPage';
+import { SignupPage } from '@/screens/auth/SignupPage';
 import { CardDetail } from '@/screens/wallet/CardDetail';
 import { NFCExchangeInitiation } from '@/screens/exchange/NFCExchangeInitiation';
 import { BiometricTest } from '@/screens/profile/Biometric';
 import { NotificationFeed } from '@/screens/social/NotificationFeed';
 
 
-import { MyCardsPage } from '@/pages/cards/MyCardsPage';
+import { MyCardsPage } from '@/screens/cards/MyCardsPage';
 import { ContactsList } from '@/screens/home/ContactsList';
-import ExchangeFlow from '@/components/ExchangeFlow';
+import ExchangeFlow from '@/screens/exchange/ExchangeFlow';
 import MapView from '@/screens/map/MapView';
 
 // 아래는 검증 필요
