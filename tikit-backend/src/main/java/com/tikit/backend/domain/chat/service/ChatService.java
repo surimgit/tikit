@@ -23,6 +23,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
+
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -174,7 +176,7 @@ public class ChatService {
     public void sendMessage(ChatMessageDto message) {
 
         if (message.getCreatedAt() == null) {
-            message.setCreatedAt(LocalDateTime.now().toString() + "Z");
+            message.setCreatedAt(LocalDateTime.now().toString());
         }
 
         // 방에 처음 글 쓰는 거면 토픽부터 생성
@@ -233,7 +235,7 @@ public class ChatService {
                     .roomId(message.getRoomId())
                     .targetCardId(targetCardId)
                     .lastMessage(message.getMessage())
-                    .createdAt(LocalDateTime.now().toString() + "Z")
+                    .createdAt(LocalDateTime.now().toString() )
                     .unreadCountIncrement(1)
                     .build();
 

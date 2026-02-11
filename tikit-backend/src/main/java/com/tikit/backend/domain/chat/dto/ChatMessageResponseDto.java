@@ -5,8 +5,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.time.format.DateTimeFormatter;
-
 @Getter
 @Builder
 @Schema(description = "채팅 메시지 응답 DTO")
@@ -37,7 +35,7 @@ public class ChatMessageResponseDto {
                 .message(entity.getMessage())
                 .type(entity.getType().name())
                 .createdAt(entity.getCreatedAt() != null
-                        ? entity.getCreatedAt().toString() + "Z" // ISO-8601 (UTC)
+                        ? entity.getCreatedAt().toString() // KST
                         : "")
                 .build();
     }
