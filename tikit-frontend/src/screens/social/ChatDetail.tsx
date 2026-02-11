@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
     View, Text, TextInput, ScrollView, TouchableOpacity, 
     KeyboardAvoidingView, Platform, ActivityIndicator, Image, 
-    Modal, StyleSheet, Dimensions, TouchableWithoutFeedback, Animated, Easing 
+    Modal, StyleSheet, Dimensions, TouchableWithoutFeedback, Animated, Easing, FlatList 
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Client } from '@stomp/stompjs';
@@ -50,7 +50,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
     const slideAnim = useRef(new Animated.Value(width)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
-    const scrollRef = useRef<ScrollView>(null);
+    const scrollRef = useRef<FlatList>(null);
     const stompClient = useRef<Client | null>(null);
 
     // 사이드 메뉴 열기
@@ -367,12 +367,12 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
             </View>
 
             {/* ... (Message List & Input) */}
-            <ScrollView
+            {/* ... (Message List & Input) */}
+            <FlatList
                 ref={scrollRef}
-                style={styles.messageList}
-                contentContainerStyle={styles.messageListContent}
-            >
-                {messages.map((msg, index) => {
+                data={messages}
+                keyExtractor={(item, index) => `${item.messageId}_${index}`}
+                renderItem={({ item: msg, index }) => {
                     const isSameSender = index > 0 
                         && messages[index - 1].senderName === msg.senderName 
                         && messages[index - 1].isMe === msg.isMe;
@@ -382,7 +382,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                     const showDateSeparator = index === 0 || currentDate !== prevDate;
                     
                     return (
-                        <View key={`${msg.messageId}_${index}`}>
+                        <View>
                             {showDateSeparator && (
                                 <View style={styles.dateSeparatorContainer}>
                                     <Text style={styles.dateSeparatorText}>
@@ -450,9 +450,12 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                             )}
                         </View>
                     );
-                })}
-                <View style={{ height: 10 }} />
-            </ScrollView>
+                }}
+                style={styles.messageList}
+                contentContainerStyle={[styles.messageListContent, { paddingBottom: 20 }]}
+                onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+                onLayout={() => scrollRef.current?.scrollToEnd({ animated: false })}
+            />
 
             {/* 입력창 */}
             <View style={styles.inputContainer}>
