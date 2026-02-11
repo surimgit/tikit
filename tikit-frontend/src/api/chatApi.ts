@@ -123,4 +123,12 @@ export const chatApi = {
         });
         return response.data;
     },
+
+    // 9. 채팅방 나가기
+    leaveRoom: async (roomId: number, myCardId: number) => {
+        const response = await chatClient.post(`chat/room/${roomId}/leave`, null, {
+            params: { myCardId },
+        });
+        return response.data;
+    },
 };
