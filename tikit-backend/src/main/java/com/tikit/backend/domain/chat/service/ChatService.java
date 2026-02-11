@@ -109,12 +109,23 @@ public class ChatService {
             }
             String lastContent = (lastMsg != null) ? lastMsg.getMessage() : "";
 
+            // 1:1 채팅방인 경우 상대방 프로필 이미지 설정
+            String profileImageUrl = null;
+            if (room.getParticipants().size() == 2) {
+                profileImageUrl = room.getParticipants().stream()
+                        .filter(p -> !p.getCard().getCardId().equals(myCardId)) // 나 아닌 사람
+                        .findFirst()
+                        .map(p -> p.getCard().getProfileImageUrl())
+                        .orElse(null);
+            }
+
             return ChatRoomListDto.builder()
                     .roomId(room.getId())
                     .name(room.getName())
                     .unreadCount(unreadCount)
                     .lastMessage(lastContent)
                     .lastMessageTime(lastMsg != null ? lastMsg.getCreatedAt() : null) // 시간 설정 추가
+                    .profileImageUrl(profileImageUrl) // 프로필 이미지 추가
                     .build();
         }).toList();
     }

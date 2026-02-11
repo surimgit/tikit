@@ -23,4 +23,7 @@ public class ChatRoomListDto {
 
     @Schema(description = "마지막 메시지 시간", example = "2026-01-29T12:00:00")
     private LocalDateTime lastMessageTime;
+
+    @Schema(description = "상대방 프로필 이미지 URL (1:1 채팅인 경우)", example = "https://example.com/image.jpg")
+    private String profileImageUrl;
 }
