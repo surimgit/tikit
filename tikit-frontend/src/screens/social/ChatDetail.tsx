@@ -26,6 +26,7 @@ interface Message {
     createdAt: string;
     type?: 'TEXT' | 'IMAGE' | 'SYSTEM';
     senderId?: number; // 참여자 목록 추출을 위해 추가
+    unreadCount?: number;
 }
 
 interface ChatDetailProps {

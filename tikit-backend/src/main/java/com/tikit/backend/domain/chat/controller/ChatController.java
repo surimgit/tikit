@@ -1,25 +1,13 @@
 package com.tikit.backend.domain.chat.controller;
 
 import com.tikit.backend.domain.chat.dto.ChatMessageDto;
+import com.tikit.backend.domain.chat.dto.ChatReadDto;
 import com.tikit.backend.domain.chat.service.ChatService;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Controller;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.messaging.handler.annotation.Header;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-
-import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Controller
@@ -46,4 +34,9 @@ public class ChatController {
 
     }
 
+    @MessageMapping("/chat/read")
+    public void read(@Payload ChatReadDto readDto) {
+        // 읽음 처리는 DB에 메시지로 쌓는 게 아니라, 사용자 상태만 업데이트함
+        chatService.markAsRead(readDto.getRoomId(), readDto.getSenderId(), readDto.getMessageId());
+    }
 }
