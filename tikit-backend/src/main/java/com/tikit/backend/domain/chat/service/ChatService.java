@@ -109,12 +109,23 @@ public class ChatService {
             }
             String lastContent = (lastMsg != null) ? lastMsg.getMessage() : "";
 
+            // 1:1 채팅방인 경우 상대방 프로필 이미지 설정
+            String profileImageUrl = null;
+            if (room.getParticipants().size() == 2) {
+                profileImageUrl = room.getParticipants().stream()
+                        .filter(p -> !p.getCard().getCardId().equals(myCardId)) // 나 아닌 사람
+                        .findFirst()
+                        .map(p -> p.getCard().getProfileImageUrl())
+                        .orElse(null);
+            }
+
             return ChatRoomListDto.builder()
                     .roomId(room.getId())
                     .name(room.getName())
                     .unreadCount(unreadCount)
                     .lastMessage(lastContent)
                     .lastMessageTime(lastMsg != null ? lastMsg.getCreatedAt() : null) // 시간 설정 추가
+                    .profileImageUrl(profileImageUrl) // 프로필 이미지 추가
                     .build();
         }).toList();
     }
@@ -183,6 +194,10 @@ public class ChatService {
         if (ChatMessageDto.MessageType.SYSTEM.equals(message.getType())) {
             enterChatRoom(message.getRoomId());
         }
+
+        // 안 읽은 사람 수 계산 (전체 인원 - 1)
+        int totalMembers = (int) chatParticipantRepository.countByChatRoom_Id(message.getRoomId());
+        message.setUnreadCount(totalMembers - 1);
 
         redisPublisher.publish(getTopic(message.getRoomId()), message);
     }
@@ -267,7 +282,6 @@ public class ChatService {
     // 6. 채팅 내역 조회 + 읽음 처리
     @Transactional
     public List<ChatMessageResponseDto> getChatHistory(Long roomId, Long myCardId, Long lastMessageId,int size) {
-
         // 1. 읽음 처리
         updateLastReadeMessageId(roomId, myCardId);
 
@@ -285,8 +299,19 @@ public class ChatService {
         List<ChatMessage> result = new ArrayList<>(entities);
         Collections.reverse(result);
 
+        List<ChatParticipant> members = chatParticipantRepository.findByChatRoomId(roomId);
+        int totalMembers = members.size();
+
         return result.stream()
-                .map(ChatMessageResponseDto::from)
+                .map(msg -> {
+                    long readCount = members.stream()
+                            .filter(m -> m.getLastReadMessageId() >= msg.getId())
+                            .count();
+
+                    int unreadCount = totalMembers - (int) readCount;
+
+                    return ChatMessageResponseDto.from(msg, Math.max(unreadCount, 0));
+                })
                 .toList();
     }
 
@@ -417,5 +442,25 @@ public class ChatService {
                             .build();
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void markAsRead(Long roomId, Long myCardId, Long messageId) {
+        // 1. 내 정보 가져오기
+        ChatParticipant me = chatParticipantRepository.findByChatRoom_IdAndCard_CardId(roomId, myCardId)
+                .orElseThrow(() -> new IllegalArgumentException("참여자가 아닙니다."));
+
+        if (me.getLastReadMessageId() >= messageId) return;
+
+        // 2. DB 업데이트
+        me.updateLastReadMessageId(messageId);
+
+        ChatReadDto readEvent = ChatReadDto.builder()
+                .roomId(roomId)
+                .senderId(myCardId)
+                .messageId(messageId)
+                .build();
+
+        redisPublisher.publish(getTopic(roomId), readEvent);
     }
 }

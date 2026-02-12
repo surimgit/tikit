@@ -27,7 +27,10 @@ public class ChatMessageResponseDto {
     @Schema(description = "보낸 시간", example = "2026-01-29 12:05:00")
     private String createdAt;
 
-    public static ChatMessageResponseDto from(ChatMessage entity){
+    @Schema(description = "안 읽은 사람 수(메시지 옆에 1 떠있는 용도)", example = "1")
+    private int unreadCount;
+
+    public static ChatMessageResponseDto from(ChatMessage entity, int unreadCount){
         return ChatMessageResponseDto.builder()
                 .id(entity.getId())
                 .roomId(entity.getRoomId())
@@ -37,6 +40,7 @@ public class ChatMessageResponseDto {
                 .createdAt(entity.getCreatedAt() != null
                         ? entity.getCreatedAt().toString() // KST
                         : "")
+                .unreadCount(unreadCount)
                 .build();
     }
 }
