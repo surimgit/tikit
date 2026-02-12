@@ -30,4 +30,7 @@ public class ChatMessageDto {
 
     @Schema(description = "전송 시간 (서버에서 설정)", hidden = true)
     private String createdAt;
+
+    @Schema(description = "안 읽은 사람 수 (서버에서 설정)", hidden = true)
+    private int unreadCount;
 }
