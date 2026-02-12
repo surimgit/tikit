@@ -1,4 +1,4 @@
-// src/hooks/legacy/useBiometric.ts
+// src/hooks/useBiometric.ts
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useState } from 'react';
 import { Platform } from 'react-native';

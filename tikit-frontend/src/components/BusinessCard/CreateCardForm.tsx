@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { Feather } from '@expo/vector-icons';
 import { chatApi } from '@/api/chatApi';
-import { CardDesignType, getAllCardDesigns } from '@/utils/cardDesign';
+import { getAllCardDesigns } from '@/utils/cardDesign';
 import { createCardFormStyles } from '@/styles/shared/createCardForm.styles';
 import type { MyCardSummary } from '@/types/mycard';
 import Toast from 'react-native-toast-message';
@@ -25,7 +25,7 @@ export function CreateCardForm({ initialData, onSave, onBack }: CreateCardFormPr
   const [address, setAddress] = useState(initialData?.address || ''); // 주소
   const [email, setEmail] = useState(initialData?.cardEmail || ''); // 이메일
   const [phone, setPhone] = useState(initialData?.personPhone || ''); // 전화번호
-  const [designType, setDesignType] = useState<CardDesignType>(initialData?.cardType as CardDesignType || 'game'); // 카드 디자인
+  const [designType, setDesignType] = useState<string>((initialData?.cardType as string) || 'game'); // 카드 디자인
   
   // 이미지 선택 및 업로드 상태
   const [profileImage, setProfileImage] = useState<string | null>(initialData?.profileImageUrl || null);

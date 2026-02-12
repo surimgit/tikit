@@ -11,7 +11,7 @@ import { cardDetailStyles as styles } from '@/styles/screens/cards/cardDetail.st
 import { PlaceSearchModal } from '@/components/modals/PlaceSearchModal';
 import { IssuePassModal } from '@/components/modals/IssuePassModal';
 import { RevokePassModal } from '@/components/modals/RevokePassModal';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getCardDesign } from '@/utils/cardDesign';
 import PhoneCallButton from '@/components/PhoneCallButton';
