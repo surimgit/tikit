@@ -13,7 +13,8 @@ public class ChatMessageDto {
     public enum MessageType {
         TEXT,   // 일반 대화
         IMAGE,  // 이미지
-        SYSTEM  // 입장/퇴장 등 시스템 알림
+        SYSTEM, // 입장/퇴장 등 시스템 알림
+        READ    // 읽음 처리 이벤트용
     }
 
     @Schema(description = "메시지 타입", example = "TEXT")
