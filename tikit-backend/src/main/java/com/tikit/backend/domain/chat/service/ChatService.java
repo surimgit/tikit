@@ -439,4 +439,24 @@ public class ChatService {
                 })
                 .collect(Collectors.toList());
     }
+
+    @Transactional
+    public void markAsRead(Long roomId, Long myCardId, Long messageId) {
+        // 1. 내 정보 가져오기
+        ChatParticipant me = chatParticipantRepository.findByChatRoom_IdAndCard_CardId(roomId, myCardId)
+                .orElseThrow(() -> new IllegalArgumentException("참여자가 아닙니다."));
+
+        if (me.getLastReadMessageId() >= messageId) return;
+
+        // 2. DB 업데이트
+        me.updateLastReadMessageId(messageId);
+
+        ChatReadDto readEvent = ChatReadDto.builder()
+                .roomId(roomId)
+                .senderId(myCardId)
+                .messageId(messageId)
+                .build();
+
+        redisPublisher.publish(getTopic(roomId), readEvent);
+    }
 }
