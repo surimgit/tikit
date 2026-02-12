@@ -278,7 +278,6 @@ public class ChatService {
     // 6. 채팅 내역 조회 + 읽음 처리
     @Transactional
     public List<ChatMessageResponseDto> getChatHistory(Long roomId, Long myCardId, Long lastMessageId,int size) {
-
         // 1. 읽음 처리
         updateLastReadeMessageId(roomId, myCardId);
 
@@ -296,8 +295,19 @@ public class ChatService {
         List<ChatMessage> result = new ArrayList<>(entities);
         Collections.reverse(result);
 
+        List<ChatParticipant> members = chatParticipantRepository.findByChatRoomId(roomId);
+        int totalMembers = members.size();
+
         return result.stream()
-                .map(ChatMessageResponseDto::from)
+                .map(msg -> {
+                    long readCount = members.stream()
+                            .filter(m -> m.getLastReadMessageId() >= msg.getId())
+                            .count();
+
+                    int unreadCount = totalMembers - (int) readCount;
+
+                    return ChatMessageResponseDto.from(msg, Math.max(unreadCount, 0));
+                })
                 .toList();
     }
 
