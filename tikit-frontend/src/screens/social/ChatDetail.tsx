@@ -38,7 +38,7 @@ interface ChatDetailProps {
 }
 
 export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onInvite }: ChatDetailProps) {
-    const [message, setMessage] = useState('');
+    const [input, setInput] = useState(''); // input state (renamed from message to avoid conflict)
     const [messages, setMessages] = useState<Message[]>([]);
     const [loading, setLoading] = useState(true);
     const [isConnected, setIsConnected] = useState(false);
@@ -47,12 +47,13 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
     const [isSideMenuVisible, setIsSideMenuVisible] = useState(false);
     const [participants, setParticipants] = useState<{name: string, id?: number, profileImage?: string, organization?: string, position?: string}[]>([]);
     
-    // 애니메이션 값 (슬라이드: 화면 너비만큼 오른쪽에서 시작, 페이드: 0에서 시작)
+    // 애니메이션 값
     const slideAnim = useRef(new Animated.Value(width)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
-    const scrollRef = useRef<FlatList>(null);
+    const flatListRef = useRef<FlatList>(null); // Unified ref
     const stompClient = useRef<Client | null>(null);
+    const isFirstLoad = useRef(true);
 
     // 사이드 메뉴 열기
     const openSideMenu = () => {
@@ -95,7 +96,7 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
     // 메시지 로드
     const loadMessages = useCallback(async () => {
         try {
-            const data = await chatApi.getMessages(roomId, myCardId);
+            const data = await chatApi.getMessages(roomId, myCardId, undefined, 50); // Fetch initial 50
             const mapped = Array.isArray(data)
                 ? data.map((m: any) => ({
                       messageId: m.messageId || m.id,
@@ -104,14 +105,24 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                       senderName: m.senderName || m.sender || '',
                       createdAt: m.createdAt || m.sentAt || '',
                       type: m.type || 'TEXT',
-                      senderId: m.senderId // ID 저장
+                      senderId: m.senderId,
+                      unreadCount: m.unreadCount // Added unreadCount
                   }))
                 : [];
+             // Sort by ID (oldest first)
+            mapped.sort((a: any, b: any) => a.messageId - b.messageId);
             setMessages(mapped);
+            
+            // Mark last message as read
+            if (mapped.length > 0) {
+                 // Will be handled in useEffect after connection
+            }
+
         } catch (error) {
             console.error('메시지 로드 실패:', error);
         } finally {
             setLoading(false);
+            isFirstLoad.current = false;
         }
     }, [roomId, myCardId]);
 
@@ -170,27 +181,50 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                     
                     const subHeaders = { roomId: String(roomId) };
                     client?.subscribe(`/sub/chat/room/${roomId}`, (msg) => {
-                        try {
+                         try {
                             const body = JSON.parse(msg.body);
-                            console.log('[Chat] 📩 메시지 수신:', body);
                             
-                            const rawTime = body.createdAt || body.createdDate || body.sentAt || body.date;
+                            // 🔥 1. 읽음 처리 이벤트
+                            if (body.type === 'READ') {
+                                const lastReadMessageId = body.messageId || body.lastReadMessageId; 
+                                setMessages((prev) => prev.map((m) => {
+                                    if (m.messageId <= lastReadMessageId && (m.unreadCount || 0) > 0) {
+                                        return { ...m, unreadCount: (m.unreadCount || 0) - 1 };
+                                    }
+                                    return m;
+                                }));
+                                return; 
+                            }
 
+                            // 🔥 2. 일반 채팅 메시지
+                            const rawTime = body.createdAt || body.createdDate || body.sentAt || body.date;
                             const newMsg: Message = {
-                                messageId: body.id || Date.now(),
+                                messageId: body.id || body.messageId || Date.now(),
                                 content: body.message,
                                 isMe: body.senderId === myCardId,
                                 senderName: body.senderName || `User ${body.senderId}`,
                                 createdAt: rawTime,
                                 type: body.type || 'TEXT',
-                                senderId: body.senderId
+                                senderId: body.senderId,
+                                unreadCount: body.unreadCount
                             };
 
-                            setMessages(prev => [...prev, newMsg]);
+                            setMessages((prev) => [...prev, newMsg]);
+                            
+                            // 내가 받은 메시지면 읽음 처리 전송
+                            if (body.senderId !== myCardId) {
+                                sendMarkAsRead(newMsg.messageId);
+                            }
+
                         } catch (e) {
                             console.error('[Chat] 메시지 파싱 에러:', e);
                         }
                     }, subHeaders);
+
+                     // 연결 후 마지막 메시지 읽음 처리
+                    if (messages.length > 0) {
+                        sendMarkAsRead(messages[messages.length - 1].messageId); 
+                    }
                 },
                 onStompError: (frame) => {
                     console.error('[Chat] ❌ STOMP 에러:', frame.headers['message']);
@@ -206,6 +240,10 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
         };
 
         connect();
+        
+        // Initial data fetch
+        loadParticipants();
+        loadMessages(); 
 
         return () => {
             if (stompClient.current) {
@@ -215,79 +253,43 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                 setIsConnected(false);
             }
         };
-    }, [roomId, myCardId]);
+    }, [roomId, myCardId]); // Removed messages dependency to avoid loop
 
-    // 스크롤 자동 이동
-    useEffect(() => {
-        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
-    }, [messages]);
+    // Send Mark As Read
+    const sendMarkAsRead = (lastMsgId: number) => {
+        if (!stompClient.current || !stompClient.current.connected) return;
 
-    // 이미지 선택 및 전송 핸들러
-    const handlePickImage = async () => {
-        try {
-            const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                allowsEditing: true,
-                quality: 0.8,
-            });
-
-            if (!result.canceled && result.assets && result.assets.length > 0) {
-                const asset = result.assets[0];
-                console.log('이미지 업로드 시작:', asset.uri);
-                const response = await chatApi.uploadImage(asset);
-                const imageUrl = response.url; 
-
-                if (!imageUrl) {
-                    Toast.show({
-                        type: 'error',
-                        text1: '이미지 주소를 받아오지 못했습니다.',
-                    });
-                    return;
-                }
-
-                if (stompClient.current && isConnected) {
-                    const msg = {
-                        type: 'IMAGE',
-                        roomId: Number(roomId),
-                        senderId: myCardId,
-                        message: imageUrl, 
-                    };
-                    stompClient.current.publish({
-                        destination: '/pub/chat/message',
-                        body: JSON.stringify(msg),
-                    });
-                } else {
-                    Toast.show({
-                        type: 'error',
-                        text1: '채팅 서버와 연결되어 있지 않습니다.',
-                    });
-                }
-            }
-        } catch (e) {
-            console.error('이미지 전송 에러:', e);
-            Toast.show({
-                type: 'error',
-                text1: '이미지를 전송할 수 없습니다.',
-            });
-        }
+        stompClient.current.publish({
+            destination: '/pub/chat/read',
+            body: JSON.stringify({
+                roomId: roomId,
+                senderId: myCardId,
+                messageId: lastMsgId
+            }),
+        });
     };
 
+    // 스크롤 자동 이동 (기존 코드 유지)
+    useEffect(() => {
+        setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
+    }, [messages]);
+
     const handleSend = () => {
-        if (!message.trim() || !stompClient.current || !isConnected) return;
-        
-        const payload = {
-            type: 'TEXT',
+        if (!input.trim() || !stompClient.current || !isConnected) return;
+
+        const messageDto = {
             roomId: roomId,
             senderId: myCardId,
-            message: message.trim(),
+            message: input,
+            type: 'TEXT',
         };
 
         try {
             stompClient.current.publish({
                 destination: '/pub/chat/message',
-                body: JSON.stringify(payload),
+                body: JSON.stringify(messageDto),
             });
-            setMessage('');
+            setInput('');
         } catch (error) {
             console.error('[Chat] 전송 실패:', error);
             Toast.show({
@@ -297,7 +299,47 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
         }
     };
 
-    // 날짜/시간 포맷 함수들
+    const handleImagePick = async () => {
+        try {
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                quality: 0.8,
+                allowsEditing: false, 
+            });
+
+            if (!result.canceled && result.assets && result.assets.length > 0) {
+                const asset = result.assets[0];
+                
+                 const uploadResult = await chatApi.uploadImage(asset);
+                 if (!uploadResult || !uploadResult.url) {
+                     // Alert.alert('오류', '이미지 업로드에 실패했습니다.'); // Alert import needed if used
+                     Toast.show({ type: 'error', text1: '이미지 업로드 실패' });
+                     return;
+                 }
+ 
+                 const imageUrl = uploadResult.url;
+ 
+                 if (stompClient.current && isConnected) {
+                     const messageDto = {
+                         roomId: roomId,
+                         senderId: myCardId,
+                         message: imageUrl,
+                         type: 'IMAGE',
+                     };
+ 
+                     stompClient.current.publish({
+                         destination: '/pub/chat/message',
+                         body: JSON.stringify(messageDto),
+                     });
+                 }
+            }
+        } catch (error) {
+            console.error('이미지 전송 실패:', error);
+            Toast.show({ type: 'error', text1: '이미지 전송 실패' });
+        }
+    };
+
+    // 날짜/시간 포맷 함수들 (기존 코드 유지)
     const getDateString = (dateStr: string) => {
         if (!dateStr) return '';
         try {
@@ -307,13 +349,13 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
         } catch { return ''; }
     };
 
-    const formatDateSeparator = (dateStr: string) => {
+    const formatDate = (dateStr: string) => { // formatDateSeparator 대신 formatDate 사용
         if (!dateStr) return '';
         try {
             const date = new Date(dateStr);
             if (isNaN(date.getTime())) return '';
             return new Intl.DateTimeFormat('ko-KR', {
-                year: 'numeric', month: 'long', day: 'numeric', weekday: 'long', 
+                year: 'numeric', month: 'long', day: 'numeric', weekday: 'long',
             }).format(date);
         } catch { return ''; }
     };
@@ -329,13 +371,122 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
         } catch (e) { return ''; }
     };
 
-    if (loading) {
+    // 참여자 프로필 이미지 가져오기 (새로 추가)
+    const getProfileImage = (senderId?: number) => {
+        if (!senderId) return undefined;
+        const participant = participants.find(p => p.id === senderId); // Changed to p.id
+        return participant?.profileImage;
+    };
+
+    if (loading && isFirstLoad.current) { // 초기 로딩 상태
         return (
             <View style={[styles.container, { flex: 1, justifyContent: 'center', alignItems: 'center' }]}>
                 <ActivityIndicator size="large" color="#3B82F6" />
             </View>
         );
     }
+
+    const renderItem = ({ item: msg, index }: { item: Message; index: number }) => {
+        const isSystem = msg.type === 'SYSTEM';
+
+        // 날짜 구분선 (이전 메시지와 날짜가 다르면 표시)
+        let showDateSeparator = false;
+        if (index === 0) {
+            showDateSeparator = true;
+        } else {
+            const prevMsg = messages[index - 1];
+            const prevDate = new Date(prevMsg.createdAt).toDateString();
+            const currDate = new Date(msg.createdAt).toDateString();
+            if (prevDate !== currDate) showDateSeparator = true;
+        }
+
+        return (
+            <View>
+                {showDateSeparator && (
+                    <View style={styles.dateSeparatorContainer}>
+                        <Text style={styles.dateSeparatorText}>{formatDate(msg.createdAt)}</Text>
+                    </View>
+                )}
+
+                {isSystem ? (
+                    <View style={styles.systemMessageContainer}>
+                        <Text style={styles.systemMessageText}>{msg.content}</Text>
+                    </View>
+                ) : (
+                    <View style={[
+                        styles.messageRow,
+                        msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
+                        { alignItems: 'flex-start' }
+                    ]}>
+                        {!msg.isMe && (
+                            <View style={styles.avatar}>
+                                {getProfileImage(msg.senderId) ? (
+                                    <Image
+                                        source={{ uri: getProfileImage(msg.senderId) }}
+                                        style={{ width: 32, height: 32, borderRadius: 16 }}
+                                    />
+                                ) : (
+                                    <Text style={styles.avatarText}>{msg.senderName.charAt(0)}</Text>
+                                )}
+                            </View>
+                        )}
+                        <View style={styles.messageContentContainer}>
+                            {!msg.isMe && <Text style={styles.senderName}>{msg.senderName}</Text>}
+
+                            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: msg.isMe ? 'flex-end' : 'flex-start' }}>
+
+                                {/* 1. 내 메시지일 때: 말풍선 왼쪽에 숫자 표시 */}
+                                {msg.isMe && (
+                                    <View style={{ alignItems: 'flex-end', marginRight: 4 }}>
+                                        {(msg.unreadCount || 0) > 0 && (
+                                            <Text style={{ color: '#F59E0B', fontSize: 10, marginBottom: 2 }}>
+                                                {msg.unreadCount}
+                                            </Text>
+                                        )}
+                                        <Text style={styles.messageTime}>{formatTime(msg.createdAt)}</Text>
+                                    </View>
+                                )}
+
+                                {msg.type === 'IMAGE' ? (
+                                    <View style={[
+                                        styles.messageBubble, 
+                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble 
+                                    ]}>
+                                        <Image
+                                            source={{ uri: msg.content }}
+                                            style={styles.imageMessage} 
+                                            resizeMode="cover"
+                                        />
+                                    </View>
+                                ) : (
+                                    <View style={[
+                                        styles.messageBubble,
+                                        msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble
+                                    ]}>
+                                        <Text style={styles.messageText}>
+                                            {msg.content}
+                                        </Text>
+                                    </View>
+                                )}
+
+                                {/* 2. 상대 메시지일 때: 말풍선 오른쪽에 숫자 표시 */}
+                                {!msg.isMe && (
+                                    <View style={{ marginLeft: 4 }}>
+                                        {(msg.unreadCount || 0) > 0 && (
+                                            <Text style={{ color: '#F59E0B', fontSize: 10, marginBottom: 2 }}>
+                                                {msg.unreadCount}
+                                            </Text>
+                                        )}
+                                        <Text style={styles.messageTime}>{formatTime(msg.createdAt)}</Text>
+                                    </View>
+                                )}
+                            </View>
+                        </View>
+                    </View>
+                )}
+            </View>
+        );
+    };
 
     return (
         <KeyboardAvoidingView
@@ -347,19 +498,19 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                 <TouchableOpacity onPress={onBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <Feather name="arrow-left" size={24} color="#ffffff" />
                 </TouchableOpacity>
-                
+
                 <View style={styles.headerInfo}>
                     <Text style={styles.headerName}>{roomName}</Text>
                     {/* 연결 상태 표시 */}
-                    <View style={{ 
-                        width: 6, height: 6, borderRadius: 3, 
+                    <View style={{
+                        width: 6, height: 6, borderRadius: 3,
                         backgroundColor: isConnected ? '#4ADE80' : '#EF4444',
                         marginLeft: 8, marginTop: 2
                     }} />
                 </View>
 
                 {/* 사이드 메뉴 오픈 버튼 onClick 수정 */}
-                <TouchableOpacity 
+                <TouchableOpacity
                     onPress={openSideMenu}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
@@ -368,105 +519,26 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
             </View>
 
             {/* ... (Message List & Input) */}
-            {/* ... (Message List & Input) */}
             <FlatList
-                ref={scrollRef}
+                ref={flatListRef} // scrollRef 대신 flatListRef 사용
                 data={messages}
                 keyExtractor={(item) => item.messageId.toString()}
-                renderItem={({ item: msg, index }) => {
-                    const isSameSender = index > 0 
-                        && messages[index - 1].senderName === msg.senderName 
-                        && messages[index - 1].isMe === msg.isMe;
-
-                    const currentDate = getDateString(msg.createdAt);
-                    const prevDate = index > 0 ? getDateString(messages[index - 1].createdAt) : '';
-                    const showDateSeparator = index === 0 || currentDate !== prevDate;
-                    
-                    return (
-                        <View>
-                            {showDateSeparator && (
-                                <View style={styles.dateSeparatorContainer}>
-                                    <Text style={styles.dateSeparatorText}>
-                                        {formatDateSeparator(msg.createdAt)}
-                                    </Text>
-                                </View>
-                            )}
-
-                            {msg.type === 'SYSTEM' ? (
-                                <View style={styles.systemMessageContainer}>
-                                    <Text style={styles.systemMessageText}>{msg.content}</Text>
-                                </View>
-                            ) : (
-                                <View
-                                    style={[
-                                        styles.messageRow,
-                                        { alignItems: 'flex-start' },
-                                        msg.isMe ? styles.myMessageRow : styles.theirMessageRow,
-                                    ]}
-                                >
-                                {!msg.isMe && (
-                                    <View style={[styles.avatar, { opacity: isSameSender ? 0 : 1 }]}>
-                                        <Text style={styles.avatarText}>{msg.senderName.slice(0,1)}</Text>
-                                    </View>
-                                )}
-
-                                <View style={styles.messageContentContainer}>
-                                    {!msg.isMe && !isSameSender && (
-                                        <Text style={styles.senderName}>{msg.senderName}</Text>
-                                    )}
-
-                                    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: msg.isMe ? 'flex-end' : 'flex-start' }}>
-                                        {msg.isMe && (
-                                            <Text style={styles.messageTime}>
-                                                {formatTime(msg.createdAt)}
-                                            </Text>
-                                        )}
-
-                                        <View style={[
-                                            styles.messageBubble,
-                                            msg.isMe ? styles.myMessageBubble : styles.theirMessageBubble,
-                                            msg.type === 'IMAGE' && { backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0 }
-                                        ]}>
-                                            {msg.type === 'IMAGE' ? (
-                                                <Image 
-                                                    source={{ uri: msg.content }} 
-                                                    style={styles.imageMessage} 
-                                                    resizeMode="cover"
-                                                />
-                                            ) : (
-                                                <Text style={styles.messageText}>
-                                                    {msg.content}
-                                                </Text>
-                                            )}
-                                        </View>
-
-                                        {!msg.isMe && (
-                                            <Text style={styles.messageTime}>
-                                                {formatTime(msg.createdAt)}
-                                            </Text>
-                                        )}
-                                    </View>
-                                </View>
-                                </View>
-                            )}
-                        </View>
-                    );
-                }}
+                renderItem={renderItem}
                 style={styles.messageList}
                 contentContainerStyle={[styles.messageListContent, { paddingBottom: 20 }]}
-                onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-                onLayout={() => scrollRef.current?.scrollToEnd({ animated: false })}
+                onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
+                onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
             />
 
             {/* 입력창 */}
             <View style={styles.inputContainer}>
-                <TouchableOpacity style={styles.attachButton} onPress={handlePickImage}>
+                <TouchableOpacity style={styles.attachButton} onPress={handleImagePick}>
                     <Feather name="plus" size={24} color="#9ca3af" />
                 </TouchableOpacity>
                 <TextInput
                     style={styles.input}
-                    value={message}
-                    onChangeText={setMessage}
+                    value={input} // Use input state
+                    onChangeText={setInput}
                     placeholder="메시지를 입력하세요"
                     placeholderTextColor="#6b7280"
                     multiline
@@ -474,9 +546,9 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                     editable={isConnected} 
                 />
                 <TouchableOpacity
-                    style={[styles.sendButton, (!message.trim() || !isConnected) && styles.sendButtonDisabled]}
+                    style={[styles.sendButton, (!input.trim() || !isConnected) && styles.sendButtonDisabled]}
                     onPress={handleSend}
-                    disabled={!message.trim() || !isConnected}
+                    disabled={!input.trim() || !isConnected}
                 >
                     <Feather name="arrow-up" size={20} color="#ffffff" />
                 </TouchableOpacity>
@@ -509,7 +581,14 @@ export function ChatDetail({ roomId, roomName = '채팅', myCardId, onBack, onIn
                             {participants.map((p, idx) => (
                                 <View key={idx} style={localStyles.participantItem}>
                                     <View style={localStyles.participantAvatar}>
-                                        <Text style={localStyles.participantAvatarText}>{p.name?.charAt(0)}</Text>
+                                        {p.profileImage ? (
+                                             <Image 
+                                                source={{ uri: p.profileImage }} 
+                                                style={{ width: 40, height: 40, borderRadius: 20 }}
+                                            />
+                                        ) : (
+                                            <Text style={localStyles.participantAvatarText}>{p.name?.charAt(0)}</Text>
+                                        )}
                                     </View>
                                     <View>
                                         <Text style={localStyles.participantName}>{p.name}</Text>
