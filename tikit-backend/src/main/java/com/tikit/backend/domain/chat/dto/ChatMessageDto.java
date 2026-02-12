@@ -13,7 +13,7 @@ public class ChatMessageDto {
     public enum MessageType {
         TEXT,   // 일반 대화
         IMAGE,  // 이미지
-        SYSTEM  // 입장/퇴장 등 시스템 알림
+        SYSTEM // 입장/퇴장 등 시스템 알림
     }
 
     @Schema(description = "메시지 타입", example = "TEXT")
@@ -30,4 +30,7 @@ public class ChatMessageDto {
 
     @Schema(description = "전송 시간 (서버에서 설정)", hidden = true)
     private String createdAt;
+
+    @Schema(description = "안 읽은 사람 수 (서버에서 설정)", hidden = true)
+    private int unreadCount;
 }
