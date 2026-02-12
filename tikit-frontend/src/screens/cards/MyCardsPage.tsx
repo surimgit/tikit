@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions, StyleSheet, ImageBackground } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { fetchMyCardList, deleteMyCard, setMyCardAsMain } from '@/services/mycard';
+import { Ionicons } from '@expo/vector-icons';
+import { fetchMyCardList } from '@/services/mycard';
 import type { MyCardSummary } from '@/types/mycard';
-import { getAllCardDesigns, getCardDesign } from '@/utils/cardDesign';
-import { contactsListStyles as styles } from '@/styles/components/lists/contactsList.styles';
+import { getCardDesign } from '@/utils/cardDesign';
 
 interface MyCardsPageProps {
   accessToken: string | null;
@@ -76,8 +75,9 @@ export function MyCardsPage({
       <ScrollView contentContainerStyle={{ paddingBottom: 100, paddingTop: 30 }}>
         <View style={localStyles.gridContainer}>
             {/* 카드 리스트 렌더링 */}
-            {cards.map((card, index) => {
-                const design = getCardDesign(card.designTemplate ?? card.cardType);
+            {cards.map((card) => {
+                const templateId = typeof card.designTemplate === 'number' ? card.designTemplate : 1;
+                const design = getCardDesign(templateId);
                 const gradientColors = design.gradient || [design.bg, design.bg];
                 const hasImage = !!card.profileImageUrl;
                 
