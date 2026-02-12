@@ -195,6 +195,10 @@ public class ChatService {
             enterChatRoom(message.getRoomId());
         }
 
+        // 안 읽은 사람 수 계산 (전체 인원 - 1)
+        int totalMembers = (int) chatParticipantRepository.countByChatRoom_Id(message.getRoomId());
+        message.setUnreadCount(totalMembers - 1);
+
         redisPublisher.publish(getTopic(message.getRoomId()), message);
     }
 
