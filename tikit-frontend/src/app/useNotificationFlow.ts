@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
-import { useNotifications } from '@/hooks/legacy/useNotifications';
-import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
-import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
+import { useNotifications } from '@/hooks/useNotifications';
+import { useFCMMessaging } from '@/hooks/useFCMMessaging';
+import { useStompMessaging } from '@/hooks/useStompMessaging';
 import { useFcmRegistration } from '@/app/useFcmRegistration';
 
 export type UseNotificationFlowParams = {

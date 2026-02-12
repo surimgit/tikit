@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView, Platform, StatusBar } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 
 // 스타일 및 UI 컴포넌트 임포트
 import { appStyles } from '@/styles/components/app.styles';
@@ -22,10 +22,10 @@ import { createExchangeSession } from '@/services/exchange';
 import { getPassDetail } from '@/services/pass';
 import { fetchWalletCardDetail } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';
-import { useStompMessaging } from '@/hooks/legacy/useStompMessaging';
-import { useFCMMessaging } from '@/hooks/legacy/useFCMMessaging';
-import { useFCMReady } from '@/hooks/legacy/useFCMReady';
-import { useBiometric } from '@/hooks/legacy/useBiometric'; // 생체 인증 훅 임포트
+import { useStompMessaging } from '@/hooks/useStompMessaging';
+import { useFCMMessaging } from '@/hooks/useFCMMessaging';
+import { useFCMReady } from '@/hooks/useFCMReady';
+import { useBiometric } from '@/hooks/useBiometric'; // 생체 인증 훅 임포트
 
 // 수정중 (NFC 교환 관련 타입)
 import { MyCardSummary } from '@/types/mycard'

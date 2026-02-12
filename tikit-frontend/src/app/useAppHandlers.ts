@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { MyCardSummary } from '@/types/mycard';
 import { CardScanResultResponse } from '@/types/cardscan';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 import { createMyCard, updateMyCard, deleteMyCard, fetchMyCardList } from '@/services/mycard';
 import { deleteWalletCard, restoreWalletCard, deleteWalletTrashCard } from '@/services/wallet';
 import { isSuccess } from '@/utils/http';

@@ -2,7 +2,7 @@ import React from 'react';
 // Force HMR update 2
 import { View, TouchableOpacity, Text, ScrollView, Dimensions, Image } from 'react-native';
 import { appStyles } from '@/styles/components/app.styles';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {

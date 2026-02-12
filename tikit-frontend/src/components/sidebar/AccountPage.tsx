@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { accountPageStyles as styles } from '@/styles/components/sidebar/accountPage.styles';
 import Toast from 'react-native-toast-message';
 import { toastConfig } from '@/config/toastConfig';
-import { UserInfo } from '@/hooks/legacy/useAuth';
+import { UserInfo } from '@/hooks/useAuth';
 import { updateMyInfo } from '@/services/user';
 import { isSuccess } from '@/utils/http';
 import * as ImagePicker from 'expo-image-picker';
