@@ -362,7 +362,7 @@ export function ScanModal({ purpose, accessToken, onScanComplete, onClose }: Sca
                                         return (
                                             <TouchableOpacity
                                                 key={design.id}
-                                                onPress={() => setEditForm(prev => ({ 
+                                                onPress={() => setEditForm((prev: any) => ({ 
                                                     ...prev,
                                                     // CardType is backend enum (GENERAL | PASS). Keep it stable.
                                                     designTemplate: idx + 1 

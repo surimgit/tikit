@@ -1,13 +1,18 @@
 ﻿// FCM 토큰 관련 코드 이후 Hooks 및 컴포넌트 임포트 하는 방식으로 변경하기
 
-import React, { useReducer, useEffect, useRef, useState } from 'react';
-import { View, StatusBar, BackHandler } from 'react-native';
+import React, { useReducer, useState } from 'react';
+import { View, StatusBar } from 'react-native';
 // import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // State & Handlers
 import { appReducer, initialState } from '@/app/state/app.reducer';
 import { useAppHandlers } from '@/app/useAppHandlers';
 import { useNotificationFlow } from '@/app/useNotificationFlow';
+import { useAppNavigation } from '@/app/useAppNavigation';
+import { useHamburgerMenu } from '@/app/useHamburgerMenu';
+import { useAppProfile } from '@/app/useAppProfile';
+import { useAppViewModel } from '@/app/useAppViewModel';
+import { useAppHeader } from '@/app/useAppHeader';
 
 // UI Components
 import { AppScreen } from '@/app/AppScreen';
@@ -26,18 +31,13 @@ import { useLoginHandler } from '@/hooks/useLoginHandler';
 import { useLogoutHandler } from '@/hooks/useLogoutHandler';
 import { initializeKakaoSDK } from '@react-native-kakao/core';
 import { appStyles } from '@/styles/components/app.styles';
+import { toastConfig } from '@/config/toastConfig';
+import Toast from 'react-native-toast-message';
 
 // Initialize Kakao SDK
 initializeKakaoSDK('YOUR_KAKAO_SDK_KEY');
 
-// test
-import { NativeModules, Platform } from "react-native";
-
-
 const styles = appStyles;
-import { toastConfig } from '@/config/toastConfig';
-import Toast from 'react-native-toast-message';
-
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
@@ -46,92 +46,47 @@ export default function App() {
   // Hooks
   const { isLoggedIn, userInfo, accessToken, handleLogin, handleSimpleLogin, handleNormalLogin, handleLogout, loadMyInfo, setAccessToken, setRefreshToken, setUserInfo, setIsLoggedIn, registerFCMToken } = useAuth();
   const { myCards, setMyCards, setMainCard, loadMyCards, isLoading: isLoadingMyCards } = useMyCards(isLoggedIn, accessToken);
-  const { myPasses, setMyPasses, isLoading: isLoadingMyPasses, loadMyPasses } = useMyPasses(isLoggedIn, accessToken);
-  const { walletCards, setWalletCards, loading: walletLoading, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
-  const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'card' | 'pass'>('card');
-  const [activeCardIndex, setActiveCardIndex] = useState(0); // 명함/출입증 토글 색상 동기화용
-  const currentViewRef = useRef(state.screen.currentView);
-  const lastExchangeViewAtRef = useRef(0);
-  const viewHistoryRef = useRef([state.screen.currentView]);
-  useEffect(() => {
-    currentViewRef.current = state.screen.currentView;
-    const history = viewHistoryRef.current;
-    const last = history[history.length - 1];
-    if (last !== state.screen.currentView) {
-      history.push(state.screen.currentView);
-    }
-    if (state.screen.currentView === 'exchange' || state.screen.currentView === 'nfc_exchange') {
-      lastExchangeViewAtRef.current = Date.now();
-    }
-  }, [state.screen.currentView]);
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-
-    const onBackPress = () => {
-      // 1) Close any open modal first
-      if (state.modal.type && state.modal.type !== 'NONE') {
-        dispatch({ type: 'CLOSE_MODAL' });
-        return true;
-      }
-
-      // 2) Deselect selected cards if present
-      if (state.screen.selectedCard) {
-        dispatch({ type: 'SELECT_CARD', card: null });
-        return true;
-      }
-      if (state.screen.selectedMyCard) {
-        dispatch({ type: 'DESELECT_MY_CARD' });
-        return true;
-      }
-
-      // 3) Navigate back in view history if possible
-      const history = viewHistoryRef.current;
-      if (history.length > 1) {
-        history.pop();
-        const prev = history[history.length - 1];
-        dispatch({ type: 'NAVIGATE', view: prev });
-        return true;
-      }
-
-      // 4) Allow default behavior (exit app)
-      return false;
-    };
-
-    const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => sub.remove();
-  }, [state.modal.type, state.screen.selectedCard, state.screen.selectedMyCard, state.screen.currentView, dispatch]);
+  const { myPasses, loadMyPasses } = useMyPasses(isLoggedIn, accessToken);
+  const { walletCards, setWalletCards, refresh: refreshWallet } = useWalletCards(isLoggedIn, accessToken);
+  const {
+    activeTab,
+    setActiveTab,
+    activeCardIndex,
+    setActiveCardIndex,
+    showAppChrome,
+    currentCardType,
+  } = useAppHeader({
+    hasStarted: state.screen.hasStarted,
+    currentView: state.screen.currentView,
+    myCards,
+  });
+  const { handleCardReceived } = useAppNavigation({ state, dispatch });
+  const {
+    isHamburgerOpen,
+    openHamburger,
+    closeHamburger,
+    openModal,
+    navigateTo,
+    openScanner,
+    onLogout: handleHamburgerLogout,
+  } = useHamburgerMenu({ dispatch, handleLogout });
+  const { onPassRefresh, handleProfileUpdated } = useAppProfile({
+    isLoggedIn,
+    accessToken,
+    userId: userInfo?.userId,
+    loadMyInfo,
+    setUserInfo,
+    loadMyPasses,
+  });
   
-  const handleCardReceived = (card: any): void => {
-    // [중요] 교환 화면(exchange)이나 NFC 교환 화면(nfc_exchange)에 있을 때는
-    // ExchangeFlow 컴포넌트가 애니메이션 후 직접 이동 처리를 하므로,
-    // 여기서 자동으로 이동시키지 않도록 예외 처리함.
-    if (
-      currentViewRef.current === 'exchange' ||
-      currentViewRef.current === 'nfc_exchange' ||
-      Date.now() - lastExchangeViewAtRef.current < 3000
-    ) {
-      console.log('[App] 교환 진행 중이므로 자동 이동 방지');
-      return;
-    }
-
-    dispatch({ type: 'SELECT_CARD', card });
-    dispatch({ type: 'NAVIGATE', view: 'contacts' });
-    dispatch({ type: 'CLOSE_MODAL' });
-  };
-  
-  const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll, refresh } = useNotificationFlow({
+  const { notifications, markAsRead, markAllAsRead, unreadCount, deleteAll } = useNotificationFlow({
     isLoggedIn,
     accessToken,
     walletCards,
     setWalletCards,
     onCardReceived: handleCardReceived,
     registerFCMToken,
-    onPassRefresh: () => {
-      if (!accessToken || !userInfo?.userId) return;
-      loadMyPasses(accessToken, userInfo.userId);
-    },
+    onPassRefresh,
   });
   
   // Handlers
@@ -170,20 +125,6 @@ export default function App() {
     markAllAsRead,
   });
 
-  const handleProfileUpdated = async (nextUserInfo: any) => {
-    if (accessToken) {
-      try {
-        await loadMyInfo(accessToken);
-        return;
-      } catch (e) {
-        console.warn('[App] 프로필 갱신 실패, fallback to local update:', e);
-      }
-    }
-    if (nextUserInfo) {
-      setUserInfo(nextUserInfo);
-    }
-  };
-  
   const handleCompleteNFCExchange = (): void => {
     dispatch({ type: 'CLOSE_MODAL' });
   };
@@ -193,23 +134,58 @@ export default function App() {
   
   // Sync logout state
   useLogoutHandler({ isLoggedIn, state, dispatch });
-  
-  const Hce = NativeModules.HceModule;
-      // 로그인 시 출입증 목록 로드
-      useEffect(() => {
-        if (!isLoggedIn || !accessToken || !userInfo?.userId) return;
-        loadMyPasses(accessToken, userInfo.userId);
-      }, [isLoggedIn, accessToken, userInfo?.userId, loadMyPasses]);
 
-      // 스플래시 화면 표시
-      if (showSplash) {
-        return <SplashScreen onComplete={() => setShowSplash(false)} />;
-      }
-      
-      // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
-      if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
-        return (
-          <View style={styles.container}>
+  const { appScreenProps, appModalsProps, onViewChange } = useAppViewModel({
+    state,
+    dispatch,
+    isLoggedIn,
+    userInfo,
+    accessToken,
+    walletCards,
+    myCards,
+    myPasses,
+    notifications,
+    activeTab,
+    activeCardIndex,
+    setActiveCardIndex,
+    loadMyCards,
+    setWalletCards,
+    refreshWallet,
+    setMainCard,
+    setMyCards,
+    isRefreshingMyInfo: state.isRefreshingMyInfo,
+    handleLogin,
+    handleNormalLogin,
+    handleSimpleLogin,
+    handleLogout,
+    handleScanComplete,
+    handleCreateCard,
+    handleViewChange,
+    handleUpdateCard,
+    handleNotificationClick,
+    handleLoginSuccess,
+    handleRefreshMyInfo,
+    handleDeleteCard,
+    handleRestoreCard,
+    handlePermanentDelete,
+    handleDeleteMyCard,
+    handleProfileUpdated,
+    markAsRead,
+    markAllAsRead,
+    deleteAll,
+    handleCompleteNFCExchange,
+    unreadCount,
+  });
+
+  // 스플래시 화면 표시
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+  
+  // 로그인 후 명함 로딩 중일 때 로딩 화면 표시
+  if (isLoggedIn && isLoadingMyCards && myCards.length === 0) {
+    return (
+      <View style={styles.container}>
         <SplashScreen onComplete={() => { }} />
       </View>
     );
@@ -220,89 +196,31 @@ export default function App() {
       <StatusBar barStyle="light-content" />
 
       {/* 고정 헤더 */}
-      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && state.screen.currentView !== 'invite_user' && (
+      {showAppChrome && (
         <GlobalHeader
         key={`header-${activeCardIndex}`} // Force re-render on card swipe
         currentView={state.screen.currentView}
-          onHamburgerPress={() => setIsHamburgerOpen(true)}
+          onHamburgerPress={openHamburger}
           onNotificationPress={() => {
             dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
           }}
           unreadCount={unreadCount}
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          currentCardType={myCards[activeCardIndex]?.designTemplate ?? myCards[activeCardIndex]?.cardType}
+          currentCardType={currentCardType}
         />
       )}
 
       {/* 메인 콘텐츠 영역 */}
       <View style={styles.mainContent}>
-          <AppScreen
-          state={state}
-          dispatch={dispatch}
-          isLoggedIn={isLoggedIn}
-          userInfo={userInfo}
-          accessToken={accessToken}
-          cards={walletCards}
-          myCards={myCards}
-          myPasses={myPasses}
-          notifications={notifications}
-          handleLogin={handleLogin}
-          handleNormalLogin={handleNormalLogin}
-          handleSimpleLogin={handleSimpleLogin}
-          handleLogout={handleLogout}
-          onScanComplete={handleScanComplete}
-          onNewCardExchanged={(card) => {
-            setWalletCards([card, ...walletCards]);
-            refreshWallet(); // 서버에서 최신 데이터 동기화
-          }}
-          onDeleteCard={handleDeleteCard}
-          onRestoreCard={handleRestoreCard}
-          onPermanentDelete={handlePermanentDelete}
-          onDeleteMyCard={handleDeleteMyCard}
-          onUpdateCard={handleUpdateCard}
-          onCreateCard={handleCreateCard}
-          onNotificationClick={handleNotificationClick}
-          onMarkAsRead={(id: number) => markAsRead(id)}
-          onMarkAllAsRead={markAllAsRead}
-          onLoginSuccess={handleLoginSuccess}
-          onRefreshMyCards={() => {
-            if (accessToken) {
-              loadMyCards(accessToken);
-            }
-          }}
-          onProfileUpdated={handleProfileUpdated}
-          activeTab={activeTab}
-          onActiveCardIndexChange={setActiveCardIndex}
-          activeCardIndex={activeCardIndex}
-        />
+        <AppScreen {...appScreenProps} />
       </View>
 
-      {state.screen.hasStarted && state.screen.currentView !== 'chat_detail' && state.screen.currentView !== 'invite_user' && (
-        <BottomNav currentView={state.screen.currentView} onViewChange={handleViewChange} />
+      {showAppChrome && (
+        <BottomNav currentView={state.screen.currentView} onViewChange={onViewChange} />
       )}
 
-        <AppModals
-        state={state}
-        dispatch={dispatch}
-        myCards={myCards}
-        setMyCards={setMyCards}
-        notifications={notifications}
-        userInfo={userInfo}
-        accessToken={accessToken}
-        onProfileUpdated={handleProfileUpdated}
-        isRefreshingMyInfo={state.isRefreshingMyInfo}
-        onScanComplete={handleScanComplete}
-        onCreateCard={handleCreateCard}
-        onSetMainCard={(id: number) => setMainCard(id, accessToken!)}
-        onNotificationClick={handleNotificationClick}
-        onMarkAsRead={markAsRead}
-        onMarkAllAsRead={markAllAsRead}
-        onDeleteAllNotifications={deleteAll}
-        onRefreshMyInfo={handleRefreshMyInfo}
-        onDeleteMyCard={handleDeleteMyCard}
-        onCompleteNFCExchange={handleCompleteNFCExchange}
-      />
+      <AppModals {...appModalsProps} />
 
       {/* 햄버거 메뉴 */}
       {isHamburgerOpen && (
@@ -311,43 +229,16 @@ export default function App() {
           userInfo={userInfo}
           unreadCount={unreadCount}
           isOpen={isHamburgerOpen}
-          onClose={() => setIsHamburgerOpen(false)}
-          onOpenNotifications={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'NOTIFICATIONS' });
-          }}
-          onOpenMyInfo={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'MY_INFO' });
-          }}
-          onOpenMyCards={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'NAVIGATE', view: 'mycards' });
-          }}
-          onOpenScanner={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_SCAN_MODAL', purpose: 'ADD_CARD' });
-          }}
-          onOpenUserGuide={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'USER_GUIDE' });
-          }}
-          onOpenSettings={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'SETTINGS' });
-          }}
-          onOpenAccount={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'ACCOUNT' });
-          }}
-          onOpenNotices={() => {
-            setIsHamburgerOpen(false);
-            dispatch({ type: 'OPEN_MODAL', modal: 'NOTICES' });
-          }}
-          onLogout={async (): Promise<void> => {
-            setIsHamburgerOpen(false);
-            await handleLogout();
-          }}
+          onClose={closeHamburger}
+          onOpenNotifications={() => openModal('NOTIFICATIONS')}
+          onOpenMyInfo={() => openModal('MY_INFO')}
+          onOpenMyCards={() => navigateTo('mycards')}
+          onOpenScanner={openScanner}
+          onOpenUserGuide={() => openModal('USER_GUIDE')}
+          onOpenSettings={() => openModal('SETTINGS')}
+          onOpenAccount={() => openModal('ACCOUNT')}
+          onOpenNotices={() => openModal('NOTICES')}
+          onLogout={handleHamburgerLogout}
         />
       )}
       <Toast config={toastConfig} />

@@ -57,6 +57,7 @@ export interface AppState {
   screen: ScreenState;
   modal: ModalState;
   isRefreshingMyInfo: boolean;
+  isScanning: boolean;
   user?: {
     id?: number;
     email?: string;
@@ -79,6 +80,7 @@ export type AppAction =
   | { type: 'SET_REFRESHING'; value: boolean }
   | { type: 'OPEN_SCAN_MODAL'; purpose: ScanPurpose; payload?: Record<string, any> }
   | { type: 'CLOSE_SCAN_MODAL' }
+  | { type: 'SET_SCANNING'; value: boolean }
   | { type: 'OPEN_NFC_EXCHANGE_MODAL'; session: ExchangeSession; partnerCard: Partial<MyCardSummary>; partnerUserId: number; accessToken: string }
   | { type: 'CLOSE_NFC_EXCHANGE_MODAL' }
   | { type: 'RESET_APP' };
