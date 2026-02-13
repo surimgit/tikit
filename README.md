@@ -1,5 +1,6 @@
 ﻿# TIKIT (E103) - 스마트 명함 교환 및 출입 권한 플랫폼
 
+
 TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기화**, **AI 검색**, **NFC 출입 권한**까지 확장한 풀스택 프로젝트입니다.
 
 핵심 컨셉은 **유저당 여러 개의 명함 = 여러 개의 페르소나**입니다. 사용자는 상황에 맞는 명함을 골라 교환하고, 교환된 명함은 상대의 명함첩에서도 **자동 최신화**됩니다.
@@ -15,7 +16,35 @@ TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기�
 - **AI 검색**: 명함 정보 + 교환 상황(장소/메모/태그/날씨)을 함께 검색할 수 있습니다.
 
 ---
+## 서비스 기능 영상
+### 명함 교환 & 출입증
+<img src="media-README/card_exchange_memo.gif" width="250">
+<img src="media-README/pass.gif" width="250"><br>
+<img src="media-README/pass_grant_revoke.gif" width="250">
+<img src="media-README/card_detail.gif" width="250">
 
+### 채팅
+<img src="media-README/create_chat.gif" width="250">
+<img src="media-README/chating.gif" width="250"><br>
+<img src="media-README/new_chat.gif" width="250">
+<img src="media-README/new_participant.gif" width="250">
+
+### `MAIN` · `OCR` · `알림` · `계정관리`
+<img src="media-README/TikiT-main.gif" width="250">
+<img src="media-README/OCR.gif" width="250"><br>
+<img src="media-README/alarm.gif" width="250">
+<img src="media-README/user_page.gif" width="250">
+
+---
+### 아키텍처
+<img src="media-README/architecture.png" width="600">
+
+---
+### ERD
+<img src="media-README/ERD.png">
+
+
+---
 ## 저장소 구조
 
 - `tikit-frontend/`: 모바일 앱 (React Native + Expo)
