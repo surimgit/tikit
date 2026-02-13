@@ -17,6 +17,12 @@ TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기�
 
 ---
 ## 서비스 기능 영상
+### `MAIN` · `OCR` · `알림` · `계정관리`
+<img src="media-README/TikiT-main.gif" width="250">
+<img src="media-README/OCR.gif" width="250"><br>
+<img src="media-README/alarm.gif" width="250">
+<img src="media-README/user_page.gif" width="250">
+
 ### 명함 교환 & 출입증
 <img src="media-README/card_exchange_memo.gif" width="250">
 <img src="media-README/pass.gif" width="250"><br>
@@ -28,12 +34,6 @@ TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기�
 <img src="media-README/chating.gif" width="250"><br>
 <img src="media-README/new_chat.gif" width="250">
 <img src="media-README/new_participant.gif" width="250">
-
-### `MAIN` · `OCR` · `알림` · `계정관리`
-<img src="media-README/TikiT-main.gif" width="250">
-<img src="media-README/OCR.gif" width="250"><br>
-<img src="media-README/alarm.gif" width="250">
-<img src="media-README/user_page.gif" width="250">
 
 ---
 ### 아키텍처
