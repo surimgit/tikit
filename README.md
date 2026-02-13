@@ -1,5 +1,6 @@
-﻿# TIKIT (E103) - 스마트 명함 교환 및 출입 권한 플랫폼
-
+﻿
+# TIKIT (E103) - 스마트 명함 교환 및 출입 권한 플랫폼
+<img src="media-README/TIKIT-LOGO.png" width="30%">
 
 TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기화**, **AI 검색**, **NFC 출입 권한**까지 확장한 풀스택 프로젝트입니다.
 
@@ -28,6 +29,7 @@ TIKIT은 **디지털 명함 교환**을 중심으로, **명함 최신화 동기�
 <img src="media-README/pass.gif" width="250"><br>
 <img src="media-README/pass_grant_revoke.gif" width="250">
 <img src="media-README/card_detail.gif" width="250">
+<img src="media-README/pass_tagging.gif" width="250">
 
 ### 채팅
 <img src="media-README/create_chat.gif" width="250">
